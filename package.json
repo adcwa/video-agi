@@ -1,0 +1,26 @@
+{
+  "name": "ai-coding-quality-security-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs",
+    "preview": "remotion studio src/index.ts",
+    "render": "npm run build:assets && remotion render src/index.ts AIQualitySecurityVideo out/software-supply-chain-security.mp4",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.436",
+    "@remotion/cli": "^4.0.436",
+    "@remotion/transitions": "4.0.436",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "remotion": "4.0.436"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "typescript": "^5.9.2"
+  }
+}

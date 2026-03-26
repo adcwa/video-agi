@@ -1,0 +1,49 @@
+{
+  "fps": 30,
+  "totalDurationMs": 236900,
+  "durationInFrames": 7107,
+  "chapters": [
+    {
+      "id": "intro",
+      "startMs": 0,
+      "endMs": 29310,
+      "startFrame": 0,
+      "endFrame": 880
+    },
+    {
+      "id": "chain",
+      "startMs": 29490,
+      "endMs": 55450,
+      "startFrame": 884,
+      "endFrame": 1664
+    },
+    {
+      "id": "stages",
+      "startMs": 55630,
+      "endMs": 87820,
+      "startFrame": 1668,
+      "endFrame": 2635
+    },
+    {
+      "id": "defense",
+      "startMs": 88000,
+      "endMs": 155570,
+      "startFrame": 2640,
+      "endFrame": 4668
+    },
+    {
+      "id": "response",
+      "startMs": 155750,
+      "endMs": 187030,
+      "startFrame": 4672,
+      "endFrame": 5611
+    },
+    {
+      "id": "governance",
+      "startMs": 187210,
+      "endMs": 236000,
+      "startFrame": 5616,
+      "endFrame": 7080
+    }
+  ]
+}
