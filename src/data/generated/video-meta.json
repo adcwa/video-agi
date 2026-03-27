@@ -1,56 +1,56 @@
 {
   "fps": 30,
-  "totalDurationMs": 255211,
-  "durationInFrames": 7657,
+  "totalDurationMs": 204391,
+  "durationInFrames": 6132,
   "chapters": [
     {
       "id": "intro",
       "startMs": 0,
-      "endMs": 34092,
+      "endMs": 24200,
       "startFrame": 0,
-      "endFrame": 1023
+      "endFrame": 726
     },
     {
-      "id": "role",
-      "startMs": 34272,
-      "endMs": 73140,
-      "startFrame": 1028,
-      "endFrame": 2195
+      "id": "what",
+      "startMs": 24400,
+      "endMs": 53424,
+      "startFrame": 732,
+      "endFrame": 1603
     },
     {
-      "id": "observability",
-      "startMs": 73320,
-      "endMs": 111660,
-      "startFrame": 2199,
-      "endFrame": 3350
+      "id": "how",
+      "startMs": 53624,
+      "endMs": 94392,
+      "startFrame": 1608,
+      "endFrame": 2832
     },
     {
-      "id": "knowledge",
-      "startMs": 111840,
-      "endMs": 151404,
-      "startFrame": 3355,
-      "endFrame": 4543
+      "id": "paradigm",
+      "startMs": 94592,
+      "endMs": 123544,
+      "startFrame": 2837,
+      "endFrame": 3707
     },
     {
-      "id": "architecture",
-      "startMs": 151584,
-      "endMs": 185880,
-      "startFrame": 4547,
-      "endFrame": 5577
+      "id": "compare",
+      "startMs": 123744,
+      "endMs": 146832,
+      "startFrame": 3712,
+      "endFrame": 4405
     },
     {
-      "id": "autonomy",
-      "startMs": 186060,
-      "endMs": 228072,
-      "startFrame": 5581,
-      "endFrame": 6843
+      "id": "strategy",
+      "startMs": 147032,
+      "endMs": 173792,
+      "startFrame": 4410,
+      "endFrame": 5214
     },
     {
       "id": "closing",
-      "startMs": 228252,
-      "endMs": 254268,
-      "startFrame": 6847,
-      "endFrame": 7629
+      "startMs": 173992,
+      "endMs": 203448,
+      "startFrame": 5219,
+      "endFrame": 6104
     }
   ]
 }

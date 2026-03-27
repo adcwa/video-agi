@@ -1,296 +1,240 @@
 [
   {
-    "text": "五个月。三名工程师。一百万行代码。",
+    "text": "2026年3月4日，OpenAI 在 GitHub 低调开源了一个项目——Symphony。",
     "startMs": 0,
-    "endMs": 3168,
+    "endMs": 5352,
     "timestampMs": 0,
     "confidence": 1
   },
   {
-    "text": "但没有一行，是人类亲手敲下的。",
-    "startMs": 3348,
-    "endMs": 6012,
-    "timestampMs": 3348,
+    "text": "四天之内，它收获了将近九千颗星，登上 GitHub 热门榜。",
+    "startMs": 5552,
+    "endMs": 9968,
+    "timestampMs": 5552,
     "confidence": 1
   },
   {
-    "text": "这支 OpenAI Codex 团队，构建并发布了一款真实的内部产品。",
-    "startMs": 6192,
-    "endMs": 10992,
-    "timestampMs": 6192,
+    "text": "这不是一个聊天机器人，也不是代码补全工具。",
+    "startMs": 10168,
+    "endMs": 13432,
+    "timestampMs": 10168,
     "confidence": 1
   },
   {
-    "text": "应用逻辑、测试、CI 配置、文档、可观察性工具——全部由 Codex 编写。",
-    "startMs": 11172,
-    "endMs": 17940,
-    "timestampMs": 11172,
+    "text": "它是一个自主代理编排框架——把整个开发流程，交给 AI 来跑。",
+    "startMs": 13632,
+    "endMs": 18480,
+    "timestampMs": 13632,
     "confidence": 1
   },
   {
-    "text": "约一千五百个拉取请求，全部由代理打开、审查并合并。",
-    "startMs": 18120,
-    "endMs": 22824,
-    "timestampMs": 18120,
+    "text": "工程师不再监督 AI 写代码，而是在看板上移动卡片，管理工作本身。",
+    "startMs": 18680,
+    "endMs": 24200,
+    "timestampMs": 18680,
     "confidence": 1
   },
   {
-    "text": "产品有真实用户，能够上线、出故障、被修复。",
-    "startMs": 23004,
-    "endMs": 26940,
-    "timestampMs": 23004,
+    "text": "Symphony 的核心理念只有一句话：把项目工作变成隔离的、自主的实现运行。",
+    "startMs": 24400,
+    "endMs": 29968,
+    "timestampMs": 24400,
     "confidence": 1
   },
   {
-    "text": "他们估计，如果手写代码，所需时间大约是实际花费的十倍。",
-    "startMs": 27120,
-    "endMs": 31920,
-    "timestampMs": 27120,
+    "text": "它监控 Linear 看板，每三十秒轮询一次。发现新工单，就自动创建独立的工作空间。",
+    "startMs": 30168,
+    "endMs": 37080,
+    "timestampMs": 30168,
     "confidence": 1
   },
   {
-    "text": "人类引导，智能体执行。",
-    "startMs": 32100,
-    "endMs": 34092,
-    "timestampMs": 32100,
+    "text": "然后启动 Codex 代理，完成从编码、测试到提交 Pull Request 的完整流程。",
+    "startMs": 37280,
+    "endMs": 43208,
+    "timestampMs": 37280,
     "confidence": 1
   },
   {
-    "text": "仓库从一个空的 git 仓库起步，连初始的 AGENTS.md 也是 Codex 写的。",
-    "startMs": 34272,
-    "endMs": 39936,
-    "timestampMs": 34272,
+    "text": "整个过程，不需要人在旁边盯着。",
+    "startMs": 43408,
+    "endMs": 45808,
+    "timestampMs": 43408,
     "confidence": 1
   },
   {
-    "text": "角色彻底变了。工程师不再写代码，而是设计让代理能工作的环境。",
-    "startMs": 40116,
-    "endMs": 45156,
-    "timestampMs": 40116,
+    "text": "完成后，它还会提供「工作证明」——CI 状态、测试覆盖率、代码复杂度分析，甚至演示视频。",
+    "startMs": 46008,
+    "endMs": 53424,
+    "timestampMs": 46008,
     "confidence": 1
   },
   {
-    "text": "早期进展缓慢，不是 Codex 不够强，而是环境定义太模糊。",
-    "startMs": 45336,
-    "endMs": 50112,
-    "timestampMs": 45336,
+    "text": "Symphony 的架构分为四层：策略层、协调层、执行层、集成层。",
+    "startMs": 53624,
+    "endMs": 58904,
+    "timestampMs": 53624,
     "confidence": 1
   },
   {
-    "text": "工程师的工作变成：把大目标拆成小模块，给代理建工具，搭脚手架，造反馈循环。",
-    "startMs": 50292,
-    "endMs": 57444,
-    "timestampMs": 50292,
+    "text": "策略层只有一个文件——WORKFLOW.md。用 YAML 前置元数据加 Markdown 正文定义代理的行为规则。",
+    "startMs": 59104,
+    "endMs": 66400,
+    "timestampMs": 59104,
     "confidence": 1
   },
   {
-    "text": "出了问题，答案从不是「再努力一次」，而是：缺了哪些能力？如何让它对代理可见、可执行？",
-    "startMs": 57624,
-    "endMs": 64824,
-    "timestampMs": 57624,
+    "text": "协调层是核心调度引擎：状态机从「未认领」到「运行中」再到「已释放」，支持并发控制和指数退避重试。",
+    "startMs": 66600,
+    "endMs": 74352,
+    "timestampMs": 66600,
     "confidence": 1
   },
   {
-    "text": "人类通过提示与系统交互。代理打开 PR，自己审查，自己合并，只在需要判断时才升级给人类。",
-    "startMs": 65004,
-    "endMs": 73140,
-    "timestampMs": 65004,
+    "text": "执行层是隔离的工作空间。每个工单对应一个独立目录，代理在其中克隆代码、编写代码、运行测试。",
+    "startMs": 74552,
+    "endMs": 82472,
+    "timestampMs": 74552,
     "confidence": 1
   },
   {
-    "text": "随着代码吞吐量增加，瓶颈转移到了人工 QA。",
-    "startMs": 73320,
-    "endMs": 77040,
-    "timestampMs": 73320,
+    "text": "集成层连接 Linear、GitHub 和 CI 系统，把工单状态和代码仓库打通。",
+    "startMs": 82672,
+    "endMs": 88216,
+    "timestampMs": 82672,
     "confidence": 1
   },
   {
-    "text": "解法是：把应用本身变成代理可以直接读懂的东西。",
-    "startMs": 77220,
-    "endMs": 81252,
-    "timestampMs": 77220,
+    "text": "整个系统用 Elixir 实现，基于 OTP 架构——天生支持高并发和自动容错。",
+    "startMs": 88416,
+    "endMs": 94392,
+    "timestampMs": 88416,
     "confidence": 1
   },
   {
-    "text": "他们把 Chrome DevTools 协议接入代理运行时——Codex 可以截图、抓 DOM 快照、模拟导航、复现 Bug。",
-    "startMs": 81432,
-    "endMs": 89904,
-    "timestampMs": 81432,
+    "text": "Symphony 背后有一套更深的理念，叫做「工程化管理」——Harness Engineering。",
+    "startMs": 94592,
+    "endMs": 99848,
+    "timestampMs": 94592,
     "confidence": 1
   },
   {
-    "text": "可观察性栈同样对代理开放。日志用 LogQL 查，指标用 PromQL 查，每个工作树独立隔离，任务完成即销毁。",
-    "startMs": 90084,
-    "endMs": 99228,
-    "timestampMs": 90084,
+    "text": "这套理念认为：AI 代理能否可靠工作，不取决于模型有多强，而取决于环境有多清晰。",
+    "startMs": 100048,
+    "endMs": 106816,
+    "timestampMs": 100048,
     "confidence": 1
   },
   {
-    "text": "「确保服务启动在八百毫秒内完成」——有了这套上下文，这样的性能约束真正变得可执行了。",
-    "startMs": 99408,
-    "endMs": 106512,
-    "timestampMs": 99408,
+    "text": "工程师的核心职责，从「写代码」变成了「设计约束、构建反馈回路」。",
+    "startMs": 107016,
+    "endMs": 112032,
+    "timestampMs": 107016,
     "confidence": 1
   },
   {
-    "text": "单次 Codex 任务，常常在人类睡觉时持续运行六小时以上。",
-    "startMs": 106692,
-    "endMs": 111660,
-    "timestampMs": 106692,
+    "text": "代码库需要可靠的测试、清晰的边界、可验证的机制——这是代理能可靠工作的必要条件。",
+    "startMs": 112232,
+    "endMs": 118544,
+    "timestampMs": 112232,
     "confidence": 1
   },
   {
-    "text": "上下文管理，是大规模代理协作中最难解决的挑战。",
-    "startMs": 111840,
-    "endMs": 115992,
-    "timestampMs": 111840,
+    "text": "这类似于 DevOps 的出现：不是一个工具，而是一套新的工程纪律。",
+    "startMs": 118744,
+    "endMs": 123544,
+    "timestampMs": 118744,
     "confidence": 1
   },
   {
-    "text": "他们试过把所有规则塞进一个大 AGENTS.md。失败了，而且是可预测的失败。",
-    "startMs": 116172,
-    "endMs": 122676,
-    "timestampMs": 116172,
+    "text": "同期出现的还有 Paperclip——一个更激进的实验：构建「零人类公司」。",
+    "startMs": 123744,
+    "endMs": 128592,
+    "timestampMs": 123744,
     "confidence": 1
   },
   {
-    "text": "上下文被占满，关键约束被忽略，文件迅速腐烂成陈旧规则的墓地。",
-    "startMs": 122856,
-    "endMs": 128520,
-    "timestampMs": 122856,
+    "text": "Paperclip 有 CEO 代理、CTO 代理、工程师代理、市场代理，每个角色都有预算和汇报关系。",
+    "startMs": 128792,
+    "endMs": 136112,
+    "timestampMs": 128792,
     "confidence": 1
   },
   {
-    "text": "后来的做法：AGENTS.md 只有约一百行，只作目录——给一张地图，而不是一本千页的说明书。",
-    "startMs": 128700,
-    "endMs": 136500,
-    "timestampMs": 128700,
+    "text": "Symphony 管的是代码工单；Paperclip 管的是整个虚拟公司。",
+    "startMs": 136312,
+    "endMs": 140728,
+    "timestampMs": 136312,
     "confidence": 1
   },
   {
-    "text": "真实知识分层存储在 docs 目录，计划作为一等工件版本控制，CI 机械验证新鲜度和结构。",
-    "startMs": 136680,
-    "endMs": 144504,
-    "timestampMs": 136680,
+    "text": "两者的差异，揭示了这个赛道的两种路线：精准自动化，还是全面自主化。",
+    "startMs": 140928,
+    "endMs": 146832,
+    "timestampMs": 140928,
     "confidence": 1
   },
   {
-    "text": "渐进式披露：代理从稳定的入口出发，被告知下一步去哪，而不是一开始就信息过载。",
-    "startMs": 144684,
-    "endMs": 151404,
-    "timestampMs": 144684,
+    "text": "OpenAI 选择了一种特殊的开源策略：开放规范，而不只是开放代码。",
+    "startMs": 147032,
+    "endMs": 152192,
+    "timestampMs": 147032,
     "confidence": 1
   },
   {
-    "text": "文档能管住格式，却管不住架构漂移。他们还需要机械执行的约束。",
-    "startMs": 151584,
-    "endMs": 156864,
-    "timestampMs": 151584,
+    "text": "核心资产是 SPEC.md 技术规范，官方参考实现用 Elixir 写成，但不建议直接用于生产。",
+    "startMs": 152392,
+    "endMs": 159592,
+    "timestampMs": 152392,
     "confidence": 1
   },
   {
-    "text": "每个业务领域划分为固定的六层：类型、配置、仓库、服务、运行时、用户界面。",
-    "startMs": 157044,
-    "endMs": 164148,
-    "timestampMs": 157044,
+    "text": "他们鼓励开发者根据规范，用自己熟悉的语言重新实现——Python、TypeScript 都可以。",
+    "startMs": 159792,
+    "endMs": 166344,
+    "timestampMs": 159792,
     "confidence": 1
   },
   {
-    "text": "依赖只能向前流动，不允许倒流；横切关注点只能通过显式的「Providers」接口进入。",
-    "startMs": 164328,
-    "endMs": 171216,
-    "timestampMs": 164328,
+    "text": "这种「规范优先」的策略，意味着 Symphony 的价值不在于某一套代码，而在于一种可复用的工程范式。",
+    "startMs": 166544,
+    "endMs": 173792,
+    "timestampMs": 166544,
     "confidence": 1
   },
   {
-    "text": "违规就被自定义 Lint 工具在 CI 里直接挡住。这个 Lint 工具，本身也是 Codex 写的。",
-    "startMs": 171396,
-    "endMs": 178020,
-    "timestampMs": 171396,
+    "text": "AI 编程工具的演进，经历了四个阶段：代码补全、对话式编程、半自主代理，到今天的全自主编排。",
+    "startMs": 173992,
+    "endMs": 182104,
+    "timestampMs": 173992,
     "confidence": 1
   },
   {
-    "text": "通常要等到几百名工程师才会考虑的架构纪律——在代理工程这里，是早期必备条件，不是奢侈品。",
-    "startMs": 178200,
-    "endMs": 185880,
-    "timestampMs": 178200,
+    "text": "Symphony 站在第四阶段的起点。它还是工程预览版，只支持 Linear 和 Codex，不建议生产使用。",
+    "startMs": 182304,
+    "endMs": 189528,
+    "timestampMs": 182304,
     "confidence": 1
   },
   {
-    "text": "随着系统成熟，自主性不断提高。",
-    "startMs": 186060,
-    "endMs": 188940,
-    "timestampMs": 186060,
+    "text": "但它揭示的方向已经清晰：工程师管理工作，代理完成执行。",
+    "startMs": 189728,
+    "endMs": 194384,
+    "timestampMs": 189728,
     "confidence": 1
   },
   {
-    "text": "现在，给一个提示，Codex 可以复现 Bug、实现修复、录屏展示、打开 PR、回应评审、检测构建失败，最终合并代码。",
-    "startMs": 189120,
-    "endMs": 199944,
-    "timestampMs": 189120,
+    "text": "真正稀缺的，不是会写代码的人，而是能设计环境、能构建反馈循环的人。",
+    "startMs": 194584,
+    "endMs": 200248,
+    "timestampMs": 194584,
     "confidence": 1
   },
   {
-    "text": "但完全自主带来了新问题：代码库漂移。也就是团队所说的「AI 垃圾」。",
-    "startMs": 200124,
-    "endMs": 205548,
-    "timestampMs": 200124,
-    "confidence": 1
-  },
-  {
-    "text": "最初，他们每周五花一整天手动清理，占掉了百分之二十的工时。这显然无法扩展。",
-    "startMs": 205728,
-    "endMs": 212616,
-    "timestampMs": 205728,
-    "confidence": 1
-  },
-  {
-    "text": "解法是：把「黄金原则」编码入仓库，让后台 Codex 任务定期扫描偏差，自动开重构 PR，一分钟内可完成审查。",
-    "startMs": 212796,
-    "endMs": 222228,
-    "timestampMs": 212796,
-    "confidence": 1
-  },
-  {
-    "text": "技术债务像垃圾回收——持续小额偿还，远好过让它堆积再集中爆发。",
-    "startMs": 222408,
-    "endMs": 228072,
-    "timestampMs": 222408,
-    "confidence": 1
-  },
-  {
-    "text": "这次实验最终确认：构建软件依然需要纪律。",
-    "startMs": 228252,
-    "endMs": 231876,
-    "timestampMs": 228252,
-    "confidence": 1
-  },
-  {
-    "text": "只是这种纪律，从「写好代码」变成了「设计好环境」。",
-    "startMs": 232056,
-    "endMs": 235920,
-    "timestampMs": 232056,
-    "confidence": 1
-  },
-  {
-    "text": "工具、抽象、反馈循环——这些正在成为真正的竞争壁垒。",
-    "startMs": 236100,
-    "endMs": 241068,
-    "timestampMs": 236100,
-    "confidence": 1
-  },
-  {
-    "text": "那场让团队对齐的 Slack 讨论，对代理来说不存在。只有编码进仓库的东西，代理才能看见。",
-    "startMs": 241248,
-    "endMs": 248544,
-    "timestampMs": 241248,
-    "confidence": 1
-  },
-  {
-    "text": "能设计环境、能构建反馈循环的工程师，才是这个时代真正的乘数。",
-    "startMs": 248724,
-    "endMs": 254268,
-    "timestampMs": 248724,
+    "text": "这，就是新一代工程师的核心竞争力。",
+    "startMs": 200448,
+    "endMs": 203448,
+    "timestampMs": 200448,
     "confidence": 1
   }
 ]

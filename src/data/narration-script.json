@@ -1,393 +1,355 @@
 {
-  "title": "驾驭工程：以智能体为先",
-  "subtitle": "OpenAI Codex 团队如何用 AI 写下一百万行代码",
+  "title": "Symphony：自主代理编排系统",
+  "subtitle": "OpenAI 开源框架如何让 AI 自主完成整个开发周期",
   "voiceProvider": "doubao",
   "tts": {
     "encoding": "mp3",
     "rate": 24000,
-    "speedRatio": 1,
+    "speedRatio": 1.08,
     "volumeRatio": 1,
     "pitchRatio": 1,
-    "silenceDuration": 200,
+    "silenceDuration": 0,
     "language": "cn",
-    "emotion": "通用"
+    "emotion": "通用",
+    "gapMs": 200,
+    "endPadMs": 900
   },
   "segments": [
     {
       "chapterId": "intro",
-      "text": "五个月。三名工程师。一百万行代码。"
+      "text": "2026年3月4日，OpenAI 在 GitHub 低调开源了一个项目——Symphony。"
     },
     {
       "chapterId": "intro",
-      "text": "但没有一行，是人类亲手敲下的。"
+      "text": "四天之内，它收获了将近九千颗星，登上 GitHub 热门榜。"
     },
     {
       "chapterId": "intro",
-      "text": "这支 OpenAI Codex 团队，构建并发布了一款真实的内部产品。"
+      "text": "这不是一个聊天机器人，也不是代码补全工具。"
     },
     {
       "chapterId": "intro",
-      "text": "应用逻辑、测试、CI 配置、文档、可观察性工具——全部由 Codex 编写。"
+      "text": "它是一个自主代理编排框架——把整个开发流程，交给 AI 来跑。"
     },
     {
       "chapterId": "intro",
-      "text": "约一千五百个拉取请求，全部由代理打开、审查并合并。"
+      "text": "工程师不再监督 AI 写代码，而是在看板上移动卡片，管理工作本身。"
     },
     {
-      "chapterId": "intro",
-      "text": "产品有真实用户，能够上线、出故障、被修复。"
+      "chapterId": "what",
+      "text": "Symphony 的核心理念只有一句话：把项目工作变成隔离的、自主的实现运行。"
     },
     {
-      "chapterId": "intro",
-      "text": "他们估计，如果手写代码，所需时间大约是实际花费的十倍。"
+      "chapterId": "what",
+      "text": "它监控 Linear 看板，每三十秒轮询一次。发现新工单，就自动创建独立的工作空间。"
     },
     {
-      "chapterId": "intro",
-      "text": "人类引导，智能体执行。"
+      "chapterId": "what",
+      "text": "然后启动 Codex 代理，完成从编码、测试到提交 Pull Request 的完整流程。"
     },
     {
-      "chapterId": "role",
-      "text": "仓库从一个空的 git 仓库起步，连初始的 AGENTS.md 也是 Codex 写的。"
+      "chapterId": "what",
+      "text": "整个过程，不需要人在旁边盯着。"
     },
     {
-      "chapterId": "role",
-      "text": "角色彻底变了。工程师不再写代码，而是设计让代理能工作的环境。"
+      "chapterId": "what",
+      "text": "完成后，它还会提供「工作证明」——CI 状态、测试覆盖率、代码复杂度分析，甚至演示视频。"
     },
     {
-      "chapterId": "role",
-      "text": "早期进展缓慢，不是 Codex 不够强，而是环境定义太模糊。"
+      "chapterId": "how",
+      "text": "Symphony 的架构分为四层：策略层、协调层、执行层、集成层。"
     },
     {
-      "chapterId": "role",
-      "text": "工程师的工作变成：把大目标拆成小模块，给代理建工具，搭脚手架，造反馈循环。"
+      "chapterId": "how",
+      "text": "策略层只有一个文件——WORKFLOW.md。用 YAML 前置元数据加 Markdown 正文定义代理的行为规则。"
     },
     {
-      "chapterId": "role",
-      "text": "出了问题，答案从不是「再努力一次」，而是：缺了哪些能力？如何让它对代理可见、可执行？"
+      "chapterId": "how",
+      "text": "协调层是核心调度引擎：状态机从「未认领」到「运行中」再到「已释放」，支持并发控制和指数退避重试。"
     },
     {
-      "chapterId": "role",
-      "text": "人类通过提示与系统交互。代理打开 PR，自己审查，自己合并，只在需要判断时才升级给人类。"
+      "chapterId": "how",
+      "text": "执行层是隔离的工作空间。每个工单对应一个独立目录，代理在其中克隆代码、编写代码、运行测试。"
     },
     {
-      "chapterId": "observability",
-      "text": "随着代码吞吐量增加，瓶颈转移到了人工 QA。"
+      "chapterId": "how",
+      "text": "集成层连接 Linear、GitHub 和 CI 系统，把工单状态和代码仓库打通。"
     },
     {
-      "chapterId": "observability",
-      "text": "解法是：把应用本身变成代理可以直接读懂的东西。"
+      "chapterId": "how",
+      "text": "整个系统用 Elixir 实现，基于 OTP 架构——天生支持高并发和自动容错。"
     },
     {
-      "chapterId": "observability",
-      "text": "他们把 Chrome DevTools 协议接入代理运行时——Codex 可以截图、抓 DOM 快照、模拟导航、复现 Bug。"
+      "chapterId": "paradigm",
+      "text": "Symphony 背后有一套更深的理念，叫做「工程化管理」——Harness Engineering。"
     },
     {
-      "chapterId": "observability",
-      "text": "可观察性栈同样对代理开放。日志用 LogQL 查，指标用 PromQL 查，每个工作树独立隔离，任务完成即销毁。"
+      "chapterId": "paradigm",
+      "text": "这套理念认为：AI 代理能否可靠工作，不取决于模型有多强，而取决于环境有多清晰。"
     },
     {
-      "chapterId": "observability",
-      "text": "「确保服务启动在八百毫秒内完成」——有了这套上下文，这样的性能约束真正变得可执行了。"
+      "chapterId": "paradigm",
+      "text": "工程师的核心职责，从「写代码」变成了「设计约束、构建反馈回路」。"
     },
     {
-      "chapterId": "observability",
-      "text": "单次 Codex 任务，常常在人类睡觉时持续运行六小时以上。"
+      "chapterId": "paradigm",
+      "text": "代码库需要可靠的测试、清晰的边界、可验证的机制——这是代理能可靠工作的必要条件。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "上下文管理，是大规模代理协作中最难解决的挑战。"
+      "chapterId": "paradigm",
+      "text": "这类似于 DevOps 的出现：不是一个工具，而是一套新的工程纪律。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "他们试过把所有规则塞进一个大 AGENTS.md。失败了，而且是可预测的失败。"
+      "chapterId": "compare",
+      "text": "同期出现的还有 Paperclip——一个更激进的实验：构建「零人类公司」。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "上下文被占满，关键约束被忽略，文件迅速腐烂成陈旧规则的墓地。"
+      "chapterId": "compare",
+      "text": "Paperclip 有 CEO 代理、CTO 代理、工程师代理、市场代理，每个角色都有预算和汇报关系。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "后来的做法：AGENTS.md 只有约一百行，只作目录——给一张地图，而不是一本千页的说明书。"
+      "chapterId": "compare",
+      "text": "Symphony 管的是代码工单；Paperclip 管的是整个虚拟公司。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "真实知识分层存储在 docs 目录，计划作为一等工件版本控制，CI 机械验证新鲜度和结构。"
+      "chapterId": "compare",
+      "text": "两者的差异，揭示了这个赛道的两种路线：精准自动化，还是全面自主化。"
     },
     {
-      "chapterId": "knowledge",
-      "text": "渐进式披露：代理从稳定的入口出发，被告知下一步去哪，而不是一开始就信息过载。"
+      "chapterId": "strategy",
+      "text": "OpenAI 选择了一种特殊的开源策略：开放规范，而不只是开放代码。"
     },
     {
-      "chapterId": "architecture",
-      "text": "文档能管住格式，却管不住架构漂移。他们还需要机械执行的约束。"
+      "chapterId": "strategy",
+      "text": "核心资产是 SPEC.md 技术规范，官方参考实现用 Elixir 写成，但不建议直接用于生产。"
     },
     {
-      "chapterId": "architecture",
-      "text": "每个业务领域划分为固定的六层：类型、配置、仓库、服务、运行时、用户界面。"
+      "chapterId": "strategy",
+      "text": "他们鼓励开发者根据规范，用自己熟悉的语言重新实现——Python、TypeScript 都可以。"
     },
     {
-      "chapterId": "architecture",
-      "text": "依赖只能向前流动，不允许倒流；横切关注点只能通过显式的「Providers」接口进入。"
-    },
-    {
-      "chapterId": "architecture",
-      "text": "违规就被自定义 Lint 工具在 CI 里直接挡住。这个 Lint 工具，本身也是 Codex 写的。"
-    },
-    {
-      "chapterId": "architecture",
-      "text": "通常要等到几百名工程师才会考虑的架构纪律——在代理工程这里，是早期必备条件，不是奢侈品。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "随着系统成熟，自主性不断提高。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "现在，给一个提示，Codex 可以复现 Bug、实现修复、录屏展示、打开 PR、回应评审、检测构建失败，最终合并代码。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "但完全自主带来了新问题：代码库漂移。也就是团队所说的「AI 垃圾」。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "最初，他们每周五花一整天手动清理，占掉了百分之二十的工时。这显然无法扩展。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "解法是：把「黄金原则」编码入仓库，让后台 Codex 任务定期扫描偏差，自动开重构 PR，一分钟内可完成审查。"
-    },
-    {
-      "chapterId": "autonomy",
-      "text": "技术债务像垃圾回收——持续小额偿还，远好过让它堆积再集中爆发。"
+      "chapterId": "strategy",
+      "text": "这种「规范优先」的策略，意味着 Symphony 的价值不在于某一套代码，而在于一种可复用的工程范式。"
     },
     {
       "chapterId": "closing",
-      "text": "这次实验最终确认：构建软件依然需要纪律。"
+      "text": "AI 编程工具的演进，经历了四个阶段：代码补全、对话式编程、半自主代理，到今天的全自主编排。"
     },
     {
       "chapterId": "closing",
-      "text": "只是这种纪律，从「写好代码」变成了「设计好环境」。"
+      "text": "Symphony 站在第四阶段的起点。它还是工程预览版，只支持 Linear 和 Codex，不建议生产使用。"
     },
     {
       "chapterId": "closing",
-      "text": "工具、抽象、反馈循环——这些正在成为真正的竞争壁垒。"
+      "text": "但它揭示的方向已经清晰：工程师管理工作，代理完成执行。"
     },
     {
       "chapterId": "closing",
-      "text": "那场让团队对齐的 Slack 讨论，对代理来说不存在。只有编码进仓库的东西，代理才能看见。"
+      "text": "真正稀缺的，不是会写代码的人，而是能设计环境、能构建反馈循环的人。"
     },
     {
       "chapterId": "closing",
-      "text": "能设计环境、能构建反馈循环的工程师，才是这个时代真正的乘数。"
+      "text": "这，就是新一代工程师的核心竞争力。"
     }
   ],
   "chapters": [
     {
       "id": "intro",
       "index": "00",
-      "title": "百万行代码，零行手写",
-      "kicker": "实验概览",
-      "summary": "三名工程师、五个月、一百万行全由 Codex 生成的代码——一场彻底改变工程范式的实验。",
+      "title": "Symphony 诞生",
+      "kicker": "2026年3月开源",
+      "summary": "OpenAI 低调开源 Symphony，四天收获 9000 Star，登上 GitHub 热门——一个让 AI 自主完成整个开发周期的编排框架。",
       "bullets": [
-        "无手写代码限制",
-        "~1500 个 PR 由 Codex 打开并合并",
-        "人均每日 3.5 个 PR"
+        "2026年3月4日正式开源",
+        "4天 8700+ Star",
+        "从工具变为自主团队成员"
       ],
       "accent": "#F25F4C",
       "variant": "hero",
       "cards": [
         {
-          "title": "团队规模",
-          "value": "3 名工程师",
-          "detail": "最终扩展至 7 人"
+          "title": "开源时间",
+          "value": "2026年3月",
+          "detail": "GitHub 热门项目"
         },
         {
-          "title": "代码规模",
-          "value": "~100 万行",
-          "detail": "应用逻辑 + 基础设施 + 文档"
+          "title": "Star 增速",
+          "value": "4天 8.7K",
+          "detail": "目前 14.1K Stars"
         },
         {
-          "title": "拉取请求",
-          "value": "~1500 个",
-          "detail": "全部由 Codex 打开"
+          "title": "技术栈",
+          "value": "Elixir + OTP",
+          "detail": "高并发、高容错"
         }
       ]
     },
     {
-      "id": "role",
+      "id": "what",
       "index": "01",
-      "title": "工程师角色的重新定义",
-      "kicker": "范式转变",
-      "summary": "当代码由代理编写，工程师的核心工作变成：为智能体构建工具、定义环境和反馈循环。",
+      "title": "Symphony 是什么",
+      "kicker": "工单驱动的自主编程",
+      "summary": "监控 Linear 看板，自动为每个工单创建隔离工作空间，启动 Codex 完成编码、测试、PR 全流程，并提供可验证的工作证明。",
       "bullets": [
-        "描述任务 → 运行代理 → 审查 PR",
-        "问题导向：缺少哪些能力？",
-        "代理负责审查与合并自身 PR"
+        "30秒轮询 Linear 看板",
+        "隔离工作空间，互不干扰",
+        "工作证明：CI + 测试覆盖 + 演示视频"
       ],
       "accent": "#FF8C42",
-      "variant": "insight",
-      "stats": [
-        {
-          "label": "交互方式",
-          "value": "提示 / Prompt"
-        },
-        {
-          "label": "核心问题",
-          "value": "缺少哪些能力？"
-        },
-        {
-          "label": "PR 审查",
-          "value": "代理驱动"
-        }
-      ]
-    },
-    {
-      "id": "observability",
-      "index": "02",
-      "title": "让应用对 Codex 可读",
-      "kicker": "可观察性升级",
-      "summary": "将 Chrome DevTools、日志、指标和跟踪直接暴露给代理，使 Codex 能够独立复现、验证和修复问题。",
-      "bullets": [
-        "Chrome DevTools 协议接入代理运行时",
-        "LogQL + PromQL 直接查询日志与指标",
-        "单次任务运行时长可达 6 小时以上"
-      ],
-      "accent": "#2EC4B6",
       "variant": "flow",
       "steps": [
         {
-          "title": "UI 可读",
-          "detail": "Chrome DevTools 接入，截图、DOM 快照、导航"
+          "title": "检测工单",
+          "detail": "轮询 Linear，发现新任务"
         },
         {
-          "title": "日志可查",
-          "detail": "LogQL 查询本地可观察性栈，完全隔离"
+          "title": "创建工作空间",
+          "detail": "隔离目录，执行 Hook 脚本"
         },
         {
-          "title": "指标可测",
-          "detail": "PromQL 查询，验证性能约束"
+          "title": "启动代理",
+          "detail": "Codex 编码、测试、提交 PR"
         }
       ]
     },
     {
-      "id": "knowledge",
-      "index": "03",
-      "title": "仓库即系统记录",
-      "kicker": "知识管理",
-      "summary": "把 AGENTS.md 从百科全书变成目录，用结构化文档替代一本千页说明书，通过 CI 机械验证知识库健康度。",
+      "id": "how",
+      "index": "02",
+      "title": "四层架构解析",
+      "kicker": "策略 · 协调 · 执行 · 集成",
+      "summary": "Symphony 由四层构成：WORKFLOW.md 定义策略，OTP 状态机协调调度，隔离工作空间执行任务，Linear + GitHub 完成集成。",
       "bullets": [
-        "AGENTS.md ~100 行：只做地图",
-        "docs/ 目录：分层存放真实来源",
-        "CI 验证新鲜度、结构与交叉链接"
+        "WORKFLOW.md：YAML + Markdown 策略配置",
+        "Elixir/OTP：天生并发与容错",
+        "无数据库设计，状态在内存与文件系统"
+      ],
+      "accent": "#2EC4B6",
+      "variant": "pipeline",
+      "steps": [
+        {
+          "title": "策略层",
+          "detail": "WORKFLOW.md"
+        },
+        {
+          "title": "协调层",
+          "detail": "OTP 状态机"
+        },
+        {
+          "title": "执行层",
+          "detail": "隔离工作空间"
+        },
+        {
+          "title": "集成层",
+          "detail": "Linear + GitHub + CI"
+        }
+      ]
+    },
+    {
+      "id": "paradigm",
+      "index": "03",
+      "title": "Harness Engineering",
+      "kicker": "工程化管理理念",
+      "summary": "AI 代理能否可靠工作，不取决于模型强弱，而取决于环境清晰程度。工程师的职责从「写代码」转变为「设计约束、构建反馈回路」。",
+      "bullets": [
+        "代码库需要可靠测试和清晰边界",
+        "环境设计决定代理可靠性",
+        "类似 DevOps：新工程纪律"
       ],
       "accent": "#00A6FB",
       "variant": "matrix",
       "panels": [
         {
-          "title": "错误做法",
-          "body": "一个巨大的 AGENTS.md 包含所有规则——上下文爆炸、快速腐烂、无法验证。",
-          "footer": "失败：可预测的方式"
+          "title": "旧范式",
+          "body": "工程师写代码，AI 辅助建议。需要实时监督，效率瓶颈在人。",
+          "footer": "AI 作为工具"
         },
         {
-          "title": "正确做法",
-          "body": "AGENTS.md 作为地图，docs/ 目录分层存放知识，CI 机械验证结构与新鲜度。",
-          "footer": "渐进式披露"
+          "title": "新范式",
+          "body": "工程师设计环境和约束，AI 自主完成执行。效率瓶颈在环境质量。",
+          "footer": "AI 作为团队成员"
         },
         {
-          "title": "执行保障",
-          "body": "专用 Lint 工具 + 定期文档维护代理，自动检测过时文档并打开修复 PR。",
-          "footer": "机械强制执行"
+          "title": "核心要求",
+          "body": "可靠测试覆盖、清晰架构边界、可验证的反馈机制——三者缺一不可。",
+          "footer": "Harness Engineering"
         }
       ]
     },
     {
-      "id": "architecture",
+      "id": "compare",
       "index": "04",
-      "title": "为代理设计的架构",
-      "kicker": "约束即倍增器",
-      "summary": "严格的分层架构和自定义 Lint 工具，让代理能够快速交付，同时阻止架构漂移。",
+      "title": "Symphony vs Paperclip",
+      "kicker": "两种路线的对比",
+      "summary": "Symphony 专注代码工单自动化；Paperclip 构建「零人类公司」，包含 CEO、CTO、工程师等完整虚拟组织架构。",
       "bullets": [
-        "固定层次：类型→配置→仓库→服务→运行时→UI",
-        "依赖方向由 Lint 工具机械阻断",
-        "约束越清晰，代理越有效"
+        "Symphony：精准自动化代码工单",
+        "Paperclip：全面自主化虚拟公司",
+        "同一赛道的两种哲学"
       ],
       "accent": "#7BC043",
-      "variant": "pipeline",
-      "steps": [
+      "variant": "insight",
+      "stats": [
         {
-          "title": "Types",
-          "detail": "类型定义层"
+          "label": "Symphony 定位",
+          "value": "代码工单调度"
         },
         {
-          "title": "Config",
-          "detail": "配置层"
+          "label": "Paperclip 定位",
+          "value": "虚拟公司运营"
         },
         {
-          "title": "Repo",
-          "detail": "数据仓库层"
-        },
-        {
-          "title": "Service",
-          "detail": "业务服务层"
-        },
-        {
-          "title": "Runtime",
-          "detail": "运行时层"
-        },
-        {
-          "title": "UI",
-          "detail": "用户界面层"
+          "label": "共同趋势",
+          "value": "人管理·AI执行"
         }
       ]
     },
     {
-      "id": "autonomy",
+      "id": "strategy",
       "index": "05",
-      "title": "自主性与熵的平衡",
-      "kicker": "垃圾回收机制",
-      "summary": "端到端自主意味着 Codex 可从提示到合并全程驱动；但代码库漂移需要黄金原则持续对抗。",
+      "title": "规范优先的开源策略",
+      "kicker": "SPEC.md 而非代码",
+      "summary": "OpenAI 开放 SPEC.md 技术规范，鼓励任意语言实现，官方 Elixir 版本仅作参考。价值在于工程范式，而非某套代码。",
       "bullets": [
-        "单提示驱动：Bug 复现→修复→录屏→PR→合并",
-        "AI 垃圾是真实挑战",
-        "定期清理代理 = 垃圾回收器"
+        "核心资产是 SPEC.md 规范",
+        "Python / TypeScript 均可实现",
+        "范式可移植，生态可扩展"
       ],
       "accent": "#F4D35E",
       "variant": "closing",
       "closingLines": [
-        "提示一次，",
-        "全程自主。",
-        "但熵需要持续对抗。"
+        "开放规范，",
+        "而不只是代码。",
+        "范式才是核心资产。"
       ]
     },
     {
       "id": "closing",
       "index": "06",
-      "title": "构建软件仍需纪律",
-      "kicker": "核心洞察",
-      "summary": "这种纪律不再体现在代码本身，而在于框架结构——工具、抽象和反馈循环正在成为新的竞争壁垒。",
+      "title": "工程师的新核心竞争力",
+      "kicker": "设计环境·构建反馈循环",
+      "summary": "AI 编程进入第四阶段：全自主编排。真正稀缺的不是会写代码的人，而是能设计环境、构建反馈循环的工程师。",
       "bullets": [
-        "看不见的知识对代理不存在",
-        "环境设计 > 代码编写",
-        "能设计反馈循环的工程师是真正的乘数"
+        "代码补全→对话→半自主→全自主编排",
+        "工程师管理工作，代理完成执行",
+        "设计环境的能力是新竞争壁垒"
       ],
       "accent": "#A855F7",
       "variant": "hero",
       "cards": [
         {
-          "title": "核心工作",
-          "value": "设计环境",
-          "detail": "工具、抽象、反馈循环"
+          "title": "演进阶段",
+          "value": "第四阶段",
+          "detail": "全自主编排系统"
         },
         {
-          "title": "知识原则",
-          "value": "编码入仓库",
-          "detail": "Slack 讨论不等于代理可见"
+          "title": "稀缺能力",
+          "value": "设计环境",
+          "detail": "构建约束与反馈循环"
         },
         {
           "title": "未来方向",
-          "value": "乘数思维",
-          "detail": "专注杠杆，不是生产力"
+          "value": "人管理工作",
+          "detail": "AI 完成执行"
         }
       ]
     }
