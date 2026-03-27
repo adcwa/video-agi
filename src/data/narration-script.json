@@ -5,57 +5,182 @@
   "tts": {
     "encoding": "mp3",
     "rate": 24000,
-    "speedRatio": 1.0,
-    "volumeRatio": 1.0,
-    "pitchRatio": 1.0,
-    "silenceDuration": 150,
+    "speedRatio": 1,
+    "volumeRatio": 1,
+    "pitchRatio": 1,
+    "silenceDuration": 200,
     "language": "cn",
     "emotion": "通用"
   },
   "segments": [
-    {"chapterId": "intro", "text": "过去五个月，OpenAI 的一支工程团队完成了一项颠覆认知的实验。"},
-    {"chapterId": "intro", "text": "他们构建并发布了一款内部测试版产品，其中没有一行手动编写的代码。"},
-    {"chapterId": "intro", "text": "每一行应用逻辑、测试、CI 配置、文档、可观察性工具——全部由 Codex 编写。"},
-    {"chapterId": "intro", "text": "三名工程师，五个月，一百万行代码，约一千五百个拉取请求。"},
-    {"chapterId": "intro", "text": "人类引导，智能体执行。这是一种全新的工程范式。"},
-
-    {"chapterId": "role", "text": "当代码不再由人类编写，工程师的角色彻底改变了。"},
-    {"chapterId": "role", "text": "早期进展比预期慢，原因不是 Codex 能力不足，而是环境定义不够明确。"},
-    {"chapterId": "role", "text": "工程师的主要工作变成了：为智能体构建工具、抽象和清晰的反馈循环。"},
-    {"chapterId": "role", "text": "当出现问题，解决方法从不是再努力一点，而是问：缺少了哪些能力？"},
-    {"chapterId": "role", "text": "人类通过提示与系统交互，描述任务、运行代理，再由代理自行审查合并拉取请求。"},
-
-    {"chapterId": "observability", "text": "随着代码吞吐量增加，瓶颈变成了人工质量验证能力。"},
-    {"chapterId": "observability", "text": "解决方案是：让应用界面、日志和指标直接对 Codex 可读。"},
-    {"chapterId": "observability", "text": "他们将 Chrome DevTools 协议接入代理运行时，使 Codex 能够截图、导航和复现问题。"},
-    {"chapterId": "observability", "text": "日志和指标通过本地可观察性栈暴露给 Codex，使用 LogQL 和 PromQL 直接查询。"},
-    {"chapterId": "observability", "text": "这让服务启动必须在八百毫秒内完成这类提示变得切实可行。"},
-    {"chapterId": "observability", "text": "单个 Codex 运行常常在人类睡觉时持续工作六小时以上。"},
-
-    {"chapterId": "knowledge", "text": "上下文管理是大规模智能体工作的核心挑战。"},
-    {"chapterId": "knowledge", "text": "他们尝试过一个大的 AGENTS.md 文件，然后发现它以可预测的方式失败了。"},
-    {"chapterId": "knowledge", "text": "一本庞大的手册变成了陈旧规则的墓地，智能体无法分辨哪些仍然有效。"},
-    {"chapterId": "knowledge", "text": "解决方案是：把 AGENTS.md 变成目录，而不是百科全书。"},
-    {"chapterId": "knowledge", "text": "知识库存入结构化的 docs 目录，一百行的 AGENTS.md 只做地图，指向更深层的真实来源。"},
-    {"chapterId": "knowledge", "text": "代码检查工具和持续集成任务，机械地验证知识库是否最新、结构正确、相互链接。"},
-
-    {"chapterId": "architecture", "text": "仅靠文档不够。他们还需要机械执行的架构约束。"},
-    {"chapterId": "architecture", "text": "每个业务领域被划分为固定的层：类型、配置、仓库、服务、运行时、用户界面。"},
-    {"chapterId": "architecture", "text": "依赖方向严格验证，任何违规都通过自定义 Lint 工具——同样由 Codex 生成——机械阻断。"},
-    {"chapterId": "architecture", "text": "这种架构通常只在数百名工程师之后才会考虑，但对代理工程，它是早期必备条件。"},
-    {"chapterId": "architecture", "text": "约束让速度成为可能，而不是阻碍速度。智能体在有严格边界的环境中最为有效。"},
-
-    {"chapterId": "autonomy", "text": "随着系统不断成熟，自主性在持续提高。"},
-    {"chapterId": "autonomy", "text": "如今，给定单个提示，Codex 可以：复现问题、实现修复、录制演示、打开 PR、回应反馈、合并变更。"},
-    {"chapterId": "autonomy", "text": "但这种能力严重依赖于这个仓库的具体结构和工具，不能简单地推广套用。"},
-    {"chapterId": "autonomy", "text": "AI 垃圾是真实存在的。他们曾每周五花百分之二十的时间清理代码库漂移。"},
-    {"chapterId": "autonomy", "text": "最终解决方案是：将黄金原则直接编码入仓库，由定期的后台 Codex 任务自动扫描偏差、打开重构 PR。"},
-
-    {"chapterId": "closing", "text": "这次实验揭示了一个重要洞察：构建软件仍然需要纪律。"},
-    {"chapterId": "closing", "text": "但这种纪律更多体现在框架结构，而非代码本身。"},
-    {"chapterId": "closing", "text": "工具、抽象和反馈循环——保持代码库一致性的基础设施正变得越来越重要。"},
-    {"chapterId": "closing", "text": "从代理的角度看，运行时无法访问的东西就不存在。Slack 里的讨论，必须编码进仓库才算数。"},
-    {"chapterId": "closing", "text": "当智能体在软件生命周期中承担更大角色，能够设计环境、构建反馈循环的工程师，将成为真正的乘数。"}
+    {
+      "chapterId": "intro",
+      "text": "五个月。三名工程师。一百万行代码。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "但没有一行，是人类亲手敲下的。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "这支 OpenAI Codex 团队，构建并发布了一款真实的内部产品。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "应用逻辑、测试、CI 配置、文档、可观察性工具——全部由 Codex 编写。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "约一千五百个拉取请求，全部由代理打开、审查并合并。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "产品有真实用户，能够上线、出故障、被修复。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "他们估计，如果手写代码，所需时间大约是实际花费的十倍。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "人类引导，智能体执行。"
+    },
+    {
+      "chapterId": "role",
+      "text": "仓库从一个空的 git 仓库起步，连初始的 AGENTS.md 也是 Codex 写的。"
+    },
+    {
+      "chapterId": "role",
+      "text": "角色彻底变了。工程师不再写代码，而是设计让代理能工作的环境。"
+    },
+    {
+      "chapterId": "role",
+      "text": "早期进展缓慢，不是 Codex 不够强，而是环境定义太模糊。"
+    },
+    {
+      "chapterId": "role",
+      "text": "工程师的工作变成：把大目标拆成小模块，给代理建工具，搭脚手架，造反馈循环。"
+    },
+    {
+      "chapterId": "role",
+      "text": "出了问题，答案从不是「再努力一次」，而是：缺了哪些能力？如何让它对代理可见、可执行？"
+    },
+    {
+      "chapterId": "role",
+      "text": "人类通过提示与系统交互。代理打开 PR，自己审查，自己合并，只在需要判断时才升级给人类。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "随着代码吞吐量增加，瓶颈转移到了人工 QA。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "解法是：把应用本身变成代理可以直接读懂的东西。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "他们把 Chrome DevTools 协议接入代理运行时——Codex 可以截图、抓 DOM 快照、模拟导航、复现 Bug。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "可观察性栈同样对代理开放。日志用 LogQL 查，指标用 PromQL 查，每个工作树独立隔离，任务完成即销毁。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "「确保服务启动在八百毫秒内完成」——有了这套上下文，这样的性能约束真正变得可执行了。"
+    },
+    {
+      "chapterId": "observability",
+      "text": "单次 Codex 任务，常常在人类睡觉时持续运行六小时以上。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "上下文管理，是大规模代理协作中最难解决的挑战。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "他们试过把所有规则塞进一个大 AGENTS.md。失败了，而且是可预测的失败。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "上下文被占满，关键约束被忽略，文件迅速腐烂成陈旧规则的墓地。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "后来的做法：AGENTS.md 只有约一百行，只作目录——给一张地图，而不是一本千页的说明书。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "真实知识分层存储在 docs 目录，计划作为一等工件版本控制，CI 机械验证新鲜度和结构。"
+    },
+    {
+      "chapterId": "knowledge",
+      "text": "渐进式披露：代理从稳定的入口出发，被告知下一步去哪，而不是一开始就信息过载。"
+    },
+    {
+      "chapterId": "architecture",
+      "text": "文档能管住格式，却管不住架构漂移。他们还需要机械执行的约束。"
+    },
+    {
+      "chapterId": "architecture",
+      "text": "每个业务领域划分为固定的六层：类型、配置、仓库、服务、运行时、用户界面。"
+    },
+    {
+      "chapterId": "architecture",
+      "text": "依赖只能向前流动，不允许倒流；横切关注点只能通过显式的「Providers」接口进入。"
+    },
+    {
+      "chapterId": "architecture",
+      "text": "违规就被自定义 Lint 工具在 CI 里直接挡住。这个 Lint 工具，本身也是 Codex 写的。"
+    },
+    {
+      "chapterId": "architecture",
+      "text": "通常要等到几百名工程师才会考虑的架构纪律——在代理工程这里，是早期必备条件，不是奢侈品。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "随着系统成熟，自主性不断提高。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "现在，给一个提示，Codex 可以复现 Bug、实现修复、录屏展示、打开 PR、回应评审、检测构建失败，最终合并代码。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "但完全自主带来了新问题：代码库漂移。也就是团队所说的「AI 垃圾」。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "最初，他们每周五花一整天手动清理，占掉了百分之二十的工时。这显然无法扩展。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "解法是：把「黄金原则」编码入仓库，让后台 Codex 任务定期扫描偏差，自动开重构 PR，一分钟内可完成审查。"
+    },
+    {
+      "chapterId": "autonomy",
+      "text": "技术债务像垃圾回收——持续小额偿还，远好过让它堆积再集中爆发。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "这次实验最终确认：构建软件依然需要纪律。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "只是这种纪律，从「写好代码」变成了「设计好环境」。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "工具、抽象、反馈循环——这些正在成为真正的竞争壁垒。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "那场让团队对齐的 Slack 讨论，对代理来说不存在。只有编码进仓库的东西，代理才能看见。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "能设计环境、能构建反馈循环的工程师，才是这个时代真正的乘数。"
+    }
   ],
   "chapters": [
     {
@@ -64,13 +189,29 @@
       "title": "百万行代码，零行手写",
       "kicker": "实验概览",
       "summary": "三名工程师、五个月、一百万行全由 Codex 生成的代码——一场彻底改变工程范式的实验。",
-      "bullets": ["无手写代码限制", "~1500 个 PR 由 Codex 打开并合并", "人均每日 3.5 个 PR"],
+      "bullets": [
+        "无手写代码限制",
+        "~1500 个 PR 由 Codex 打开并合并",
+        "人均每日 3.5 个 PR"
+      ],
       "accent": "#F25F4C",
       "variant": "hero",
       "cards": [
-        {"title": "团队规模", "value": "3 名工程师", "detail": "最终扩展至 7 人"},
-        {"title": "代码规模", "value": "~100 万行", "detail": "应用逻辑 + 基础设施 + 文档"},
-        {"title": "拉取请求", "value": "~1500 个", "detail": "全部由 Codex 打开"}
+        {
+          "title": "团队规模",
+          "value": "3 名工程师",
+          "detail": "最终扩展至 7 人"
+        },
+        {
+          "title": "代码规模",
+          "value": "~100 万行",
+          "detail": "应用逻辑 + 基础设施 + 文档"
+        },
+        {
+          "title": "拉取请求",
+          "value": "~1500 个",
+          "detail": "全部由 Codex 打开"
+        }
       ]
     },
     {
@@ -79,13 +220,26 @@
       "title": "工程师角色的重新定义",
       "kicker": "范式转变",
       "summary": "当代码由代理编写，工程师的核心工作变成：为智能体构建工具、定义环境和反馈循环。",
-      "bullets": ["描述任务 → 运行代理 → 审查 PR", "问题导向：缺少哪些能力？", "代理负责审查与合并自身 PR"],
+      "bullets": [
+        "描述任务 → 运行代理 → 审查 PR",
+        "问题导向：缺少哪些能力？",
+        "代理负责审查与合并自身 PR"
+      ],
       "accent": "#FF8C42",
       "variant": "insight",
       "stats": [
-        {"label": "交互方式", "value": "提示 / Prompt"},
-        {"label": "核心问题", "value": "缺少哪些能力？"},
-        {"label": "PR 审查", "value": "代理驱动"}
+        {
+          "label": "交互方式",
+          "value": "提示 / Prompt"
+        },
+        {
+          "label": "核心问题",
+          "value": "缺少哪些能力？"
+        },
+        {
+          "label": "PR 审查",
+          "value": "代理驱动"
+        }
       ]
     },
     {
@@ -94,13 +248,26 @@
       "title": "让应用对 Codex 可读",
       "kicker": "可观察性升级",
       "summary": "将 Chrome DevTools、日志、指标和跟踪直接暴露给代理，使 Codex 能够独立复现、验证和修复问题。",
-      "bullets": ["Chrome DevTools 协议接入代理运行时", "LogQL + PromQL 直接查询日志与指标", "单次任务运行时长可达 6 小时以上"],
+      "bullets": [
+        "Chrome DevTools 协议接入代理运行时",
+        "LogQL + PromQL 直接查询日志与指标",
+        "单次任务运行时长可达 6 小时以上"
+      ],
       "accent": "#2EC4B6",
       "variant": "flow",
       "steps": [
-        {"title": "UI 可读", "detail": "Chrome DevTools 接入，截图、DOM 快照、导航"},
-        {"title": "日志可查", "detail": "LogQL 查询本地可观察性栈，完全隔离"},
-        {"title": "指标可测", "detail": "PromQL 查询，验证性能约束"}
+        {
+          "title": "UI 可读",
+          "detail": "Chrome DevTools 接入，截图、DOM 快照、导航"
+        },
+        {
+          "title": "日志可查",
+          "detail": "LogQL 查询本地可观察性栈，完全隔离"
+        },
+        {
+          "title": "指标可测",
+          "detail": "PromQL 查询，验证性能约束"
+        }
       ]
     },
     {
@@ -109,13 +276,29 @@
       "title": "仓库即系统记录",
       "kicker": "知识管理",
       "summary": "把 AGENTS.md 从百科全书变成目录，用结构化文档替代一本千页说明书，通过 CI 机械验证知识库健康度。",
-      "bullets": ["AGENTS.md ~100 行：只做地图", "docs/ 目录：分层存放真实来源", "CI 验证新鲜度、结构与交叉链接"],
+      "bullets": [
+        "AGENTS.md ~100 行：只做地图",
+        "docs/ 目录：分层存放真实来源",
+        "CI 验证新鲜度、结构与交叉链接"
+      ],
       "accent": "#00A6FB",
       "variant": "matrix",
       "panels": [
-        {"title": "错误做法", "body": "一个巨大的 AGENTS.md 包含所有规则——上下文爆炸、快速腐烂、无法验证。", "footer": "失败：可预测的方式"},
-        {"title": "正确做法", "body": "AGENTS.md 作为地图，docs/ 目录分层存放知识，CI 机械验证结构与新鲜度。", "footer": "渐进式披露"},
-        {"title": "执行保障", "body": "专用 Lint 工具 + 定期文档维护代理，自动检测过时文档并打开修复 PR。", "footer": "机械强制执行"}
+        {
+          "title": "错误做法",
+          "body": "一个巨大的 AGENTS.md 包含所有规则——上下文爆炸、快速腐烂、无法验证。",
+          "footer": "失败：可预测的方式"
+        },
+        {
+          "title": "正确做法",
+          "body": "AGENTS.md 作为地图，docs/ 目录分层存放知识，CI 机械验证结构与新鲜度。",
+          "footer": "渐进式披露"
+        },
+        {
+          "title": "执行保障",
+          "body": "专用 Lint 工具 + 定期文档维护代理，自动检测过时文档并打开修复 PR。",
+          "footer": "机械强制执行"
+        }
       ]
     },
     {
@@ -124,16 +307,38 @@
       "title": "为代理设计的架构",
       "kicker": "约束即倍增器",
       "summary": "严格的分层架构和自定义 Lint 工具，让代理能够快速交付，同时阻止架构漂移。",
-      "bullets": ["固定层次：类型→配置→仓库→服务→运行时→UI", "依赖方向由 Lint 工具机械阻断", "约束越清晰，代理越有效"],
+      "bullets": [
+        "固定层次：类型→配置→仓库→服务→运行时→UI",
+        "依赖方向由 Lint 工具机械阻断",
+        "约束越清晰，代理越有效"
+      ],
       "accent": "#7BC043",
       "variant": "pipeline",
       "steps": [
-        {"title": "Types", "detail": "类型定义层"},
-        {"title": "Config", "detail": "配置层"},
-        {"title": "Repo", "detail": "数据仓库层"},
-        {"title": "Service", "detail": "业务服务层"},
-        {"title": "Runtime", "detail": "运行时层"},
-        {"title": "UI", "detail": "用户界面层"}
+        {
+          "title": "Types",
+          "detail": "类型定义层"
+        },
+        {
+          "title": "Config",
+          "detail": "配置层"
+        },
+        {
+          "title": "Repo",
+          "detail": "数据仓库层"
+        },
+        {
+          "title": "Service",
+          "detail": "业务服务层"
+        },
+        {
+          "title": "Runtime",
+          "detail": "运行时层"
+        },
+        {
+          "title": "UI",
+          "detail": "用户界面层"
+        }
       ]
     },
     {
@@ -142,7 +347,11 @@
       "title": "自主性与熵的平衡",
       "kicker": "垃圾回收机制",
       "summary": "端到端自主意味着 Codex 可从提示到合并全程驱动；但代码库漂移需要黄金原则持续对抗。",
-      "bullets": ["单提示驱动：Bug 复现→修复→录屏→PR→合并", "AI 垃圾是真实挑战", "定期清理代理 = 垃圾回收器"],
+      "bullets": [
+        "单提示驱动：Bug 复现→修复→录屏→PR→合并",
+        "AI 垃圾是真实挑战",
+        "定期清理代理 = 垃圾回收器"
+      ],
       "accent": "#F4D35E",
       "variant": "closing",
       "closingLines": [
@@ -157,13 +366,29 @@
       "title": "构建软件仍需纪律",
       "kicker": "核心洞察",
       "summary": "这种纪律不再体现在代码本身，而在于框架结构——工具、抽象和反馈循环正在成为新的竞争壁垒。",
-      "bullets": ["看不见的知识对代理不存在", "环境设计 > 代码编写", "能设计反馈循环的工程师是真正的乘数"],
+      "bullets": [
+        "看不见的知识对代理不存在",
+        "环境设计 > 代码编写",
+        "能设计反馈循环的工程师是真正的乘数"
+      ],
       "accent": "#A855F7",
       "variant": "hero",
       "cards": [
-        {"title": "核心工作", "value": "设计环境", "detail": "工具、抽象、反馈循环"},
-        {"title": "知识原则", "value": "编码入仓库", "detail": "Slack 讨论不等于代理可见"},
-        {"title": "未来方向", "value": "乘数思维", "detail": "专注杠杆，不是生产力"}
+        {
+          "title": "核心工作",
+          "value": "设计环境",
+          "detail": "工具、抽象、反馈循环"
+        },
+        {
+          "title": "知识原则",
+          "value": "编码入仓库",
+          "detail": "Slack 讨论不等于代理可见"
+        },
+        {
+          "title": "未来方向",
+          "value": "乘数思维",
+          "detail": "专注杠杆，不是生产力"
+        }
       ]
     }
   ]

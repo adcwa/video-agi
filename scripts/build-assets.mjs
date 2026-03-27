@@ -71,7 +71,10 @@ const getAudioDurationMs = async (filePath) => {
 };
 
 const createSilenceFile = async (durationMs) => {
-  const silencePath = path.join(outputDirs.segmentCache, `silence-${durationMs}.mp3`);
+  // Use WAV (PCM) for all intermediate files to avoid MP3/AAC encoder delay
+  // accumulation across segments. Each MP3 carries ~576 samples of gapless
+  // padding that shifts the timeline when ffmpeg concats them.
+  const silencePath = path.join(outputDirs.segmentCache, `silence-${durationMs}.wav`);
   await execFileAsync('ffmpeg', [
     '-y',
     '-f',
@@ -80,10 +83,8 @@ const createSilenceFile = async (durationMs) => {
     'anullsrc=r=24000:cl=mono',
     '-t',
     `${durationMs / 1000}`,
-    '-q:a',
-    '9',
     '-acodec',
-    'libmp3lame',
+    'pcm_s16le',
     silencePath,
   ]);
   return silencePath;
@@ -132,6 +133,80 @@ const synthesizeWithSay = async ({sayConfig, text, index, outputDir}) => {
   throw lastError;
 };
 
+/**
+ * Parse Doubao `frontend` word-level timestamps into an array of
+ * {word, startMs, endMs} objects, relative to the segment start.
+ *
+ * The `frontend` field is a JSON string containing:
+ *   { duration: number, words: Array<{ text, start_time, end_time }> }
+ * where start_time / end_time are in milliseconds, relative to segment start.
+ *
+ * Punctuation-only tokens (no CJK/Latin characters) are merged into the
+ * preceding word so they never appear as isolated subtitle fragments.
+ */
+const parseFrontendTimestamps = (frontend) => {
+  if (!frontend) return null;
+
+  let parsed;
+  try {
+    parsed = typeof frontend === 'string' ? JSON.parse(frontend) : frontend;
+  } catch {
+    return null;
+  }
+
+  const raw = parsed?.words ?? parsed?.syllables ?? null;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+
+  // Filter out pure-punctuation / whitespace tokens by merging them
+  // into the nearest real word. This prevents subtitle flickering on
+  // tokens like "。", "，", "——" that the TTS engine timestamps separately.
+  const isPunctuation = (t) => /^[\s\p{P}\p{S}]+$/u.test(t);
+
+  const merged = [];
+  for (const token of raw) {
+    const word = (token.text ?? token.word ?? '').trim();
+    const startMs = Number(token.start_time ?? token.startMs ?? 0);
+    const endMs = Number(token.end_time ?? token.endMs ?? startMs);
+
+    if (!word) continue;
+
+    if (isPunctuation(word) && merged.length > 0) {
+      // Extend the previous word's endMs to absorb this punctuation window
+      merged.at(-1).endMs = Math.max(merged.at(-1).endMs, endMs);
+    } else {
+      merged.push({word, startMs, endMs});
+    }
+  }
+
+  return merged.length > 0 ? merged : null;
+};
+
+/**
+ * Given a segment's text and its word-level timestamps, produce the
+ * display text with accurate startMs / endMs for the whole segment.
+ *
+ * The segment-level startMs and endMs are derived from the ACTUAL audio
+ * file duration (measured with ffprobe), NOT from the API's `duration`
+ * field, which excludes leading/trailing TTS-internal silence padding.
+ */
+const buildSegmentTiming = (text, wordTimestamps, actualDurationMs) => {
+  if (!wordTimestamps || wordTimestamps.length === 0) {
+    // Fallback: no word timestamps — use the full audio duration
+    return {startMs: 0, endMs: actualDurationMs};
+  }
+
+  // The first spoken word marks when speech actually starts
+  const speechStartMs = wordTimestamps[0].startMs;
+  // The last spoken word marks when speech actually ends
+  const speechEndMs = wordTimestamps.at(-1).endMs;
+
+  // Clamp to actual file duration (some TTS engines report slightly over)
+  return {
+    startMs: Math.max(0, speechStartMs),
+    endMs: Math.min(actualDurationMs, Math.max(speechEndMs, actualDurationMs)),
+  };
+};
+
 const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) => {
   const filename = `${String(index + 1).padStart(3, '0')}.mp3`;
   const filePath = path.join(outputDir, filename);
@@ -171,7 +246,11 @@ const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) =>
             text,
             text_type: 'plain',
             operation: 'query',
-            silence_duration: ttsConfig.silenceDuration,
+            // Set silence_duration to 0 — inter-segment gaps are controlled
+            // exclusively by the explicit silence files inserted in the concat
+            // list. Having the TTS engine *also* add silence creates a
+            // double-silence that causes cumulative drift.
+            silence_duration: 0,
             with_timestamp: 1,
             pure_english_opt: 1,
           },
@@ -202,10 +281,21 @@ const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) =>
 
         await writeFile(filePath, Buffer.from(result.data, 'base64'));
 
+        // Always measure the ACTUAL file duration with ffprobe.
+        // result.addition.duration is the engine's estimate and can differ
+        // from the real file by tens to hundreds of milliseconds — that
+        // discrepancy accumulates across all segments and causes drift.
+        const actualDurationMs = await getAudioDurationMs(filePath);
+
+        const wordTimestamps = parseFrontendTimestamps(result.addition?.frontend ?? null);
+        const timing = buildSegmentTiming(text, wordTimestamps, actualDurationMs);
+
         return {
           filePath,
-          durationMs: Number(result.addition?.duration ?? (await getAudioDurationMs(filePath))),
-          frontend: result.addition?.frontend ?? null,
+          actualDurationMs,
+          speechStartMs: timing.startMs,
+          speechEndMs: timing.endMs,
+          wordTimestamps,
         };
       } catch (error) {
         lastError = error;
@@ -217,6 +307,25 @@ const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) =>
   }
 
   throw lastError;
+};
+
+/**
+ * Decode a compressed audio file (mp3 / caf / …) to a 24 kHz mono PCM WAV.
+ * This eliminates encoder-delay padding that accumulates across segments when
+ * using MP3 concat, which causes captions to drift by ~60 ms per segment.
+ *
+ * Returns the path to the decoded WAV file and its exact duration in ms.
+ */
+const decodeToPcmWav = async (srcPath, destPath) => {
+  await execFileAsync('ffmpeg', [
+    '-y',
+    '-i', srcPath,
+    '-acodec', 'pcm_s16le',
+    '-ar', '24000',
+    '-ac', '1',
+    destPath,
+  ]);
+  return getAudioDurationMs(destPath);
 };
 
 const chapterTimingsFromCaptions = (chapters, captions) => {
@@ -295,8 +404,9 @@ const main = async () => {
   const raw = await readFile(path.join(cwd, 'src', 'data', 'narration-script.json'), 'utf8');
   const script = JSON.parse(raw);
   const env = await parseEnvFile(path.join(cwd, '.env'));
-  const gapMs = script.say?.gapMs ?? 180;
-  const endPadMs = script.say?.endPadMs ?? 900;
+  // gapMs: silence inserted BETWEEN segments by the concat list (single source of truth)
+  const gapMs = script.tts?.gapMs ?? script.say?.gapMs ?? 180;
+  const endPadMs = script.tts?.endPadMs ?? script.say?.endPadMs ?? 900;
 
   await ensureDirectories();
   await rm(outputDirs.segmentCache, {recursive: true, force: true});
@@ -325,23 +435,50 @@ const main = async () => {
             outputDir: outputDirs.segmentCache,
           });
 
-    const startMs = cursorMs;
-    const endMs = startMs + synthesis.durationMs;
+    // --- Decode compressed audio to PCM WAV for drift-free concat ---
+    // MP3 files contain encoder-delay gapless padding (~576 samples @ 24 kHz
+    // ≈ 24 ms per file). Across 42 segments this accumulates to ~1 second of
+    // drift. Decoding to PCM WAV gives us sample-accurate duration and concat.
+    const wavFilename = `${String(index + 1).padStart(3, '0')}.wav`;
+    const wavPath = path.join(outputDirs.segmentCache, wavFilename);
+    const wavDurationMs = await decodeToPcmWav(synthesis.filePath, wavPath);
+
+    // --- Accurate timing: anchor caption to ACTUAL audio file boundaries ---
+    //
+    // cursorMs is the timeline position of the FIRST SAMPLE of this audio file.
+    //
+    // For doubao: speechStartMs / speechEndMs come from word-level timestamps
+    // (relative to the file start), so we offset them by cursorMs to get
+    // absolute timeline positions.
+    //
+    // For say: no word-timestamps — use the full file duration.
+    const fileStartMs = cursorMs;
+    const fileEndMs = cursorMs + wavDurationMs;
+
+    const captionStartMs = synthesis.speechStartMs != null
+      ? fileStartMs + synthesis.speechStartMs
+      : fileStartMs;
+    const captionEndMs = synthesis.speechEndMs != null
+      ? fileStartMs + synthesis.speechEndMs
+      : fileEndMs;
 
     captions.push({
       text: segment.text,
-      startMs,
-      endMs,
-      timestampMs: startMs,
+      startMs: captionStartMs,
+      endMs: captionEndMs,
+      timestampMs: captionStartMs,
       confidence: 1,
       chapterId: segment.chapterId,
     });
 
-    concatEntries.push(`file '${synthesis.filePath.replace(/'/g, "'\\''")}'`);
-    cursorMs = endMs;
+    concatEntries.push(`file '${wavPath.replace(/'/g, "'\\''")}'`);
+    // Advance cursor by the WAV duration (sample-accurate, no encoder padding)
+    cursorMs = fileEndMs;
 
     const isLast = index === script.segments.length - 1;
     if (!isLast) {
+      // Insert explicit silence gap — this is the ONLY source of inter-segment
+      // silence (TTS silence_duration is set to 0 to prevent double-silence drift)
       concatEntries.push(`file '${silencePath.replace(/'/g, "'\\''")}'`);
       cursorMs += gapMs;
     }
@@ -355,11 +492,25 @@ const main = async () => {
   await writeFile(concatPath, concatEntries.join('\n'));
   await concatAudio(concatPath, narrationPath);
 
+  // -----------------------------------------------------------------------
+  // Final ground-truth: measure the RENDERED narration.m4a with ffprobe.
+  // The concat + AAC encode can shift total duration by a few ms due to
+  // encoder priming frames. Use this as the canonical durationInFrames.
+  // -----------------------------------------------------------------------
+  const renderedDurationMs = await getAudioDurationMs(narrationPath);
+  // Allow up to 1 second of encoder padding; warn if larger
+  if (Math.abs(renderedDurationMs - cursorMs) > 1000) {
+    console.warn(
+      `[warn] Rendered audio (${renderedDurationMs} ms) differs from computed ` +
+      `timeline (${cursorMs} ms) by more than 1 s. Captions may drift.`,
+    );
+  }
+
   const chapterTimings = chapterTimingsFromCaptions(script.chapters, captions);
   const videoMeta = {
     fps,
-    totalDurationMs: cursorMs,
-    durationInFrames: Math.ceil((cursorMs / 1000) * fps),
+    totalDurationMs: renderedDurationMs,
+    durationInFrames: Math.ceil((renderedDurationMs / 1000) * fps),
     chapters: chapterTimings,
   };
 
@@ -387,7 +538,8 @@ const main = async () => {
     JSON.stringify(
       {
         narrationPath,
-        totalDurationMs: cursorMs,
+        computedTimelineMs: cursorMs,
+        renderedDurationMs,
         durationInFrames: videoMeta.durationInFrames,
         captions: captions.length,
         provider: script.voiceProvider,

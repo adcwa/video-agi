@@ -1,56 +1,56 @@
 {
   "fps": 30,
-  "totalDurationMs": 229320,
-  "durationInFrames": 6880,
+  "totalDurationMs": 255211,
+  "durationInFrames": 7657,
   "chapters": [
     {
       "id": "intro",
       "startMs": 0,
-      "endMs": 28430,
+      "endMs": 34092,
       "startFrame": 0,
-      "endFrame": 853
+      "endFrame": 1023
     },
     {
       "id": "role",
-      "startMs": 28610,
-      "endMs": 58600,
-      "startFrame": 858,
-      "endFrame": 1758
+      "startMs": 34272,
+      "endMs": 73140,
+      "startFrame": 1028,
+      "endFrame": 2195
     },
     {
       "id": "observability",
-      "startMs": 58780,
-      "endMs": 92110,
-      "startFrame": 1763,
-      "endFrame": 2764
+      "startMs": 73320,
+      "endMs": 111660,
+      "startFrame": 2199,
+      "endFrame": 3350
     },
     {
       "id": "knowledge",
-      "startMs": 92290,
-      "endMs": 127810,
-      "startFrame": 2768,
-      "endFrame": 3835
+      "startMs": 111840,
+      "endMs": 151404,
+      "startFrame": 3355,
+      "endFrame": 4543
     },
     {
       "id": "architecture",
-      "startMs": 127990,
-      "endMs": 160650,
-      "startFrame": 3839,
-      "endFrame": 4820
+      "startMs": 151584,
+      "endMs": 185880,
+      "startFrame": 4547,
+      "endFrame": 5577
     },
     {
       "id": "autonomy",
-      "startMs": 160830,
-      "endMs": 195600,
-      "startFrame": 4824,
-      "endFrame": 5868
+      "startMs": 186060,
+      "endMs": 228072,
+      "startFrame": 5581,
+      "endFrame": 6843
     },
     {
       "id": "closing",
-      "startMs": 195780,
-      "endMs": 228420,
-      "startFrame": 5873,
-      "endFrame": 6853
+      "startMs": 228252,
+      "endMs": 254268,
+      "startFrame": 6847,
+      "endFrame": 7629
     }
   ]
 }
