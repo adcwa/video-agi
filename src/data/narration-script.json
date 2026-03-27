@@ -1,6 +1,6 @@
 {
-  "title": "软件供应链安全警示",
-  "subtitle": "基于 LiteLLM PyPI 投毒事件的质量与安全宣传整理",
+  "title": "驾驭工程：以智能体为先",
+  "subtitle": "OpenAI Codex 团队如何用 AI 写下一百万行代码",
   "voiceProvider": "doubao",
   "tts": {
     "encoding": "mp3",
@@ -13,137 +13,157 @@
     "emotion": "通用"
   },
   "segments": [
-    {"chapterId": "intro", "text": "软件供应链安全，正在从抽象概念，变成每个研发团队都必须面对的现实风险。"},
-    {"chapterId": "intro", "text": "LiteLLM 的 PyPI 投毒事件说明，即使团队没有主动安装恶意包，也可能通过依赖链间接中招。"},
-    {"chapterId": "intro", "text": "这次受影响的是 Python 库 LiteLLM，恶意版本为一八二点七和一八二点八。"},
-    {"chapterId": "intro", "text": "它日均下载约三百四十万次，月下载接近九千七百万次，GitHub 星标超过四万，影响面极广。"},
+    {"chapterId": "intro", "text": "过去五个月，OpenAI 的一支工程团队完成了一项颠覆认知的实验。"},
+    {"chapterId": "intro", "text": "他们构建并发布了一款内部测试版产品，其中没有一行手动编写的代码。"},
+    {"chapterId": "intro", "text": "每一行应用逻辑、测试、CI 配置、文档、可观察性工具——全部由 Codex 编写。"},
+    {"chapterId": "intro", "text": "三名工程师，五个月，一百万行代码，约一千五百个拉取请求。"},
+    {"chapterId": "intro", "text": "人类引导，智能体执行。这是一种全新的工程范式。"},
 
-    {"chapterId": "chain", "text": "这次攻击并不是简单替换一个包，而是先污染安全工具 Trivy 的 GitHub Action。"},
-    {"chapterId": "chain", "text": "当 LiteLLM 的 CI/CD 流水线使用被污染的工具时，维护者凭证随之泄露。"},
-    {"chapterId": "chain", "text": "攻击者随后发布含恶意 .pth 文件的 PyPI 版本，实现安装后自动执行。"},
-    {"chapterId": "chain", "text": "这说明供应链攻击真正危险的地方，在于它会沿着默认信任的工具链，层层放大。"},
+    {"chapterId": "role", "text": "当代码不再由人类编写，工程师的角色彻底改变了。"},
+    {"chapterId": "role", "text": "早期进展比预期慢，原因不是 Codex 能力不足，而是环境定义不够明确。"},
+    {"chapterId": "role", "text": "工程师的主要工作变成了：为智能体构建工具、抽象和清晰的反馈循环。"},
+    {"chapterId": "role", "text": "当出现问题，解决方法从不是再努力一点，而是问：缺少了哪些能力？"},
+    {"chapterId": "role", "text": "人类通过提示与系统交互，描述任务、运行代理，再由代理自行审查合并拉取请求。"},
 
-    {"chapterId": "stages", "text": "恶意行为通常分成三个阶段。第一阶段，是收集敏感信息。"},
-    {"chapterId": "stages", "text": "它会扫描 SSH 密钥、云凭证、Kubernetes 配置，以及环境变量中的高价值信息。"},
-    {"chapterId": "stages", "text": "第二阶段，是加密外泄。数据会经由 RSA 加 AES 加密，再通过 POST 请求上传到攻击者服务器。"},
-    {"chapterId": "stages", "text": "第三阶段，是横向扩散。"},
-    {"chapterId": "stages", "text": "如果拿到 Kubernetes Token，攻击者甚至可能创建特权 Pod，挂载主机文件系统，建立持久化后门。"},
+    {"chapterId": "observability", "text": "随着代码吞吐量增加，瓶颈变成了人工质量验证能力。"},
+    {"chapterId": "observability", "text": "解决方案是：让应用界面、日志和指标直接对 Codex 可读。"},
+    {"chapterId": "observability", "text": "他们将 Chrome DevTools 协议接入代理运行时，使 Codex 能够截图、导航和复现问题。"},
+    {"chapterId": "observability", "text": "日志和指标通过本地可观察性栈暴露给 Codex，使用 LogQL 和 PromQL 直接查询。"},
+    {"chapterId": "observability", "text": "这让服务启动必须在八百毫秒内完成这类提示变得切实可行。"},
+    {"chapterId": "observability", "text": "单个 Codex 运行常常在人类睡觉时持续工作六小时以上。"},
 
-    {"chapterId": "defense", "text": "对企业而言，防护不能只盯着业务代码，而要覆盖开发、流水线和运维全链路。"},
-    {"chapterId": "defense", "text": "在开发环节，生产环境必须锁定具体版本，避免自动升级把恶意包直接带进来。"},
-    {"chapterId": "defense", "text": "同时要定期使用 pip-audit、safety 等工具扫描漏洞，并对 setup.py、.pth、__init__.py 等入口文件做重点审查。"},
-    {"chapterId": "defense", "text": "开发与运行环境还要坚持最小权限原则，减少凭证暴露范围。"},
-    {"chapterId": "defense", "text": "在流水线环节，对关键依赖应启用哈希校验，或者通过私有镜像源加人工审核机制控制引入。"},
-    {"chapterId": "defense", "text": "同时要校验 CI/CD 工具本身的完整性，因为这次攻击就是从安全工具反向突破的。"},
-    {"chapterId": "defense", "text": "构建环境还应与生产环境隔离，并限制出站网络，降低凭证被窃后的利用价值。"},
-    {"chapterId": "defense", "text": "在运维监控环节，需要监控异常外联、未知进程启动，以及 CPU 和内存的异常波动。"},
-    {"chapterId": "defense", "text": "还要建立密钥定期轮换和日志审计机制，确保问题能够被发现，也能够被回溯。"},
+    {"chapterId": "knowledge", "text": "上下文管理是大规模智能体工作的核心挑战。"},
+    {"chapterId": "knowledge", "text": "他们尝试过一个大的 AGENTS.md 文件，然后发现它以可预测的方式失败了。"},
+    {"chapterId": "knowledge", "text": "一本庞大的手册变成了陈旧规则的墓地，智能体无法分辨哪些仍然有效。"},
+    {"chapterId": "knowledge", "text": "解决方案是：把 AGENTS.md 变成目录，而不是百科全书。"},
+    {"chapterId": "knowledge", "text": "知识库存入结构化的 docs 目录，一百行的 AGENTS.md 只做地图，指向更深层的真实来源。"},
+    {"chapterId": "knowledge", "text": "代码检查工具和持续集成任务，机械地验证知识库是否最新、结构正确、相互链接。"},
 
-    {"chapterId": "response", "text": "如果怀疑已经中招，第一步是版本自查。"},
-    {"chapterId": "response", "text": "立即确认 LiteLLM 是否为一八二点七或一八二点八；一旦命中，先隔离主机，再清除恶意包和缓存。"},
-    {"chapterId": "response", "text": "接着检查持久化痕迹，例如 sysmon.py 和 sysmon.service 这类可疑文件。"},
-    {"chapterId": "response", "text": "更关键的是立刻轮换 SSH 密钥、云账号、数据库密码和 API Token。"},
-    {"chapterId": "response", "text": "如果环境里有 Kubernetes，还要排查异常 Pod、Secret 和高权限行为。"},
+    {"chapterId": "architecture", "text": "仅靠文档不够。他们还需要机械执行的架构约束。"},
+    {"chapterId": "architecture", "text": "每个业务领域被划分为固定的层：类型、配置、仓库、服务、运行时、用户界面。"},
+    {"chapterId": "architecture", "text": "依赖方向严格验证，任何违规都通过自定义 Lint 工具——同样由 Codex 生成——机械阻断。"},
+    {"chapterId": "architecture", "text": "这种架构通常只在数百名工程师之后才会考虑，但对代理工程，它是早期必备条件。"},
+    {"chapterId": "architecture", "text": "约束让速度成为可能，而不是阻碍速度。智能体在有严格边界的环境中最为有效。"},
 
-    {"chapterId": "governance", "text": "但真正的答案，不只是应急，而是治理。"},
-    {"chapterId": "governance", "text": "管理层要建立第三方组件准入机制，推动 SBOM 和 SDL，让依赖关系可见、可审、可追溯。"},
-    {"chapterId": "governance", "text": "团队层要持续培训，设立 Security Champion，并建设漏洞响应小组。"},
-    {"chapterId": "governance", "text": "技术层则需要防依赖混淆、做签名校验、加运行时保护，把检测前移，把控制做实。"},
-    {"chapterId": "governance", "text": "记住一句话：依赖不是砖块，而是活的水管。自动更新很便利，但未经校验的更新，等于给攻击者开后门。"},
-    {"chapterId": "governance", "text": "安全不是某个人的事，而是每一次 pip install 背后的共同责任。请各研发团队尽快完成版本排查、依赖梳理和 CI/CD 风险评估。"},
-    {"chapterId": "governance", "text": "安全无小事，防患于未然。"}
+    {"chapterId": "autonomy", "text": "随着系统不断成熟，自主性在持续提高。"},
+    {"chapterId": "autonomy", "text": "如今，给定单个提示，Codex 可以：复现问题、实现修复、录制演示、打开 PR、回应反馈、合并变更。"},
+    {"chapterId": "autonomy", "text": "但这种能力严重依赖于这个仓库的具体结构和工具，不能简单地推广套用。"},
+    {"chapterId": "autonomy", "text": "AI 垃圾是真实存在的。他们曾每周五花百分之二十的时间清理代码库漂移。"},
+    {"chapterId": "autonomy", "text": "最终解决方案是：将黄金原则直接编码入仓库，由定期的后台 Codex 任务自动扫描偏差、打开重构 PR。"},
+
+    {"chapterId": "closing", "text": "这次实验揭示了一个重要洞察：构建软件仍然需要纪律。"},
+    {"chapterId": "closing", "text": "但这种纪律更多体现在框架结构，而非代码本身。"},
+    {"chapterId": "closing", "text": "工具、抽象和反馈循环——保持代码库一致性的基础设施正变得越来越重要。"},
+    {"chapterId": "closing", "text": "从代理的角度看，运行时无法访问的东西就不存在。Slack 里的讨论，必须编码进仓库才算数。"},
+    {"chapterId": "closing", "text": "当智能体在软件生命周期中承担更大角色，能够设计环境、构建反馈循环的工程师，将成为真正的乘数。"}
   ],
   "chapters": [
     {
       "id": "intro",
       "index": "00",
-      "title": "LiteLLM 投毒事件警示",
-      "kicker": "事件速览",
-      "summary": "一次从安全工具反向突破到 PyPI 包发布的供应链攻击，说明“没直接装”不等于“没风险”。",
-      "bullets": ["恶意版本 1.82.7 / 1.82.8", "日均下载 340 万次", "高危：可窃取密钥与云凭证"],
+      "title": "百万行代码，零行手写",
+      "kicker": "实验概览",
+      "summary": "三名工程师、五个月、一百万行全由 Codex 生成的代码——一场彻底改变工程范式的实验。",
+      "bullets": ["无手写代码限制", "~1500 个 PR 由 Codex 打开并合并", "人均每日 3.5 个 PR"],
       "accent": "#F25F4C",
       "variant": "hero",
       "cards": [
-        {"title": "受影响组件", "value": "LiteLLM", "detail": "Python 库 / PyPI"},
-        {"title": "恶意版本", "value": "1.82.7 / 1.82.8", "detail": "直接命中需立即隔离"},
-        {"title": "影响范围", "value": "340万 / 日", "detail": "月下载约 9700 万次"}
+        {"title": "团队规模", "value": "3 名工程师", "detail": "最终扩展至 7 人"},
+        {"title": "代码规模", "value": "~100 万行", "detail": "应用逻辑 + 基础设施 + 文档"},
+        {"title": "拉取请求", "value": "~1500 个", "detail": "全部由 Codex 打开"}
       ]
     },
     {
-      "id": "chain",
+      "id": "role",
       "index": "01",
-      "title": "攻击路径还原",
-      "kicker": "攻击链路",
-      "summary": "攻击者不是只改一个包，而是沿工具链反向突破，从 Trivy Action 一路打到 LiteLLM 的发布流程。",
-      "bullets": ["入口点：污染 Trivy GitHub Action", "失陷点：LiteLLM CI/CD 维护者凭证泄露", "结果：恶意 .pth 文件进入 PyPI 包并自动执行"],
+      "title": "工程师角色的重新定义",
+      "kicker": "范式转变",
+      "summary": "当代码由代理编写，工程师的核心工作变成：为智能体构建工具、定义环境和反馈循环。",
+      "bullets": ["描述任务 → 运行代理 → 审查 PR", "问题导向：缺少哪些能力？", "代理负责审查与合并自身 PR"],
       "accent": "#FF8C42",
       "variant": "insight",
       "stats": [
-        {"label": "入口点", "value": "Trivy Action"},
-        {"label": "失陷点", "value": "CI/CD 凭证"},
-        {"label": "结果", "value": "恶意 PyPI 包"}
+        {"label": "交互方式", "value": "提示 / Prompt"},
+        {"label": "核心问题", "value": "缺少哪些能力？"},
+        {"label": "PR 审查", "value": "代理驱动"}
       ]
     },
     {
-      "id": "stages",
+      "id": "observability",
       "index": "02",
-      "title": "恶意行为三阶段",
-      "kicker": "危害机制",
-      "summary": "从信息收集到加密外泄，再到横向扩散，整条链路都围绕高价值凭证和内网入口展开。",
-      "bullets": ["收集：SSH / 云凭证 / K8s 配置 / 环境变量", "外泄：RSA + AES 加密后回传", "扩散：特权 Pod、主机文件系统、持久化后门"],
+      "title": "让应用对 Codex 可读",
+      "kicker": "可观察性升级",
+      "summary": "将 Chrome DevTools、日志、指标和跟踪直接暴露给代理，使 Codex 能够独立复现、验证和修复问题。",
+      "bullets": ["Chrome DevTools 协议接入代理运行时", "LogQL + PromQL 直接查询日志与指标", "单次任务运行时长可达 6 小时以上"],
       "accent": "#2EC4B6",
       "variant": "flow",
       "steps": [
-        {"title": "收集", "detail": "扫描 SSH 密钥、云凭证、K8s 配置和环境变量"},
-        {"title": "外泄", "detail": "RSA + AES 加密后，通过 POST 请求上传"},
-        {"title": "扩散", "detail": "创建特权 Pod，挂载主机文件系统"}
+        {"title": "UI 可读", "detail": "Chrome DevTools 接入，截图、DOM 快照、导航"},
+        {"title": "日志可查", "detail": "LogQL 查询本地可观察性栈，完全隔离"},
+        {"title": "指标可测", "detail": "PromQL 查询，验证性能约束"}
       ]
     },
     {
-      "id": "defense",
+      "id": "knowledge",
       "index": "03",
-      "title": "企业防护建议",
-      "kicker": "可落地措施",
-      "summary": "供应链防护不是某一个环节的事情，而是开发、流水线和运维的共同责任。",
-      "bullets": ["开发：锁版本、扫漏洞、审入口文件", "流水线：校验依赖、加固工具链、隔离构建", "运维：监控外联、轮换凭证、强化审计"],
+      "title": "仓库即系统记录",
+      "kicker": "知识管理",
+      "summary": "把 AGENTS.md 从百科全书变成目录，用结构化文档替代一本千页说明书，通过 CI 机械验证知识库健康度。",
+      "bullets": ["AGENTS.md ~100 行：只做地图", "docs/ 目录：分层存放真实来源", "CI 验证新鲜度、结构与交叉链接"],
       "accent": "#00A6FB",
       "variant": "matrix",
       "panels": [
-        {"title": "开发环节", "body": "锁定 requirements 与 pyproject 版本，定期跑 pip-audit / safety，并重点扫描 setup.py、.pth、__init__.py。", "footer": "目标：减少不受控升级与隐藏入口"},
-        {"title": "流水线环节", "body": "关键依赖做 SHA256 校验，私有镜像源加人工审核，同时验证 Trivy、Snyk 等工具自身完整性。", "footer": "目标：防止“安全工具反杀”"},
-        {"title": "运维监控", "body": "监控异常外联、未知进程、资源突增，建立凭证轮换与日志审计机制。", "footer": "目标：尽早发现并可回溯"}
+        {"title": "错误做法", "body": "一个巨大的 AGENTS.md 包含所有规则——上下文爆炸、快速腐烂、无法验证。", "footer": "失败：可预测的方式"},
+        {"title": "正确做法", "body": "AGENTS.md 作为地图，docs/ 目录分层存放知识，CI 机械验证结构与新鲜度。", "footer": "渐进式披露"},
+        {"title": "执行保障", "body": "专用 Lint 工具 + 定期文档维护代理，自动检测过时文档并打开修复 PR。", "footer": "机械强制执行"}
       ]
     },
     {
-      "id": "response",
+      "id": "architecture",
       "index": "04",
-      "title": "中招后怎么办",
-      "kicker": "应急响应",
-      "summary": "处置顺序必须清晰：先确认版本，再隔离、清除、排查持久化，最后轮换全部高价值凭证。",
-      "bullets": ["版本自查并隔离主机", "清除恶意包与缓存，排查 sysmon 痕迹", "轮换 SSH / 云账号 / 数据库 / API Token"],
+      "title": "为代理设计的架构",
+      "kicker": "约束即倍增器",
+      "summary": "严格的分层架构和自定义 Lint 工具，让代理能够快速交付，同时阻止架构漂移。",
+      "bullets": ["固定层次：类型→配置→仓库→服务→运行时→UI", "依赖方向由 Lint 工具机械阻断", "约束越清晰，代理越有效"],
       "accent": "#7BC043",
       "variant": "pipeline",
       "steps": [
-        {"title": "Step1", "detail": "确认 LiteLLM 版本是否命中 1.82.7 / 1.82.8"},
-        {"title": "Step2", "detail": "隔离主机，卸载恶意包并清空缓存"},
-        {"title": "Step3", "detail": "检查 sysmon.py / sysmon.service 等持久化痕迹"},
-        {"title": "Step4", "detail": "轮换 SSH 密钥、云凭证、数据库密码、API Token"},
-        {"title": "Step5", "detail": "K8s 环境继续排查异常 Pod、Secret 和高权限行为"}
+        {"title": "Types", "detail": "类型定义层"},
+        {"title": "Config", "detail": "配置层"},
+        {"title": "Repo", "detail": "数据仓库层"},
+        {"title": "Service", "detail": "业务服务层"},
+        {"title": "Runtime", "detail": "运行时层"},
+        {"title": "UI", "detail": "用户界面层"}
       ]
     },
     {
-      "id": "governance",
+      "id": "autonomy",
       "index": "05",
-      "title": "构建长效治理能力",
-      "kicker": "行动号召",
-      "summary": "真正降低供应链风险，靠的是准入机制、可追溯资产、持续培训和运行时防护的长期配合。",
-      "bullets": ["建立第三方组件准入机制", "推动 SBOM、SDL、Security Champion", "本周完成版本排查、依赖梳理、CI/CD 风险评估"],
+      "title": "自主性与熵的平衡",
+      "kicker": "垃圾回收机制",
+      "summary": "端到端自主意味着 Codex 可从提示到合并全程驱动；但代码库漂移需要黄金原则持续对抗。",
+      "bullets": ["单提示驱动：Bug 复现→修复→录屏→PR→合并", "AI 垃圾是真实挑战", "定期清理代理 = 垃圾回收器"],
       "accent": "#F4D35E",
       "variant": "closing",
       "closingLines": [
-        "依赖不是砖块，",
-        "而是活的水管。",
-        "每一次 pip install 都要负责。"
+        "提示一次，",
+        "全程自主。",
+        "但熵需要持续对抗。"
+      ]
+    },
+    {
+      "id": "closing",
+      "index": "06",
+      "title": "构建软件仍需纪律",
+      "kicker": "核心洞察",
+      "summary": "这种纪律不再体现在代码本身，而在于框架结构——工具、抽象和反馈循环正在成为新的竞争壁垒。",
+      "bullets": ["看不见的知识对代理不存在", "环境设计 > 代码编写", "能设计反馈循环的工程师是真正的乘数"],
+      "accent": "#A855F7",
+      "variant": "hero",
+      "cards": [
+        {"title": "核心工作", "value": "设计环境", "detail": "工具、抽象、反馈循环"},
+        {"title": "知识原则", "value": "编码入仓库", "detail": "Slack 讨论不等于代理可见"},
+        {"title": "未来方向", "value": "乘数思维", "detail": "专注杠杆，不是生产力"}
       ]
     }
   ]

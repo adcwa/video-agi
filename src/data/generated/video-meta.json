@@ -1,49 +1,56 @@
 {
   "fps": 30,
-  "totalDurationMs": 236900,
-  "durationInFrames": 7107,
+  "totalDurationMs": 229320,
+  "durationInFrames": 6880,
   "chapters": [
     {
       "id": "intro",
       "startMs": 0,
-      "endMs": 29310,
+      "endMs": 28430,
       "startFrame": 0,
-      "endFrame": 880
+      "endFrame": 853
     },
     {
-      "id": "chain",
-      "startMs": 29490,
-      "endMs": 55450,
-      "startFrame": 884,
-      "endFrame": 1664
+      "id": "role",
+      "startMs": 28610,
+      "endMs": 58600,
+      "startFrame": 858,
+      "endFrame": 1758
     },
     {
-      "id": "stages",
-      "startMs": 55630,
-      "endMs": 87820,
-      "startFrame": 1668,
-      "endFrame": 2635
+      "id": "observability",
+      "startMs": 58780,
+      "endMs": 92110,
+      "startFrame": 1763,
+      "endFrame": 2764
     },
     {
-      "id": "defense",
-      "startMs": 88000,
-      "endMs": 155570,
-      "startFrame": 2640,
-      "endFrame": 4668
+      "id": "knowledge",
+      "startMs": 92290,
+      "endMs": 127810,
+      "startFrame": 2768,
+      "endFrame": 3835
     },
     {
-      "id": "response",
-      "startMs": 155750,
-      "endMs": 187030,
-      "startFrame": 4672,
-      "endFrame": 5611
+      "id": "architecture",
+      "startMs": 127990,
+      "endMs": 160650,
+      "startFrame": 3839,
+      "endFrame": 4820
     },
     {
-      "id": "governance",
-      "startMs": 187210,
-      "endMs": 236000,
-      "startFrame": 5616,
-      "endFrame": 7080
+      "id": "autonomy",
+      "startMs": 160830,
+      "endMs": 195600,
+      "startFrame": 4824,
+      "endFrame": 5868
+    },
+    {
+      "id": "closing",
+      "startMs": 195780,
+      "endMs": 228420,
+      "startFrame": 5873,
+      "endFrame": 6853
     }
   ]
 }

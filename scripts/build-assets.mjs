@@ -242,7 +242,7 @@ const chapterTimingsFromCaptions = (chapters, captions) => {
     .filter(Boolean);
 };
 
-const buildTranscriptMarkdown = (chapters, captions) => {
+const buildTranscriptMarkdown = (chapters, captions, title) => {
   const captionMap = new Map();
 
   captions.forEach((caption) => {
@@ -251,7 +251,7 @@ const buildTranscriptMarkdown = (chapters, captions) => {
     captionMap.set(caption.chapterId, list);
   });
 
-  const lines = ['# 软件供应链安全警示 - 逐字稿字幕', ''];
+  const lines = [`# ${title} - 逐字稿字幕`, ''];
 
   chapters.forEach((chapter) => {
     lines.push(`## ${chapter.index} ${chapter.title}`);
@@ -379,7 +379,7 @@ const main = async () => {
     writeFile(path.join(outputDirs.outputs, 'subtitles.srt'), buildSrt(captions)),
     writeFile(
       path.join(outputDirs.outputs, 'transcript.md'),
-      buildTranscriptMarkdown(script.chapters, captions),
+      buildTranscriptMarkdown(script.chapters, captions, script.title),
     ),
   ]);
 
