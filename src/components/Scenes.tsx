@@ -1,4 +1,5 @@
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {FONT_PIXEL_CJK, FONT_PIXEL_EN} from '../fonts';
 
 type Stat = {
   label: string;
@@ -45,98 +46,82 @@ type SceneProps = {
   subtitle: string;
 };
 
-const chineseFont = '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
-const englishFont = '"Avenir Next Condensed", "DIN Alternate", "Helvetica Neue", sans-serif';
+// ── Pixel typography ──────────────────────────────────────────────
+const CJK = `"${FONT_PIXEL_CJK}", "Courier New", monospace`;
+const EN  = `"${FONT_PIXEL_EN}", "Courier New", monospace`;
 
-const panelStyle = (accent: string) => ({
-  background: 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.12)',
-  boxShadow: `0 20px 60px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0 1px ${accent}22`,
-  backdropFilter: 'blur(18px)',
-  borderRadius: 32,
-});
+// ── Pixel panel: hard edges, no radius, no blur ───────────────────
+const px = (accent: string, bg = 'rgba(0,0,0,0.65)') => ({
+  background: bg,
+  border: `2px solid ${accent}`,
+  boxShadow: `3px 3px 0px ${accent}`,
+  outline: `1px solid rgba(0,0,0,0.8)`,      // extra pixel depth
+} as React.CSSProperties);
 
-const SceneShell: React.FC<{
-  chapter: Chapter;
-  children: React.ReactNode;
-}> = ({chapter, children}) => {
+// ── Pixel divider (dashed) ────────────────────────────────────────
+const Divider: React.FC<{color: string}> = ({color}) => (
+  <div
+    style={{
+      height: 2,
+      width: '100%',
+      backgroundImage: `repeating-linear-gradient(90deg, ${color} 0px, ${color} 8px, transparent 8px, transparent 16px)`,
+      marginBottom: 8,
+    }}
+  />
+);
+
+// ── Pixel step badge ──────────────────────────────────────────────
+const Badge: React.FC<{n: number; accent: string}> = ({n, accent}) => (
+  <div
+    style={{
+      width: 56,
+      height: 56,
+      flexShrink: 0,
+      background: accent,
+      display: 'grid',
+      placeItems: 'center',
+      fontFamily: EN,
+      fontSize: 18,
+      fontWeight: 700,
+      color: '#000',
+      boxShadow: `2px 2px 0px rgba(0,0,0,0.7)`,
+    }}
+  >
+    {String(n).padStart(2, '0')}
+  </div>
+);
+
+// ── SceneShell ────────────────────────────────────────────────────
+const SceneShell: React.FC<{chapter: Chapter; children: React.ReactNode}> = ({chapter, children}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const entrance = spring({
-    frame,
-    fps,
-    config: {damping: 18, mass: 0.9},
-  });
-  const opacity = interpolate(frame, [0, 12], [0, 1], {
-    extrapolateRight: 'clamp',
-  });
+  const entrance = spring({frame, fps, config: {damping: 18, mass: 0.9}});
+  const opacity = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
 
   return (
-    <AbsoluteFill
-      style={{
-        padding: '150px 120px 190px',
-        opacity,
-        transform: `translateY(${interpolate(entrance, [0, 1], [36, 0])}px)`,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-          marginBottom: 34,
-        }}
-      >
-        <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
-          <div
-            style={{
-              fontFamily: englishFont,
-              fontSize: 92,
-              fontWeight: 800,
-              color: chapter.accent,
-              letterSpacing: 2,
-            }}
-          >
-            {chapter.index}
+    <AbsoluteFill style={{padding: '130px 100px 180px', opacity, transform: `translateY(${interpolate(entrance, [0, 1], [28, 0])}px)`}}>
+      {/* Header */}
+      <div style={{marginBottom: 28}}>
+        {/* kicker row */}
+        <div style={{display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10}}>
+          <div style={{fontFamily: EN, fontSize: 13, color: chapter.accent, letterSpacing: 2}}>
+            {`// ${chapter.kicker.toUpperCase()}`}
           </div>
-          <div
-            style={{
-              fontFamily: chineseFont,
-              fontSize: 22,
-              fontWeight: 700,
-              letterSpacing: 5,
-              color: 'rgba(255,255,255,0.62)',
-              textTransform: 'uppercase',
-            }}
-          >
-            {chapter.kicker}
+          <div style={{fontFamily: EN, fontSize: 13, color: chapter.accent, opacity: 0.5}}>
+            [{chapter.index}]
           </div>
         </div>
-
-        <div
-          style={{
-            fontFamily: chineseFont,
-            fontSize: 74,
-            fontWeight: 800,
-            maxWidth: 1180,
-            lineHeight: 1.1,
-          }}
-        >
+        {/* title */}
+        <div style={{fontFamily: CJK, fontSize: 64, fontWeight: 400, lineHeight: 1.15, letterSpacing: 2, maxWidth: 1300,
+          textShadow: `3px 3px 0px ${chapter.accent}55`}}>
           {chapter.title}
         </div>
-
-        <div
-          style={{
-            fontFamily: chineseFont,
-            fontSize: 28,
-            fontWeight: 500,
-            lineHeight: 1.55,
-            color: 'rgba(255,255,255,0.76)',
-            maxWidth: 1180,
-          }}
-        >
+        {/* summary */}
+        <div style={{fontFamily: CJK, fontSize: 24, lineHeight: 1.6, color: 'rgba(255,255,255,0.65)',
+          maxWidth: 1200, marginTop: 10}}>
           {chapter.summary}
         </div>
+        <Divider color={chapter.accent} />
       </div>
 
       {children}
@@ -144,93 +129,53 @@ const SceneShell: React.FC<{
   );
 };
 
+// ── HeroScene ─────────────────────────────────────────────────────
 const HeroScene: React.FC<SceneProps> = ({chapter, title, subtitle}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const reveal = spring({frame, fps, config: {damping: 20}});
-  const cards: Card[] =
-    chapter.cards ?? chapter.bullets.map((bullet) => ({title: '要点', value: bullet}));
+  const cards: Card[] = chapter.cards ?? chapter.bullets.map((b) => ({title: '要点', value: b}));
 
   return (
-    <AbsoluteFill style={{padding: '140px 120px 180px'}}>
-      <div
-        style={{
-          maxWidth: 1280,
-          fontFamily: chineseFont,
-          fontSize: 104,
-          lineHeight: 1,
-          fontWeight: 900,
-          letterSpacing: 1,
-          transform: `translateY(${interpolate(reveal, [0, 1], [50, 0])}px)`,
-        }}
-      >
+    <AbsoluteFill style={{padding: '120px 100px 160px'}}>
+      {/* Big title */}
+      <div style={{fontFamily: CJK, fontSize: 90, lineHeight: 1.05, letterSpacing: 2,
+        transform: `translateY(${interpolate(reveal, [0, 1], [48, 0])}px)`,
+        textShadow: `4px 4px 0px ${chapter.accent}66`, maxWidth: 1400}}>
         {title}
       </div>
-      <div
-        style={{
-          marginTop: 24,
-          fontFamily: chineseFont,
-          fontSize: 34,
-          color: 'rgba(255,255,255,0.74)',
-          maxWidth: 1120,
-          lineHeight: 1.5,
-        }}
-      >
+      <div style={{fontFamily: CJK, fontSize: 28, color: 'rgba(255,255,255,0.65)', maxWidth: 1150,
+        lineHeight: 1.55, marginTop: 18}}>
         {subtitle}
       </div>
-      <div
-        style={{
-          marginTop: 34,
-          fontFamily: chineseFont,
-          fontSize: 32,
-          color: chapter.accent,
-          fontWeight: 700,
-          maxWidth: 1100,
-        }}
-      >
-        {chapter.summary}
+      {/* accent summary */}
+      <div style={{fontFamily: CJK, fontSize: 26, color: chapter.accent, maxWidth: 1100,
+        marginTop: 14, letterSpacing: 1}}>
+        {'> '}{chapter.summary}
       </div>
-      <div
-        style={{
-          marginTop: 54,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 26,
-        }}
-      >
-        {cards.slice(0, 3).map((card, index) => (
+      <Divider color={chapter.accent} />
+
+      {/* Cards */}
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginTop: 18}}>
+        {cards.slice(0, 3).map((card, i) => (
           <div
-            key={`${card.title}-${card.value}`}
+            key={`${card.title}-${i}`}
             style={{
-              ...panelStyle(chapter.accent),
-              padding: 32,
-              transform: `translateY(${interpolate(frame, [index * 7, 24 + index * 7], [30, 0], {
-                extrapolateLeft: 'clamp',
-                extrapolateRight: 'clamp',
-              })}px)`,
-              opacity: interpolate(frame, [index * 7, 14 + index * 7], [0, 1], {
-                extrapolateLeft: 'clamp',
-                extrapolateRight: 'clamp',
-              }),
+              ...px(chapter.accent),
+              padding: '24px 28px',
+              transform: `translateY(${interpolate(frame, [i * 7, 22 + i * 7], [32, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+              opacity: interpolate(frame, [i * 7, 16 + i * 7], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
             }}
           >
-            <div style={{fontSize: 18, letterSpacing: 3, color: 'rgba(255,255,255,0.54)'}}>
-              {card.title}
+            <div style={{fontFamily: EN, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.45)', marginBottom: 10}}>
+              {card.title.toUpperCase()}
             </div>
-            <div
-              style={{
-                marginTop: 18,
-                fontSize: 58,
-                lineHeight: 1.1,
-                fontFamily: englishFont,
-                fontWeight: 800,
-                color: chapter.accent,
-              }}
-            >
+            <div style={{fontFamily: CJK, fontSize: 42, lineHeight: 1.15, color: chapter.accent,
+              textShadow: `2px 2px 0px rgba(0,0,0,0.8)`}}>
               {card.value}
             </div>
             {card.detail ? (
-              <div style={{marginTop: 18, fontFamily: chineseFont, fontSize: 26, lineHeight: 1.45}}>
+              <div style={{fontFamily: CJK, fontSize: 20, lineHeight: 1.5, color: 'rgba(255,255,255,0.7)', marginTop: 12}}>
                 {card.detail}
               </div>
             ) : null}
@@ -241,47 +186,35 @@ const HeroScene: React.FC<SceneProps> = ({chapter, title, subtitle}) => {
   );
 };
 
+// ── InsightScene ──────────────────────────────────────────────────
 const InsightScene: React.FC<SceneProps> = ({chapter}) => {
   const frame = useCurrentFrame();
   const stats = chapter.stats ?? [];
 
   return (
     <SceneShell chapter={chapter}>
-      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, flex: 1}}>
-        <div style={{display: 'grid', gap: 20}}>
-          {stats.map((stat, index) => (
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, flex: 1}}>
+        {/* Stats column */}
+        <div style={{display: 'grid', gap: 18, alignContent: 'start'}}>
+          {stats.map((stat, i) => (
             <div
-              key={`${stat.label}-${stat.value}`}
+              key={`${stat.label}-${i}`}
               style={{
-                ...panelStyle(chapter.accent),
-                padding: 28,
-                opacity: interpolate(frame, [index * 8, 16 + index * 8], [0, 1], {
-                  extrapolateLeft: 'clamp',
-                  extrapolateRight: 'clamp',
-                }),
-                transform: `translateX(${interpolate(frame, [index * 8, 18 + index * 8], [40, 0], {
-                  extrapolateLeft: 'clamp',
-                  extrapolateRight: 'clamp',
-                })}px)`,
+                ...px(chapter.accent),
+                padding: '20px 26px',
+                opacity: interpolate(frame, [i * 8, 16 + i * 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+                transform: `translateX(${interpolate(frame, [i * 8, 18 + i * 8], [40, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
               }}
             >
-              <div style={{fontSize: 18, color: 'rgba(255,255,255,0.56)', letterSpacing: 3}}>
-                {stat.label}
+              <div style={{fontFamily: EN, fontSize: 11, color: 'rgba(255,255,255,0.45)', letterSpacing: 2}}>
+                {stat.label.toUpperCase()}
               </div>
-              <div
-                style={{
-                  marginTop: 18,
-                  fontSize: 52,
-                  lineHeight: 1.1,
-                  fontWeight: 800,
-                  color: chapter.accent,
-                  fontFamily: englishFont,
-                }}
-              >
+              <div style={{fontFamily: CJK, fontSize: 48, color: chapter.accent, marginTop: 10,
+                textShadow: `2px 2px 0px rgba(0,0,0,0.8)`}}>
                 {stat.value}
               </div>
               {stat.detail ? (
-                <div style={{marginTop: 14, fontSize: 24, lineHeight: 1.5, color: 'rgba(255,255,255,0.72)'}}>
+                <div style={{fontFamily: CJK, fontSize: 20, color: 'rgba(255,255,255,0.65)', marginTop: 8}}>
                   {stat.detail}
                 </div>
               ) : null}
@@ -289,35 +222,15 @@ const InsightScene: React.FC<SceneProps> = ({chapter}) => {
           ))}
         </div>
 
-        <div style={{display: 'grid', gap: 20}}>
-          {chapter.bullets.map((bullet, index) => (
+        {/* Bullets column */}
+        <div style={{display: 'grid', gap: 16, alignContent: 'start'}}>
+          {chapter.bullets.map((bullet, i) => (
             <div
-              key={bullet}
-              style={{
-                ...panelStyle(chapter.accent),
-                padding: 28,
-                display: 'grid',
-                gridTemplateColumns: '72px 1fr',
-                gap: 20,
-                alignItems: 'center',
-              }}
+              key={`${bullet}-${i}`}
+              style={{...px(chapter.accent), padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 18}}
             >
-              <div
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 16,
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: chapter.accent,
-                  background: `${chapter.accent}22`,
-                  fontWeight: 800,
-                  fontSize: 24,
-                }}
-              >
-                {index + 1}
-              </div>
-              <div style={{fontSize: 30, lineHeight: 1.45}}>{bullet}</div>
+              <Badge n={i + 1} accent={chapter.accent} />
+              <div style={{fontFamily: CJK, fontSize: 26, lineHeight: 1.45}}>{bullet}</div>
             </div>
           ))}
         </div>
@@ -326,53 +239,34 @@ const InsightScene: React.FC<SceneProps> = ({chapter}) => {
   );
 };
 
+// ── FlowScene ─────────────────────────────────────────────────────
 const FlowScene: React.FC<SceneProps> = ({chapter}) => {
   const frame = useCurrentFrame();
   const steps = chapter.steps ?? [];
 
   return (
     <SceneShell chapter={chapter}>
-      <div style={{display: 'grid', gap: 24, flex: 1}}>
-        {steps.map((step, index) => (
+      <div style={{display: 'grid', gap: 20, flex: 1}}>
+        {steps.map((step, i) => (
           <div
-            key={step.title}
+            key={`${step.title}-${i}`}
             style={{
-              ...panelStyle(chapter.accent),
-              padding: 30,
+              ...px(chapter.accent),
+              padding: '22px 28px',
               display: 'grid',
-              gridTemplateColumns: '120px 1fr',
-              gap: 26,
+              gridTemplateColumns: '72px 1fr',
+              gap: 24,
               alignItems: 'center',
-              transform: `translateY(${interpolate(frame, [index * 8, 20 + index * 8], [30, 0], {
-                extrapolateLeft: 'clamp',
-                extrapolateRight: 'clamp',
-              })}px)`,
-              opacity: interpolate(frame, [index * 8, 14 + index * 8], [0, 1], {
-                extrapolateLeft: 'clamp',
-                extrapolateRight: 'clamp',
-              }),
+              transform: `translateY(${interpolate(frame, [i * 8, 20 + i * 8], [28, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+              opacity: interpolate(frame, [i * 8, 14 + i * 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
             }}
           >
-            <div
-              style={{
-                width: 92,
-                height: 92,
-                borderRadius: 24,
-                background: `${chapter.accent}22`,
-                border: `1px solid ${chapter.accent}55`,
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: 34,
-                fontWeight: 800,
-                color: chapter.accent,
-                fontFamily: englishFont,
-              }}
-            >
-              0{index + 1}
-            </div>
+            <Badge n={i + 1} accent={chapter.accent} />
             <div>
-              <div style={{fontSize: 38, fontWeight: 800, color: chapter.accent}}>{step.title}</div>
-              <div style={{marginTop: 12, fontSize: 28, lineHeight: 1.5, color: 'rgba(255,255,255,0.78)'}}>
+              <div style={{fontFamily: CJK, fontSize: 32, color: chapter.accent, letterSpacing: 1}}>
+                {step.title}
+              </div>
+              <div style={{fontFamily: CJK, fontSize: 24, lineHeight: 1.55, color: 'rgba(255,255,255,0.72)', marginTop: 8}}>
                 {step.detail}
               </div>
             </div>
@@ -383,47 +277,44 @@ const FlowScene: React.FC<SceneProps> = ({chapter}) => {
   );
 };
 
+// ── MatrixScene ───────────────────────────────────────────────────
 const MatrixScene: React.FC<SceneProps> = ({chapter}) => {
   const frame = useCurrentFrame();
   const panels = chapter.panels ?? [];
 
   return (
     <SceneShell chapter={chapter}>
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, flex: 1}}>
-        {panels.map((panel, index) => (
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, flex: 1}}>
+        {panels.map((panel, i) => (
           <div
-            key={panel.title}
+            key={`${panel.title}-${i}`}
             style={{
-              ...panelStyle(chapter.accent),
-              padding: 28,
+              ...px(chapter.accent),
+              padding: '24px 26px',
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: 420,
-              transform: `translateY(${interpolate(frame, [index * 6, 18 + index * 6], [36, 0], {
-                extrapolateLeft: 'clamp',
-                extrapolateRight: 'clamp',
-              })}px)`,
+              gap: 14,
+              transform: `translateY(${interpolate(frame, [i * 6, 18 + i * 6], [34, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+              opacity: interpolate(frame, [i * 6, 14 + i * 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
             }}
           >
-            <div>
-              <div style={{fontSize: 20, color: chapter.accent, letterSpacing: 3}}>关键面向</div>
-              <div style={{marginTop: 16, fontSize: 48, fontWeight: 800}}>{panel.title}</div>
-              <div style={{marginTop: 18, fontSize: 28, lineHeight: 1.55, color: 'rgba(255,255,255,0.78)'}}>
-                {panel.body}
-              </div>
+            {/* panel header */}
+            <div style={{fontFamily: EN, fontSize: 11, color: chapter.accent, letterSpacing: 2}}>
+              {'>> '}{panel.title.toUpperCase()}
+            </div>
+            <div style={{fontFamily: CJK, fontSize: 36, lineHeight: 1.2, letterSpacing: 1}}>
+              {panel.title}
+            </div>
+            <div style={{fontFamily: CJK, fontSize: 22, lineHeight: 1.6, color: 'rgba(255,255,255,0.72)', flex: 1}}>
+              {panel.body}
             </div>
             {panel.footer ? (
-              <div
-                style={{
-                  paddingTop: 22,
-                  borderTop: '1px solid rgba(255,255,255,0.12)',
-                  fontSize: 24,
-                  color: 'rgba(255,255,255,0.72)',
-                }}
-              >
-                {panel.footer}
-              </div>
+              <>
+                <Divider color={chapter.accent} />
+                <div style={{fontFamily: CJK, fontSize: 18, color: 'rgba(255,255,255,0.55)'}}>
+                  {'# '}{panel.footer}
+                </div>
+              </>
             ) : null}
           </div>
         ))}
@@ -432,51 +323,57 @@ const MatrixScene: React.FC<SceneProps> = ({chapter}) => {
   );
 };
 
+// ── PipelineScene ─────────────────────────────────────────────────
 const PipelineScene: React.FC<SceneProps> = ({chapter}) => {
   const frame = useCurrentFrame();
   const steps = chapter.steps ?? [];
 
   return (
     <SceneShell chapter={chapter}>
-      <div style={{...panelStyle(chapter.accent), padding: 32, flex: 1}}>
-        <div style={{display: 'grid', gridTemplateColumns: `repeat(${steps.length}, 1fr)`, gap: 18}}>
-          {steps.map((step, index) => (
-            <div key={step.title} style={{display: 'flex', alignItems: 'center', gap: 14}}>
+      <div
+        style={{
+          ...px(chapter.accent, 'rgba(0,0,0,0.45)'),
+          padding: '24px 28px',
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+        }}
+      >
+        <div style={{display: 'grid', gridTemplateColumns: `repeat(${steps.length}, 1fr)`, gap: 0, width: '100%'}}>
+          {steps.map((step, i) => (
+            <div key={`${step.title}-${i}`} style={{display: 'flex', alignItems: 'center'}}>
+              {/* Step card */}
               <div
                 style={{
-                  width: 220,
-                  minHeight: 230,
-                  borderRadius: 28,
-                  padding: 22,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  transform: `translateY(${interpolate(frame, [index * 6, 18 + index * 6], [34, 0], {
-                    extrapolateLeft: 'clamp',
-                    extrapolateRight: 'clamp',
-                  })}px)`,
-                  opacity: interpolate(frame, [index * 6, 14 + index * 6], [0, 1], {
-                    extrapolateLeft: 'clamp',
-                    extrapolateRight: 'clamp',
-                  }),
+                  flex: 1,
+                  border: `2px solid ${chapter.accent}88`,
+                  background: 'rgba(0,0,0,0.5)',
+                  boxShadow: `2px 2px 0px ${chapter.accent}44`,
+                  padding: '18px 16px',
+                  minHeight: 200,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  transform: `translateY(${interpolate(frame, [i * 6, 18 + i * 6], [30, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+                  opacity: interpolate(frame, [i * 6, 14 + i * 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
                 }}
               >
-                <div style={{fontFamily: englishFont, fontSize: 18, color: chapter.accent}}>
-                  0{index + 1}
+                <div style={{fontFamily: EN, fontSize: 11, color: chapter.accent, letterSpacing: 1}}>
+                  {String(i + 1).padStart(2, '0')}
                 </div>
-                <div style={{marginTop: 10, fontSize: 34, fontWeight: 800}}>{step.title}</div>
-                <div style={{marginTop: 18, fontSize: 24, lineHeight: 1.45, color: 'rgba(255,255,255,0.7)'}}>
+                <div style={{fontFamily: CJK, fontSize: 26, lineHeight: 1.2, letterSpacing: 1}}>
+                  {step.title}
+                </div>
+                <div style={{fontFamily: CJK, fontSize: 18, lineHeight: 1.5, color: 'rgba(255,255,255,0.65)'}}>
                   {step.detail}
                 </div>
               </div>
-              {index < steps.length - 1 ? (
-                <div
-                  style={{
-                    flex: 1,
-                    height: 4,
-                    borderRadius: 999,
-                    background: `linear-gradient(90deg, ${chapter.accent}, rgba(255,255,255,0.18))`,
-                  }}
-                />
+              {/* Pixel arrow connector */}
+              {i < steps.length - 1 ? (
+                <div style={{
+                  width: 20, height: 4, flexShrink: 0,
+                  backgroundImage: `repeating-linear-gradient(90deg, ${chapter.accent} 0px, ${chapter.accent} 6px, transparent 6px, transparent 10px)`,
+                }} />
               ) : null}
             </div>
           ))}
@@ -486,70 +383,55 @@ const PipelineScene: React.FC<SceneProps> = ({chapter}) => {
   );
 };
 
+// ── ClosingScene ──────────────────────────────────────────────────
 const ClosingScene: React.FC<SceneProps> = ({chapter}) => {
+  const frame = useCurrentFrame();
   const lines = chapter.closingLines ?? [chapter.title];
 
   return (
-    <AbsoluteFill
-      style={{
-        padding: '160px 120px 220px',
-        justifyContent: 'space-between',
-      }}
-    >
+    <AbsoluteFill style={{padding: '130px 100px 160px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
       <div>
-        <div
-          style={{
-            fontSize: 22,
-            letterSpacing: 4,
-            color: chapter.accent,
-            fontWeight: 700,
-          }}
-        >
-          ACTION NOW
+        {/* terminal-style label */}
+        <div style={{fontFamily: EN, fontSize: 13, color: chapter.accent, letterSpacing: 3, marginBottom: 20}}>
+          {'$ echo "ACTION_NOW"'}
         </div>
-        <div
-          style={{
-            marginTop: 18,
-            fontSize: 88,
-            maxWidth: 1360,
-            fontWeight: 900,
-            lineHeight: 1.04,
-            fontFamily: chineseFont,
-          }}
-        >
-          {lines.map((line) => (
-            <div key={line}>{line}</div>
+
+        {/* Big closing lines */}
+        <div style={{fontFamily: CJK, fontSize: 80, lineHeight: 1.1, maxWidth: 1360,
+          textShadow: `4px 4px 0px ${chapter.accent}55`}}>
+          {lines.map((line, i) => (
+            <div key={`${line}-${i}`}
+              style={{
+                opacity: interpolate(frame, [i * 10, 20 + i * 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+                transform: `translateX(${interpolate(frame, [i * 10, 20 + i * 10], [30, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+              }}>
+              {line}
+            </div>
           ))}
         </div>
-        <div
-          style={{
-            marginTop: 28,
-            fontSize: 30,
-            maxWidth: 1140,
-            color: 'rgba(255,255,255,0.78)',
-            lineHeight: 1.55,
-          }}
-        >
+
+        <div style={{fontFamily: CJK, fontSize: 26, maxWidth: 1140, color: 'rgba(255,255,255,0.65)',
+          lineHeight: 1.6, marginTop: 22}}>
           {chapter.summary}
         </div>
+
+        <Divider color={chapter.accent} />
       </div>
 
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24}}>
-        {chapter.bullets.map((bullet) => (
+      {/* Bullet tiles */}
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18}}>
+        {chapter.bullets.map((bullet, i) => (
           <div
-            key={bullet}
+            key={`${bullet}-${i}`}
             style={{
-              ...panelStyle(chapter.accent),
-              padding: 28,
-              minHeight: 160,
+              ...px(chapter.accent),
+              padding: '22px 24px',
+              minHeight: 140,
               display: 'flex',
               alignItems: 'flex-end',
-              fontSize: 38,
-              lineHeight: 1.3,
-              fontWeight: 800,
             }}
           >
-            {bullet}
+            <div style={{fontFamily: CJK, fontSize: 30, lineHeight: 1.35}}>{bullet}</div>
           </div>
         ))}
       </div>
@@ -557,6 +439,7 @@ const ClosingScene: React.FC<SceneProps> = ({chapter}) => {
   );
 };
 
+// ── Router ────────────────────────────────────────────────────────
 export const renderSceneByVariant = ({chapter, title, subtitle}: SceneProps) => {
   switch (chapter.variant) {
     case 'hero':
