@@ -17,6 +17,7 @@
 {
   "title": "视频主标题（中文，15-25字）",
   "subtitle": "视频副标题（中文，30-50字）",
+  "template": "pixel",
   "voiceProvider": "doubao",
   "tts": {
     "encoding": "mp3",
@@ -163,7 +164,155 @@
 - 同一主题章节可使用同色系不同深浅
 - 避免连续 3 章使用相近颜色
 
-## 5. 章节结构模板（标准 7 章结构）
+## 5. Template 视觉模板选择
+
+`template` 字段决定整个视频的视觉风格。**必须在顶层结构中指定**，同时影响 chapter 的 variant 可选值和特殊字段。
+
+### 模板一览
+
+| template | 风格 | 适用内容 | chapter variant 可选值 |
+|----------|------|----------|----------------------|
+| `pixel` | 暗色像素/Hacker 风格 | 技术解析、开源项目、AI 前沿 | `hero` `flow` `pipeline` `matrix` `insight` `closing` |
+| `story` | 电影全屏叙事 | 人物故事、品牌历史、事件回顾 | `cinematic` `quote` `split` `timeline` `credits` |
+| `shapes` | 几何动态图形 | 理念传递、商业洞察、品牌宣传 | `explode` `orbit` `build` `compare` `wave` |
+| `minimal` | 极简排版 | 教学课程、产品发布、演讲配套 | `title` `list` `spotlight` `twoUp` `outro` |
+| `data` | 数据可视化 | 数据报告、行业分析、增长故事 | `bar` `donut` `line` `table` `dashboard` |
+| `biography` | 人物传记 | 人物专题、名人故事、企业家传记 | `portrait` `chapter` `pullquote` `timeline` `legacy` |
+| `history` | 历史叙事 | 历史事件、纪录片风格、档案解密 | `epoch` `document` `archive` `map` `chronicle` |
+| `anime` | 二次元动漫 | 动漫解说、二次元话题、青年文化 | `action` `dialogue` `montage` `reveal` `ending` |
+
+---
+
+### `pixel` 模板（默认）
+暗色背景，像素字体，CRT 扫描线效果。适合技术内容、开源项目分析、AI/工程话题。
+- chapter variants 与特殊字段（cards/steps/panels/stats/closingLines）同上文第4节
+- accent 颜色建议：亮青 `#2EC4B6`、亮橙 `#F25F4C`、亮紫 `#A855F7`
+
+---
+
+### `story` 模板
+每章节使用全屏图片背景（`imageUrl` 字段），Ken Burns 缓慢推进效果。适合人物故事、历史叙事、品牌传播。
+
+**额外字段**：每个 chapter 需填写：
+```json
+"imageUrl": "图片 URL 或相对路径，如 https://images.unsplash.com/..."
+```
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `cinematic` | 全屏图片 + 片名式文字 | imageUrl, title, kicker, summary |
+| `quote` | 居中大字引言 + 图片叠底 | imageUrl, bullets（第一条作为引言） |
+| `split` | 左图右文分栏 | imageUrl, title, bullets |
+| `timeline` | 横向时间轴 | steps（标题+细节） |
+| `credits` | 滚动字幕式收尾 | closingLines, title |
+
+---
+
+### `shapes` 模板
+纯 SVG 几何图形动画，无需图片。圆形、矩形、三角形构建运动画面。适合理念传递、抽象概念可视化。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `explode` | 形状从中心爆炸散开 | title, kicker, cards（2-4个）|
+| `orbit` | 卫星绕中心节点旋转 | title, steps（3-5个，每个作为卫星节点）|
+| `build` | 积木式逐步堆叠 | title, steps（3-5个，每步一个积木）|
+| `compare` | 左右两组形状对比 | title, panels（2-4个，分为两侧）|
+| `wave` | 波浪形状起伏背景 + 数据 | title, stats（3-5个统计值）|
+
+---
+
+### `minimal` 模板
+白色背景（`#fafafa`），大号衬线/无衬线字体，弹簧动画入场。适合课程教学、产品介绍、演讲辅助。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `title` | 全屏居中大标题 + 副标题 | title, kicker |
+| `list` | 逐条出现的要点列表 | title, bullets（3-5条）|
+| `spotlight` | 聚光灯式单词/短句高亮 | title, summary |
+| `twoUp` | 左右两栏内容对比 | title, cards（恰好2个）|
+| `outro` | 品牌式结尾，渐显消失 | title, closingLines（3-5行）|
+
+---
+
+### `data` 模板
+深色仪表盘风格（`#0d1117`），SVG 动画图表：柱状图、环形图、折线图。适合数据报告、市场分析、增长汇报。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `bar` | 动画柱状图 | title, stats（每项含 label+value，value 为纯数字）|
+| `donut` | 旋转环形图 | title, stats（2-5个比例项，value 为百分比数字）|
+| `line` | 折线趋势图 | title, stats（按时间顺序的折线点，value 为数字）|
+| `table` | 数据对比表格 | title, panels（每行一个 panel，title=行标题，body=数值）|
+| `dashboard` | 混合仪表盘（图 + 数字卡片）| title, stats（3-6 个 KPI 卡片）|
+
+**data 模板 stats 格式要求**：
+- `value` 字段填写**纯数字**（用于绘图），如 `"9000"` 不要写 `"9000颗星"`
+- `label` 字段填写含义，如 `"GitHub Stars"`
+- 示例：`{"label": "4天Star增长", "value": "8900"}`
+
+---
+
+### `biography` 模板
+温暖羊皮纸色调（米白 + 金色 + 炭灰），衬线字体，杂志/纪录片编辑风。适合人物传记、名人故事、企业家专题。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `portrait` | 左侧人物照片 + 右侧编辑排版 | imageUrl, kicker, summary, bullets（4条）, cards（3个统计）|
+| `chapter` | 首字下沉双栏正文 | kicker, summary, bullets（4-6条）, cards（3个统计）|
+| `pullquote` | 大号斜体引言，全屏深色 | bullets[0]（引言正文）, bullets[1]（署名）, kicker |
+| `timeline` | 水平人生时间轴 | steps（5个，title=年份，detail=事件）或 bullets |
+| `legacy` | 成就橱窗 + 遗产金色卡片 | cards（3个奖项，value=数值，title=奖项名），closingLines |
+
+---
+
+### `history` 模板
+羊皮纸质感，报纸栏目排版，密级档案美学。适合历史事件、纪录片风格、档案解密题材。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `epoch` | 全屏时代开篇，大字标题 | imageUrl（可选）, kicker, summary, cards（4个年代数据）|
+| `document` | 双栏报纸布局 + 档案照片 | imageUrl（可选）, summary, bullets（4条）, cards（3个数据）|
+| `archive` | 密级档案深色风格，条目列表 | kicker, summary, steps（5条，title=档案编号，detail=内容）|
+| `map` | 地图参考 + 地理信息 | imageUrl（地图/场景图）, kicker, summary, bullets（4条地理要点）|
+| `chronicle` | 编年史滚动收尾 | kicker, summary, bullets（多条历史陈述），closingLines |
+
+---
+
+### `anime` 模板
+二次元动漫风：高对比平涂色块、速度线、漫画格、轮廓描边、卡通弹出效果。
+
+**chapter variants**：
+| variant | 效果 | 字段 |
+|---------|------|------|
+| `action` | 速度线爆发 + 大标题 + 底部卡片 | kicker, title, cards（3个，value=简短词/数字）|
+| `dialogue` | 对话气泡排版 + 人物面板 | imageUrl（角色图）, kicker, summary, bullets（3条对话）|
+| `montage` | 四格漫画宫格 | cards（4个，title=格标签，value=短词，detail=说明）|
+| `reveal` | 戏剧性遮幕揭晓 | imageUrl（可选）, kicker, title, summary, bullets（3条）|
+| `ending` | 动漫片尾字幕滚动 | kicker, title, bullets（多条），closingLines，imageUrl（可选）|
+
+---
+
+### 模板选择指南
+
+```
+内容类型            → 推荐模板
+技术/AI/开源        → pixel
+故事/人物/历史      → story（需准备 imageUrl）
+品牌/理念/抽象      → shapes
+教学/课程/演讲      → minimal
+数据/报告/分析      → data
+人物传记/纪录专题   → biography
+历史事件/档案解密   → history
+动漫解说/二次元     → anime
+```
+
+## 6. 章节结构模板（标准 7 章结构）
 
 | 章节 | id | index | variant | 内容重点 |
 |------|-----|-------|---------|----------|
@@ -180,7 +329,7 @@
 - 中视频（5-7分钟）：使用标准 7 章结构
 - 长视频（8-10分钟）：在 how/paradigm 后增加案例章节
 
-## 6. 内容创作指南
+## 7. 内容创作指南
 
 ### Segments 写作技巧
 ```
@@ -224,7 +373,7 @@
    - 保持信息密度一致，避免某项过于冗长
 ```
 
-## 7. 质量检查清单（生成后自检）
+## 8. 质量检查清单（生成后自检）
 
 ### 结构检查
 - [ ] segments 数量 = chapters 数量 × (3-8)，分布合理
@@ -251,7 +400,7 @@
 - [ ] 结尾有升华/行动建议，留下记忆点
 - [ ] 整体节奏：引入(15%)→展开(60%)→收尾(25%)
 
-## 8. 用户输入模板（请用户填写）
+## 9. 用户输入模板（请用户填写）
 
 ```
 【主题信息】
@@ -273,6 +422,7 @@
 预期时长：[3-4分钟 / 5-7分钟 / 8-10分钟]
 发布平台：[B 站/视频号/内部培训/会议开场]
 风格偏好：[专业严谨 / 轻松幽默 / 激励鼓舞 / 前沿前瞻]
+视觉模板：[pixel（技术暗色）/ story（电影叙事）/ shapes（几何动效）/ minimal（极简排版）/ data（数据可视化）]
 
 【特殊要求】
 必含内容：[必须出现的关键信息/数据/案例]
@@ -280,18 +430,20 @@
 品牌元素：[需要融入的 Logo/口号/配色]
 ```
 
-## 9. 输出要求
+## 10. 输出要求
 
 生成结果必须：
 1. ✅ 是合法 JSON，可直接被程序解析
-2. ✅ segments 与 chapters 通过 chapterId 正确关联
-3. ✅ 每个 chapter 的 variant 与特殊字段严格匹配
-4. ✅ accent 颜色符合配色方案，视觉协调
-5. ✅ 内容逻辑：引入→展开→深入→对比→收尾
-6. ✅ 语言风格：口语化、自然流畅、适合 TTS 朗读
-7. ✅ 信息密度：开场吸引、中段充实、结尾有力
+2. ✅ 顶层包含 `template` 字段，值为五选一：`pixel` / `story` / `shapes` / `minimal` / `data`
+3. ✅ 所有 chapter 的 `variant` 值属于所选模板的可选值（见第5节模板一览）
+4. ✅ segments 与 chapters 通过 chapterId 正确关联
+5. ✅ 每个 chapter 的 variant 与特殊字段严格匹配
+6. ✅ accent 颜色符合配色方案，视觉协调
+7. ✅ 内容逻辑：引入→展开→深入→对比→收尾
+8. ✅ 语言风格：口语化、自然流畅、适合 TTS 朗读
+9. ✅ 信息密度：开场吸引、中段充实、结尾有力
 
-## 10. 示例参考（简版）
+## 11. 示例参考（简版）
 
 用户输入：
 ```
@@ -310,6 +462,7 @@
 {
   "title": "AI 编程助手：从补全到自主的进化之路",
   "subtitle": "四阶段演进解析：工程师如何从编码者变为环境设计师",
+  "template": "pixel",
   "segments": [
     {
       "chapterId": "intro",

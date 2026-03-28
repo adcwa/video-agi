@@ -3,7 +3,7 @@ import type {Caption} from '@remotion/captions';
 import type {CalculateMetadataFunction} from 'remotion';
 import React from 'react';
 import {AIQualitySecurityVideo} from './Video';
-import type {VideoProps, ChapterTiming, Chapter, VideoMeta} from './Video';
+import type {VideoProps, VideoTemplate, ChapterTiming, Chapter, VideoMeta} from './Video';
 import REGISTRY from '../workspaces/registry.json';
 
 // ---------------------------------------------------------------------------
@@ -32,6 +32,7 @@ const PLACEHOLDER_PROPS: VideoProps = {
   title: '',
   subtitle: '',
   workspace: '',
+  template: 'pixel',
   captions: [],
   chapterTimings: [],
   chapters: [],
@@ -62,7 +63,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
     }
 
     const [script, meta, captions]: [
-      {title: string; subtitle: string; chapters: Chapter[]},
+      {title: string; subtitle: string; template?: string; chapters: Chapter[]},
       VideoMeta,
       Caption[],
     ] = await Promise.all([scriptRes.json(), metaRes.json(), captionsRes.json()]);
@@ -75,6 +76,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
       props: {
         title: script.title,
         subtitle: script.subtitle,
+        template: (script.template ?? 'pixel') as VideoTemplate,
         workspace: slug,
         captions,
         chapterTimings: meta.chapters as ChapterTiming[],

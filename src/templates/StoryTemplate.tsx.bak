@@ -1,0 +1,367 @@
+/**
+ * StoryTemplate.tsx
+ *
+ * Cinematic storytelling style:
+ * • Full-bleed background image (chapter.imageUrl) or gradient fallback
+ * • Dark vignette overlay
+ * • Large dramatic title with spring entrance
+ * • Animated subtitle and bullet list
+ * • Chapter progress dots at bottom
+ *
+ * Supported variants:
+ *   cinematic  — big title, subtitle, bullets over image
+ *   quote      — full-screen quote card
+ *   split      — left image / right text split layout
+ *   timeline   — vertical timeline of steps
+ *   credits    — end credits roll
+ */
+import React from 'react';
+import {
+  AbsoluteFill,
+  Img,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import type {TemplateSceneProps} from './index';
+
+// ── Sans-serif body font (system stack) ───────────────────────────
+const SANS = `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif`;
+
+// ── Vignette overlay ──────────────────────────────────────────────
+const Vignette: React.FC<{strength?: number}> = ({strength = 0.7}) => (
+  <div
+    style={{
+      position: 'absolute',
+      inset: 0,
+      background: `radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,${strength}) 100%)`,
+      pointerEvents: 'none',
+    }}
+  />
+);
+
+// ── Bottom gradient for legibility ────────────────────────────────
+const BottomGrad: React.FC<{color?: string}> = ({color = '#000'}) => (
+  <div
+    style={{
+      position: 'absolute',
+      inset: 0,
+      background: `linear-gradient(to top, ${color}ee 0%, ${color}99 30%, transparent 65%)`,
+      pointerEvents: 'none',
+    }}
+  />
+);
+
+// ── Animated text line ────────────────────────────────────────────
+const AnimLine: React.FC<{children: React.ReactNode; delay?: number; direction?: 'up' | 'left'}> = (
+  {children, delay = 0, direction = 'up'}
+) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const progress = spring({frame: frame - delay, fps, config: {damping: 22, stiffness: 120}});
+  const offset = interpolate(progress, [0, 1], [direction === 'up' ? 40 : 60, 0]);
+  return (
+    <div
+      style={{
+        opacity: interpolate(frame - delay, [0, 20], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+        transform: direction === 'up' ? `translateY(${offset}px)` : `translateX(${offset}px)`,
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+// ── Progress dots ─────────────────────────────────────────────────
+const ProgressDots: React.FC<{chapters: TemplateSceneProps['chapters']; activeId: string; accent: string}> = (
+  {chapters, activeId, accent}
+) => (
+  <div
+    style={{
+      position: 'absolute',
+      bottom: 48,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      display: 'flex',
+      gap: 10,
+    }}
+  >
+    {chapters.map((ch) => (
+      <div
+        key={ch.id}
+        style={{
+          width: ch.id === activeId ? 28 : 8,
+          height: 8,
+          borderRadius: 4,
+          background: ch.id === activeId ? accent : 'rgba(255,255,255,0.35)',
+          transition: 'width 0.3s',
+        }}
+      />
+    ))}
+  </div>
+);
+
+// ── CinematicScene ────────────────────────────────────────────────
+const CinematicScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, chapters, activeChapterId}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const {accent, imageUrl, summary, bullets, kicker} = chapter;
+
+  // Subtle Ken Burns zoom
+  const scale = interpolate(frame, [0, 300], [1.05, 1.0], {extrapolateRight: 'clamp'});
+
+  return (
+    <AbsoluteFill style={{color: '#fff', fontFamily: SANS}}>
+      {/* Background */}
+      {imageUrl ? (
+        <div style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>
+          <Img
+            src={imageUrl}
+            style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${scale})`, transformOrigin: 'center center'}}
+          />
+        </div>
+      ) : (
+        <div
+          style={{
+            position: 'absolute', inset: 0,
+            background: `linear-gradient(135deg, #0a0a1a 0%, ${accent}33 50%, #0a0a1a 100%)`,
+          }}
+        />
+      )}
+      <Vignette strength={0.75} />
+      <BottomGrad color='#000' />
+
+      {/* Content */}
+      <div style={{position: 'absolute', bottom: 120, left: 100, right: 100}}>
+        <AnimLine delay={0}>
+          <div style={{fontSize: 18, letterSpacing: 4, color: accent, marginBottom: 16, textTransform: 'uppercase', fontWeight: 600}}>
+            {kicker}
+          </div>
+        </AnimLine>
+        <AnimLine delay={6}>
+          <div style={{fontSize: 88, fontWeight: 700, lineHeight: 1.05, maxWidth: 1300, marginBottom: 20,
+            textShadow: '0 4px 24px rgba(0,0,0,0.6)'}}>
+            {chapter.title}
+          </div>
+        </AnimLine>
+        <AnimLine delay={12}>
+          <div style={{fontSize: 28, color: 'rgba(255,255,255,0.8)', maxWidth: 900, lineHeight: 1.6, marginBottom: 24}}>
+            {summary}
+          </div>
+        </AnimLine>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+          {bullets.slice(0, 4).map((b, i) => (
+            <AnimLine key={i} delay={18 + i * 6}>
+              <div style={{display: 'flex', alignItems: 'center', gap: 12, fontSize: 22}}>
+                <div style={{width: 8, height: 8, borderRadius: '50%', background: accent, flexShrink: 0}} />
+                <span style={{color: 'rgba(255,255,255,0.9)'}}>{b}</span>
+              </div>
+            </AnimLine>
+          ))}
+        </div>
+      </div>
+
+      <ProgressDots chapters={chapters} activeId={chapter.id} accent={accent} />
+    </AbsoluteFill>
+  );
+};
+
+// ── QuoteScene ────────────────────────────────────────────────────
+const QuoteScene: React.FC<TemplateSceneProps> = ({chapter, chapters}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const {accent, summary, kicker, imageUrl} = chapter;
+  const reveal = spring({frame, fps, config: {damping: 28, stiffness: 80}});
+
+  return (
+    <AbsoluteFill style={{color: '#fff', fontFamily: SANS}}>
+      {imageUrl ? (
+        <Img src={imageUrl} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.25}} />
+      ) : (
+        <div style={{position: 'absolute', inset: 0, background: '#0a0a1a'}} />
+      )}
+      {/* Big quotation marks */}
+      <div style={{position: 'absolute', top: 80, left: 90, fontSize: 280, lineHeight: 1, color: accent, opacity: 0.12, fontFamily: 'Georgia, serif'}}>
+        "
+      </div>
+      {/* Quote text */}
+      <div
+        style={{
+          position: 'absolute', inset: 0,
+          display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          padding: '120px 140px',
+          opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'}),
+          transform: `scale(${interpolate(reveal, [0, 1], [0.96, 1])})`,
+        }}
+      >
+        <div style={{fontSize: 60, fontWeight: 700, lineHeight: 1.35, maxWidth: 1300, fontStyle: 'italic', color: '#fff',
+          textShadow: '0 2px 20px rgba(0,0,0,0.5)'}}>
+          "{summary}"
+        </div>
+        <div style={{fontSize: 24, color: accent, marginTop: 40, letterSpacing: 2, textTransform: 'uppercase', fontWeight: 600}}>
+          — {kicker}
+        </div>
+      </div>
+      <ProgressDots chapters={chapters} activeId={chapter.id} accent={accent} />
+    </AbsoluteFill>
+  );
+};
+
+// ── SplitScene ────────────────────────────────────────────────────
+const SplitScene: React.FC<TemplateSceneProps> = ({chapter, chapters}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const {accent, imageUrl, kicker, summary, bullets} = chapter;
+  const slideIn = spring({frame, fps, config: {damping: 22, stiffness: 100}});
+
+  return (
+    <AbsoluteFill style={{color: '#fff', fontFamily: SANS, display: 'flex', flexDirection: 'row'}}>
+      {/* Left: image */}
+      <div style={{
+        flex: '0 0 50%', overflow: 'hidden',
+        transform: `translateX(${interpolate(slideIn, [0, 1], [-80, 0])}px)`,
+        opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'}),
+      }}>
+        {imageUrl ? (
+          <Img src={imageUrl} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        ) : (
+          <div style={{width: '100%', height: '100%', background: `linear-gradient(160deg, ${accent}44 0%, #0a0a1a 100%)`}} />
+        )}
+        {/* Right-edge gradient */}
+        <div style={{position: 'absolute', top: 0, right: 0, bottom: 0, width: 120,
+          background: 'linear-gradient(to right, transparent, #0a0a1a)'}} />
+      </div>
+
+      {/* Right: text */}
+      <div style={{
+        flex: 1, background: '#0a0a1a', display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        padding: '80px 80px 80px 60px',
+        transform: `translateX(${interpolate(slideIn, [0, 1], [80, 0])}px)`,
+        opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'}),
+      }}>
+        <div style={{fontSize: 16, letterSpacing: 4, color: accent, marginBottom: 16, textTransform: 'uppercase', fontWeight: 600}}>{kicker}</div>
+        <div style={{fontSize: 60, fontWeight: 700, lineHeight: 1.1, marginBottom: 24}}>{chapter.title}</div>
+        <div style={{fontSize: 22, color: 'rgba(255,255,255,0.75)', lineHeight: 1.65, marginBottom: 32, maxWidth: 700}}>{summary}</div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
+          {bullets.map((b, i) => (
+            <div key={i} style={{
+              display: 'flex', alignItems: 'flex-start', gap: 16, fontSize: 20,
+              opacity: interpolate(frame, [10 + i * 8, 28 + i * 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+              transform: `translateX(${interpolate(frame, [10 + i * 8, 28 + i * 8], [20, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            }}>
+              <div style={{width: 28, height: 28, borderRadius: '50%', background: accent, color: '#000',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0, marginTop: 2}}>
+                {i + 1}
+              </div>
+              <span style={{color: 'rgba(255,255,255,0.9)', lineHeight: 1.5}}>{b}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <ProgressDots chapters={chapters} activeId={chapter.id} accent={accent} />
+    </AbsoluteFill>
+  );
+};
+
+// ── TimelineScene ─────────────────────────────────────────────────
+const TimelineScene: React.FC<TemplateSceneProps> = ({chapter, chapters}) => {
+  const frame = useCurrentFrame();
+  const {accent, summary, steps, imageUrl} = chapter;
+  const resolvedSteps = steps ?? chapter.bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
+
+  return (
+    <AbsoluteFill style={{color: '#fff', fontFamily: SANS}}>
+      {imageUrl ? (
+        <Img src={imageUrl} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.15}} />
+      ) : (
+        <div style={{position: 'absolute', inset: 0, background: '#06080f'}} />
+      )}
+      <div style={{position: 'absolute', inset: 0, padding: '100px 120px', display: 'flex', flexDirection: 'column', gap: 20}}>
+        <div style={{fontSize: 52, fontWeight: 700, marginBottom: 8}}>{chapter.title}</div>
+        <div style={{fontSize: 22, color: 'rgba(255,255,255,0.6)', marginBottom: 20, maxWidth: 900}}>{summary}</div>
+
+        {/* Vertical timeline */}
+        <div style={{display: 'flex', flexDirection: 'column', gap: 0, flex: 1}}>
+          {resolvedSteps.map((step, i) => (
+            <div
+              key={i}
+              style={{
+                display: 'flex', gap: 32, alignItems: 'stretch',
+                opacity: interpolate(frame, [i * 10, 24 + i * 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+                transform: `translateX(${interpolate(frame, [i * 10, 24 + i * 10], [-30, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+              }}
+            >
+              {/* Timeline spine */}
+              <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', width: 40}}>
+                <div style={{width: 40, height: 40, borderRadius: '50%', background: accent, color: '#000',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 16, flexShrink: 0}}>
+                  {i + 1}
+                </div>
+                {i < resolvedSteps.length - 1 && (
+                  <div style={{flex: 1, width: 2, background: `${accent}44`, minHeight: 24}} />
+                )}
+              </div>
+              {/* Content */}
+              <div style={{flex: 1, paddingBottom: 24}}>
+                <div style={{fontSize: 28, fontWeight: 600, color: accent, marginBottom: 6}}>{step.title}</div>
+                <div style={{fontSize: 20, color: 'rgba(255,255,255,0.75)', lineHeight: 1.6}}>{step.detail}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <ProgressDots chapters={chapters} activeId={chapter.id} accent={accent} />
+    </AbsoluteFill>
+  );
+};
+
+// ── CreditsScene ──────────────────────────────────────────────────
+const CreditsScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => {
+  const frame = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+  const {accent, closingLines, imageUrl} = chapter;
+  const lines = closingLines ?? [chapter.title, chapter.summary];
+
+  const scrollY = interpolate(frame, [0, durationInFrames], [100, -lines.length * 80], {extrapolateRight: 'clamp'});
+
+  return (
+    <AbsoluteFill style={{color: '#fff', fontFamily: SANS, overflow: 'hidden'}}>
+      {imageUrl ? (
+        <Img src={imageUrl} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.2}} />
+      ) : (
+        <div style={{position: 'absolute', inset: 0, background: `linear-gradient(180deg, #020408 0%, ${accent}22 100%)`}} />
+      )}
+      <Vignette strength={0.6} />
+
+      {/* Scrolling credits */}
+      <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        flexDirection: 'column', textAlign: 'center', transform: `translateY(${scrollY}px)`}}>
+        <div style={{fontSize: 72, fontWeight: 700, color: accent, marginBottom: 24, textShadow: `0 0 40px ${accent}88`}}>{title}</div>
+        <div style={{fontSize: 28, color: 'rgba(255,255,255,0.7)', marginBottom: 60}}>{subtitle}</div>
+        {lines.map((line, i) => (
+          <div key={i} style={{fontSize: 30, lineHeight: 2, color: 'rgba(255,255,255,0.85)'}}>{line}</div>
+        ))}
+      </div>
+
+      {/* Top / bottom fade masks */}
+      <div style={{position: 'absolute', top: 0, left: 0, right: 0, height: 200,
+        background: 'linear-gradient(to bottom, #020408 0%, transparent 100%)'}} />
+      <div style={{position: 'absolute', bottom: 0, left: 0, right: 0, height: 200,
+        background: 'linear-gradient(to top, #020408 0%, transparent 100%)'}} />
+    </AbsoluteFill>
+  );
+};
+
+// ── Main export ───────────────────────────────────────────────────
+export const StoryTemplate: React.FC<TemplateSceneProps> = (props) => {
+  const {variant} = props.chapter;
+  switch (variant) {
+    case 'quote':    return <QuoteScene    {...props} />;
+    case 'split':    return <SplitScene    {...props} />;
+    case 'timeline': return <TimelineScene {...props} />;
+    case 'credits':  return <CreditsScene  {...props} />;
+    case 'cinematic':
+    default:         return <CinematicScene {...props} />;
+  }
+};

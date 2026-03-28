@@ -1,0 +1,45 @@
+/**
+ * templates/index.tsx
+ *
+ * Central dispatcher that picks the right template renderer based on the
+ * `template` field in the narration-script.json.
+ *
+ * Adding a new template:
+ *   1. Create src/templates/MyTemplate.tsx
+ *   2. Add its name to VideoTemplate union in Video.tsx
+ *   3. Add a case here
+ */
+import React from 'react';
+import type {Chapter, VideoTemplate} from '../Video';
+
+import {PixelTemplate}      from './PixelTemplate';
+import {StoryTemplate}      from './StoryTemplate';
+import {ShapesTemplate}     from './ShapesTemplate';
+import {MinimalTemplate}    from './MinimalTemplate';
+import {DataTemplate}       from './DataTemplate';
+import {BiographyTemplate}  from './BiographyTemplate';
+import {HistoryTemplate}    from './HistoryTemplate';
+import {AnimeTemplate}      from './AnimeTemplate';
+
+export type TemplateSceneProps = {
+  template:        VideoTemplate;
+  chapter:         Chapter;
+  title:           string;
+  subtitle:        string;
+  chapters:        Chapter[];
+  activeChapterId: string;
+};
+
+export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
+  switch (props.template) {
+    case 'story':     return <StoryTemplate     {...props} />;
+    case 'shapes':    return <ShapesTemplate    {...props} />;
+    case 'minimal':   return <MinimalTemplate   {...props} />;
+    case 'data':      return <DataTemplate      {...props} />;
+    case 'biography': return <BiographyTemplate {...props} />;
+    case 'history':   return <HistoryTemplate   {...props} />;
+    case 'anime':     return <AnimeTemplate     {...props} />;
+    case 'pixel':
+    default:          return <PixelTemplate     {...props} />;
+  }
+}

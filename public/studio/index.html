@@ -809,6 +809,19 @@ function renderDetail(ws) {
                   </select>
                 </div>
                 <div class="ai-field" style="flex:1">
+                  <label>视觉模板</label>
+                  <select id="ai-template-${s}">
+                    <option value="pixel">🎮 pixel — 技术暗色</option>
+                    <option value="story">🎬 story — 电影叙事</option>
+                    <option value="shapes">🔷 shapes — 几何动效</option>
+                    <option value="minimal">✏️ minimal — 极简排版</option>
+                    <option value="data">📊 data — 数据可视化</option>
+                    <option value="biography">👤 biography — 人物传记</option>
+                    <option value="history">📜 history — 历史叙事</option>
+                    <option value="anime">🎌 anime — 二次元动漫</option>
+                  </select>
+                </div>
+                <div class="ai-field" style="flex:1">
                   <label>发布平台</label>
                   <select id="ai-platform-${s}">
                     <option value="">（不限）</option>
@@ -901,7 +914,7 @@ function clearAiForm(slug) {
     const el = document.getElementById(`ai-${f}-${slug}`);
     if (el) el.value = '';
   });
-  ['audience','duration','style','platform'].forEach(f => {
+  ['audience','duration','style','template','platform'].forEach(f => {
     const el = document.getElementById(`ai-${f}-${slug}`);
     if (el) el.selectedIndex = 0;
   });
@@ -919,6 +932,7 @@ function buildUserInput(slug) {
   const audience = gs('audience');
   const duration = gs('duration');
   const style    = gs('style');
+  const template = gs('template');
   const platform = gs('platform');
   const must     = g('must');
   const avoid    = g('avoid');
@@ -930,6 +944,7 @@ function buildUserInput(slug) {
   if (audience)  out += `\n目标受众：${audience}`;
   if (duration)  out += `\n预期时长：${duration}`;
   if (style)     out += `\n风格偏好：${style}`;
+  if (template)  out += `\n视觉模板：${template}`;
   if (platform)  out += `\n发布平台：${platform}`;
   if (must)      out += `\n必含内容：${must}`;
   if (avoid)     out += `\n避免内容：${avoid}`;

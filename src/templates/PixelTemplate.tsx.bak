@@ -1,0 +1,314 @@
+/**
+ * PixelTemplate.tsx
+ *
+ * Dark hacker / pixel-art aesthetic — the original video style.
+ * Uses pixel-grid backgrounds, monospace fonts, hard-edge panels.
+ *
+ * Supported variants: hero · insight · flow · matrix · pipeline · closing
+ */
+import React from 'react';
+import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';import {FONT_PIXEL_CJK, FONT_PIXEL_EN} from '../fonts';
+import {AnimatedBackground} from '../components/AnimatedBackground';
+import {ChapterChrome} from '../components/ChapterChrome';
+import type {TemplateSceneProps} from './index';
+import type {Card, Stat, Step, Panel} from '../Video';
+
+// ── Typography constants ──────────────────────────────────────────
+const CJK = `"${FONT_PIXEL_CJK}", "Courier New", monospace`;
+const EN  = `"${FONT_PIXEL_EN}", "Courier New", monospace`;
+
+// ── Pixel panel style helper ──────────────────────────────────────
+const px = (accent: string, bg = 'rgba(0,0,0,0.65)'): React.CSSProperties => ({
+  background: bg,
+  border: `2px solid ${accent}`,
+  boxShadow: `3px 3px 0px ${accent}`,
+  outline: `1px solid rgba(0,0,0,0.8)`,
+});
+
+// ── Pixel dashed divider ──────────────────────────────────────────
+const Divider: React.FC<{color: string}> = ({color}) => (
+  <div
+    style={{
+      height: 2,
+      width: '100%',
+      backgroundImage: `repeating-linear-gradient(90deg, ${color} 0px, ${color} 8px, transparent 8px, transparent 16px)`,
+      marginBottom: 8,
+    }}
+  />
+);
+
+// ── Number badge ──────────────────────────────────────────────────
+const Badge: React.FC<{n: number; accent: string}> = ({n, accent}) => (
+  <div
+    style={{
+      width: 56, height: 56, flexShrink: 0,
+      background: accent,
+      display: 'grid', placeItems: 'center',
+      fontFamily: EN, fontSize: 18, fontWeight: 700, color: '#000',
+      boxShadow: `2px 2px 0px rgba(0,0,0,0.7)`,
+    }}
+  >
+    {String(n).padStart(2, '0')}
+  </div>
+);
+
+// ── SceneShell: shared header + entrance animation ────────────────
+const SceneShell: React.FC<{accent: string; kicker: string; index: string; title: string; summary: string; children: React.ReactNode}> = (
+  {accent, kicker, index, title, summary, children}
+) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const entrance = spring({frame, fps, config: {damping: 18, mass: 0.9}});
+  const opacity = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
+
+  return (
+    <AbsoluteFill style={{padding: '130px 100px 180px', opacity, transform: `translateY(${interpolate(entrance, [0, 1], [28, 0])}px)`}}>
+      <div style={{marginBottom: 28}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10}}>
+          <div style={{fontFamily: EN, fontSize: 13, color: accent, letterSpacing: 2}}>{`// ${kicker.toUpperCase()}`}</div>
+          <div style={{fontFamily: EN, fontSize: 13, color: accent, opacity: 0.5}}>[{index}]</div>
+        </div>
+        <div style={{fontFamily: CJK, fontSize: 64, fontWeight: 400, lineHeight: 1.15, letterSpacing: 2, maxWidth: 1300,
+          textShadow: `3px 3px 0px ${accent}55`}}>
+          {title}
+        </div>
+        <div style={{fontFamily: CJK, fontSize: 24, lineHeight: 1.6, color: 'rgba(255,255,255,0.65)', maxWidth: 1200, marginTop: 10}}>
+          {summary}
+        </div>
+        <Divider color={accent} />
+      </div>
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+// ── HeroScene ─────────────────────────────────────────────────────
+const HeroScene: React.FC<{accent: string; kicker: string; title: string; subtitle: string; summary: string; cards: Card[]}> = (
+  {accent, kicker, title, subtitle, summary, cards}
+) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const reveal = spring({frame, fps, config: {damping: 20}});
+
+  return (
+    <AbsoluteFill style={{padding: '120px 100px 160px'}}>
+      <div style={{fontFamily: CJK, fontSize: 90, lineHeight: 1.05, letterSpacing: 2,
+        transform: `translateY(${interpolate(reveal, [0, 1], [48, 0])}px)`,
+        textShadow: `4px 4px 0px ${accent}66`, maxWidth: 1400}}>
+        {title}
+      </div>
+      <div style={{fontFamily: CJK, fontSize: 28, color: 'rgba(255,255,255,0.65)', maxWidth: 1150, lineHeight: 1.55, marginTop: 18}}>
+        {subtitle}
+      </div>
+      <div style={{fontFamily: CJK, fontSize: 26, color: accent, maxWidth: 1100, marginTop: 14, letterSpacing: 1}}>
+        {'> '}{summary}
+      </div>
+      <Divider color={accent} />
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginTop: 18}}>
+        {cards.slice(0, 3).map((card, i) => (
+          <div key={i} style={{
+            ...px(accent), padding: '24px 28px',
+            transform: `translateY(${interpolate(frame, [i * 7, 22 + i * 7], [32, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            opacity: interpolate(frame, [i * 7, 16 + i * 7], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+          }}>
+            <div style={{fontFamily: EN, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.45)', marginBottom: 10}}>{card.title.toUpperCase()}</div>
+            <div style={{fontFamily: CJK, fontSize: 42, lineHeight: 1.15, color: accent, textShadow: `2px 2px 0px rgba(0,0,0,0.8)`}}>{card.value}</div>
+            {card.detail ? <div style={{fontFamily: CJK, fontSize: 20, lineHeight: 1.5, color: 'rgba(255,255,255,0.7)', marginTop: 12}}>{card.detail}</div> : null}
+          </div>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ── InsightScene ──────────────────────────────────────────────────
+const InsightScene: React.FC<{accent: string; kicker: string; index: string; title: string; summary: string; bullets: string[]; stats: Stat[]}> = (
+  {accent, kicker, index, title, summary, bullets, stats}
+) => {
+  const frame = useCurrentFrame();
+  return (
+    <SceneShell accent={accent} kicker={kicker} index={index} title={title} summary={summary}>
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, flex: 1}}>
+        <div style={{display: 'grid', gap: 18, alignContent: 'start'}}>
+          {stats.map((stat, i) => (
+            <div key={i} style={{
+              ...px(accent), padding: '20px 26px',
+              opacity: interpolate(frame, [i * 8, 16 + i * 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+              transform: `translateX(${interpolate(frame, [i * 8, 18 + i * 8], [40, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            }}>
+              <div style={{fontFamily: EN, fontSize: 11, color: 'rgba(255,255,255,0.45)', letterSpacing: 2}}>{stat.label.toUpperCase()}</div>
+              <div style={{fontFamily: CJK, fontSize: 48, color: accent, marginTop: 10, textShadow: `2px 2px 0px rgba(0,0,0,0.8)`}}>{stat.value}</div>
+              {stat.detail ? <div style={{fontFamily: CJK, fontSize: 20, color: 'rgba(255,255,255,0.65)', marginTop: 8}}>{stat.detail}</div> : null}
+            </div>
+          ))}
+        </div>
+        <div style={{display: 'grid', gap: 16, alignContent: 'start'}}>
+          {bullets.map((bullet, i) => (
+            <div key={i} style={{...px(accent), padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 18}}>
+              <Badge n={i + 1} accent={accent} />
+              <div style={{fontFamily: CJK, fontSize: 26, lineHeight: 1.45}}>{bullet}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </SceneShell>
+  );
+};
+
+// ── FlowScene ─────────────────────────────────────────────────────
+const FlowScene: React.FC<{accent: string; kicker: string; index: string; title: string; summary: string; steps: Step[]}> = (
+  {accent, kicker, index, title, summary, steps}
+) => {
+  const frame = useCurrentFrame();
+  return (
+    <SceneShell accent={accent} kicker={kicker} index={index} title={title} summary={summary}>
+      <div style={{display: 'grid', gap: 20, flex: 1}}>
+        {steps.map((step, i) => (
+          <div key={i} style={{
+            ...px(accent), padding: '22px 28px',
+            display: 'grid', gridTemplateColumns: '72px 1fr', gap: 24, alignItems: 'center',
+            transform: `translateY(${interpolate(frame, [i * 8, 20 + i * 8], [28, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            opacity: interpolate(frame, [i * 8, 14 + i * 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+          }}>
+            <Badge n={i + 1} accent={accent} />
+            <div>
+              <div style={{fontFamily: CJK, fontSize: 32, color: accent, letterSpacing: 1}}>{step.title}</div>
+              <div style={{fontFamily: CJK, fontSize: 24, lineHeight: 1.55, color: 'rgba(255,255,255,0.72)', marginTop: 8}}>{step.detail}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </SceneShell>
+  );
+};
+
+// ── MatrixScene ───────────────────────────────────────────────────
+const MatrixScene: React.FC<{accent: string; kicker: string; index: string; title: string; summary: string; panels: Panel[]}> = (
+  {accent, kicker, index, title, summary, panels}
+) => {
+  const frame = useCurrentFrame();
+  return (
+    <SceneShell accent={accent} kicker={kicker} index={index} title={title} summary={summary}>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, flex: 1}}>
+        {panels.map((panel, i) => (
+          <div key={i} style={{
+            ...px(accent), padding: '24px 26px',
+            display: 'flex', flexDirection: 'column', gap: 14,
+            transform: `translateY(${interpolate(frame, [i * 6, 18 + i * 6], [34, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            opacity: interpolate(frame, [i * 6, 14 + i * 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+          }}>
+            <div style={{fontFamily: EN, fontSize: 11, color: accent, letterSpacing: 2}}>{'>> '}{panel.title.toUpperCase()}</div>
+            <div style={{fontFamily: CJK, fontSize: 36, lineHeight: 1.2, letterSpacing: 1}}>{panel.title}</div>
+            <div style={{fontFamily: CJK, fontSize: 22, lineHeight: 1.6, color: 'rgba(255,255,255,0.72)', flex: 1}}>{panel.body}</div>
+            {panel.footer ? <><Divider color={accent} /><div style={{fontFamily: CJK, fontSize: 18, color: 'rgba(255,255,255,0.55)'}}>{'# '}{panel.footer}</div></> : null}
+          </div>
+        ))}
+      </div>
+    </SceneShell>
+  );
+};
+
+// ── PipelineScene ─────────────────────────────────────────────────
+const PipelineScene: React.FC<{accent: string; kicker: string; index: string; title: string; summary: string; steps: Step[]}> = (
+  {accent, kicker, index, title, summary, steps}
+) => {
+  const frame = useCurrentFrame();
+  return (
+    <SceneShell accent={accent} kicker={kicker} index={index} title={title} summary={summary}>
+      <div style={{...px(accent, 'rgba(0,0,0,0.45)'), padding: '24px 28px', flex: 1, display: 'flex', alignItems: 'center'}}>
+        <div style={{display: 'grid', gridTemplateColumns: `repeat(${steps.length}, 1fr)`, gap: 0, width: '100%'}}>
+          {steps.map((step, i) => (
+            <div key={i} style={{display: 'flex', alignItems: 'center'}}>
+              <div style={{
+                flex: 1, border: `2px solid ${accent}88`, background: 'rgba(0,0,0,0.5)', boxShadow: `2px 2px 0px ${accent}44`,
+                padding: '18px 16px', minHeight: 200, display: 'flex', flexDirection: 'column', gap: 10,
+                transform: `translateY(${interpolate(frame, [i * 6, 18 + i * 6], [30, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+                opacity: interpolate(frame, [i * 6, 14 + i * 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+              }}>
+                <div style={{fontFamily: EN, fontSize: 11, color: accent, letterSpacing: 1}}>{String(i + 1).padStart(2, '0')}</div>
+                <div style={{fontFamily: CJK, fontSize: 26, lineHeight: 1.2, letterSpacing: 1}}>{step.title}</div>
+                <div style={{fontFamily: CJK, fontSize: 18, lineHeight: 1.5, color: 'rgba(255,255,255,0.65)'}}>{step.detail}</div>
+              </div>
+              {i < steps.length - 1 ? (
+                <div style={{width: 20, height: 4, flexShrink: 0,
+                  backgroundImage: `repeating-linear-gradient(90deg, ${accent} 0px, ${accent} 6px, transparent 6px, transparent 10px)`}} />
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </SceneShell>
+  );
+};
+
+// ── ClosingScene ──────────────────────────────────────────────────
+const ClosingScene: React.FC<{accent: string; summary: string; bullets: string[]; closingLines: string[]}> = (
+  {accent, summary, bullets, closingLines}
+) => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{padding: '130px 100px 160px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
+      <div>
+        <div style={{fontFamily: EN, fontSize: 13, color: accent, letterSpacing: 3, marginBottom: 20}}>{'$ echo "ACTION_NOW"'}</div>
+        <div style={{fontFamily: CJK, fontSize: 80, lineHeight: 1.1, maxWidth: 1360, textShadow: `4px 4px 0px ${accent}55`}}>
+          {closingLines.map((line, i) => (
+            <div key={i} style={{
+              opacity: interpolate(frame, [i * 10, 20 + i * 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
+              transform: `translateX(${interpolate(frame, [i * 10, 20 + i * 10], [30, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}px)`,
+            }}>{line}</div>
+          ))}
+        </div>
+        <div style={{fontFamily: CJK, fontSize: 26, maxWidth: 1140, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6, marginTop: 22}}>{summary}</div>
+        <Divider color={accent} />
+      </div>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18}}>
+        {bullets.map((bullet, i) => (
+          <div key={i} style={{...px(accent), padding: '22px 24px', minHeight: 140, display: 'flex', alignItems: 'flex-end'}}>
+            <div style={{fontFamily: CJK, fontSize: 30, lineHeight: 1.35}}>{bullet}</div>
+          </div>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ── Main export ───────────────────────────────────────────────────
+export const PixelTemplate: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, chapters, activeChapterId}) => {
+  const {variant, accent, kicker, index, summary, bullets, cards, stats, steps, panels, closingLines} = chapter;
+
+  const resolvedCards  = cards  ?? bullets.map(b => ({title: '要点', value: b}));
+  const resolvedStats  = stats  ?? [];
+  const resolvedSteps  = steps  ?? [];
+  const resolvedPanels = panels ?? [];
+  const resolvedLines  = closingLines ?? [chapter.title];
+
+  return (
+    <AbsoluteFill style={{backgroundColor: '#07111F', color: 'white'}}>
+      <AnimatedBackground accent={accent} />
+
+      {variant === 'hero' && (
+        <HeroScene accent={accent} kicker={kicker} title={title} subtitle={subtitle} summary={summary} cards={resolvedCards} />
+      )}
+      {variant === 'insight' && (
+        <InsightScene accent={accent} kicker={kicker} index={index} title={chapter.title} summary={summary} bullets={bullets} stats={resolvedStats} />
+      )}
+      {variant === 'flow' && (
+        <FlowScene accent={accent} kicker={kicker} index={index} title={chapter.title} summary={summary} steps={resolvedSteps} />
+      )}
+      {variant === 'matrix' && (
+        <MatrixScene accent={accent} kicker={kicker} index={index} title={chapter.title} summary={summary} panels={resolvedPanels} />
+      )}
+      {variant === 'pipeline' && (
+        <PipelineScene accent={accent} kicker={kicker} index={index} title={chapter.title} summary={summary} steps={resolvedSteps} />
+      )}
+      {(variant === 'closing' || !['hero','insight','flow','matrix','pipeline'].includes(variant)) && (
+        <ClosingScene accent={accent} summary={summary} bullets={bullets} closingLines={resolvedLines} />
+      )}
+
+      <ChapterChrome
+        activeChapterId={activeChapterId}
+        chapters={chapters}
+      />
+    </AbsoluteFill>
+  );
+};

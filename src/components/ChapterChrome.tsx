@@ -10,7 +10,7 @@ type Chapter = {
 };
 
 type ChapterChromeProps = {
-  progress: number;
+  progress?: number;
   activeChapterId: string;
   chapters: Chapter[];
 };
@@ -26,7 +26,7 @@ export const ChapterChrome: React.FC<ChapterChromeProps> = ({
   const activeChapter = chapters.find((chapter) => chapter.id === activeChapterId) ?? chapters[0];
   // Blinking colon in header, every 20 frames
   const colonVisible = Math.floor(frame / 20) % 2 === 0;
-  const pct = Math.max(0, Math.min(1, progress));
+  const pct = Math.max(0, Math.min(1, progress ?? 0));
 
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>

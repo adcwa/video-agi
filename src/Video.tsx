@@ -1,12 +1,10 @@
 import {Audio, AbsoluteFill, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import type {Caption} from '@remotion/captions';
-import {AnimatedBackground} from './components/AnimatedBackground';
 import {CaptionOverlay} from './components/CaptionOverlay';
-import {ChapterChrome} from './components/ChapterChrome';
-import {renderSceneByVariant} from './components/Scenes';
+import {renderTemplate} from './templates';
 
 // ---------------------------------------------------------------------------
-// Types shared with Root.tsx
+// Types shared across all templates
 // ---------------------------------------------------------------------------
 export type ChapterTiming = {
   id: string;
@@ -16,6 +14,12 @@ export type ChapterTiming = {
   endFrame: number;
 };
 
+// A single data card / stat / step / panel — templates pick what they need
+export type Card   = {title: string; value: string; detail?: string};
+export type Stat   = {label: string; value: string; detail?: string};
+export type Step   = {title: string; detail: string};
+export type Panel  = {title: string; body: string; footer?: string};
+
 export type Chapter = {
   id: string;
   index: string;
@@ -24,12 +28,16 @@ export type Chapter = {
   summary: string;
   bullets: string[];
   accent: string;
+  /** Scene variant — meaning depends on the active template */
   variant: string;
-  cards?: {title: string; value: string; detail: string}[];
-  stats?: {label: string; value: string}[];
-  steps?: {title: string; detail: string}[];
-  panels?: {title: string; body: string; footer: string}[];
+  // optional richdata fields (templates use what they need)
+  cards?:        Card[];
+  stats?:        Stat[];
+  steps?:        Step[];
+  panels?:       Panel[];
   closingLines?: string[];
+  /** URL of a background image for 'story' / 'minimal' templates */
+  imageUrl?:     string;
 };
 
 export type VideoMeta = {
@@ -40,11 +48,29 @@ export type VideoMeta = {
   workspace: string | null;
 };
 
+/**
+ * Top-level template selector.
+ *
+ * | value     | style                                                      |
+ * |-----------|-----------------------------------------------------------|
+ * | pixel     | Dark hacker pixel-art grid (existing default)             |
+ * | story     | Cinematic full-bleed image + overlay text                 |
+ * | shapes    | Pure geometric motion graphics (@remotion/shapes + SVG)   |
+ * | minimal   | Clean light typography, large text, spring transitions    |
+ * | data      | Data-driven: animated bar/pie/line charts via SVG         |
+ * | biography | Editorial documentary — warm sepia, serif, portrait layout|
+ * | history   | Archival historical narrative — parchment, newspaper grid |
+ * | anime     | 二次元动漫 — speed lines, manga panels, halftone, pop-in  |
+ */
+export type VideoTemplate = 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime';
+
 export type VideoProps = {
   title: string;
   subtitle: string;
   /** Workspace slug (e.g. "symphony"). Null → legacy mode. */
   workspace: string | null;
+  /** Visual template — controls the entire look & feel of the video */
+  template: VideoTemplate;
   /** Pre-resolved at composition level, passed as props for Remotion player */
   captions: Caption[];
   chapterTimings: ChapterTiming[];
@@ -55,6 +81,7 @@ export type VideoProps = {
 export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
   title,
   subtitle,
+  template,
   captions,
   chapterTimings,
   chapters,
@@ -68,41 +95,27 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
 
   const activeChapter =
     chapterTimings.find(
-      (chapter) => currentTimeMs >= chapter.startMs && currentTimeMs < chapter.endMs,
+      (c) => currentTimeMs >= c.startMs && currentTimeMs < c.endMs,
     ) ?? chapterTimings.at(-1);
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#07111F', color: 'white'}}>
-      <AnimatedBackground accent={chapterMap.get(activeChapter?.id ?? '')?.accent ?? '#F25F4C'} />
+    <AbsoluteFill>
       <Audio src={narrationFile} />
 
       {chapterTimings.map((timing) => {
         const chapter = chapterMap.get(timing.id);
-
-        if (!chapter) {
-          return null;
-        }
-
+        if (!chapter) return null;
         return (
           <Sequence
             key={timing.id}
             from={timing.startFrame}
             durationInFrames={Math.max(1, timing.endFrame - timing.startFrame)}
           >
-            {renderSceneByVariant({
-              chapter,
-              title,
-              subtitle,
-            })}
+            {renderTemplate({template, chapter, title, subtitle, chapters, activeChapterId: activeChapter?.id ?? ''})}
           </Sequence>
         );
       })}
 
-      <ChapterChrome
-        progress={frame / Math.max(1, (chapterTimings.at(-1)?.endFrame ?? 1) - 1)}
-        activeChapterId={activeChapter?.id ?? ''}
-        chapters={chapters}
-      />
       <CaptionOverlay captions={captions} />
     </AbsoluteFill>
   );
