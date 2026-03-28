@@ -535,8 +535,67 @@ app.post('/api/remotion/start', (_req, res) => {
     try { return await readFile(promptPath, 'utf8'); } catch { return ''; }
   };
 
-  app.post('/api/ai/generate-script', async (req, res) => {
+  // Load research prompt from docs/topic_research.md
+  const loadResearchPrompt = async () => {
+    const promptPath = path.join(cwd, 'docs', 'topic_research.md');
+    try { return await readFile(promptPath, 'utf8'); } catch { return ''; }
+  };
+
+  // Shared helper: call Doubao chat API (non-streaming), return full text
+  const callDoubaoSync = async ({apiKey, modelId, systemPrompt, userContent}) => {
+    const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: modelId,
+        messages: [
+          {role: 'system', content: systemPrompt},
+          {role: 'user',   content: userContent},
+        ],
+        temperature: 0.6,
+        max_tokens: 16384,
+        stream: false,
+      }),
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`API error ${res.status}: ${txt}`);
+    }
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content ?? '';
+  };
+
+  // ── POST /api/ai/research-topic ─────────────────────────────────────────────
+  // Calls topic_research.md prompt with the user topic, returns full research text.
+  app.post('/api/ai/research-topic', async (req, res) => {
     const {userInput} = req.body;
+    if (!userInput?.trim()) {
+      return res.status(400).json({error: '请输入研究主题'});
+    }
+    const env = await loadEnv();
+    const apiKey  = env.doubao_api_key;
+    const modelId = env.doubao_modle_id;
+    if (!apiKey || !modelId) {
+      return res.status(500).json({error: '.env 中缺少 doubao_api_key 或 doubao_modle_id'});
+    }
+    const systemPrompt = await loadResearchPrompt();
+    try {
+      const research = await callDoubaoSync({
+        apiKey, modelId, systemPrompt,
+        userContent: `请对以下主题进行全面深入的研究分析：\n\n${userInput.trim()}`,
+      });
+      res.json({research});
+    } catch (err) {
+      res.status(500).json({error: err.message});
+    }
+  });
+
+  app.post('/api/ai/generate-script', async (req, res) => {
+    const {userInput, researchContext} = req.body;
     if (!userInput?.trim()) {
       return res.status(400).json({error: '请输入内容主题和要点'});
     }
@@ -549,6 +608,11 @@ app.post('/api/remotion/start', (_req, res) => {
     }
 
     const systemPrompt = await loadSystemPrompt();
+
+    // If research context was provided (deep research mode), prepend it to userInput
+    const finalUserContent = researchContext?.trim()
+      ? `${userInput.trim()}\n\n---\n【深度研究参考资料】\n以下是对该主题的深入研究结果，请充分利用这些信息来生成高质量的视频脚本：\n\n${researchContext.trim()}`
+      : userInput.trim();
 
     // Doubao / ARK compatible OpenAI-style chat endpoint
     const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
@@ -563,7 +627,7 @@ app.post('/api/remotion/start', (_req, res) => {
         },
         {
           role: 'user',
-          content: userInput.trim(),
+          content: finalUserContent,
         },
       ],
       temperature: 0.7,

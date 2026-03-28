@@ -916,6 +916,17 @@ function renderDetail(ws) {
                   </optgroup>
                 </select>
               </div>
+              <!-- Deep-research toggle -->
+              <div class="ai-field" style="padding:10px 0 4px">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none">
+                  <input type="checkbox" id="ai-deep-research-${s}"
+                    style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
+                  <span style="font-size:13px;font-weight:500">深入研究主题</span>
+                  <span style="font-size:11px;color:var(--muted);font-weight:400">
+                    — 先用 AI 对主题进行全面研究，再基于研究结果生成脚本（耗时较长）
+                  </span>
+                </label>
+              </div>
               <div class="ai-form-actions">
                 <button class="btn primary" id="btn-ai-gen-${s}" onclick="generateAiScript('${s}')">
                   <span id="ai-gen-icon-${s}">⚡</span> 生成脚本
@@ -1024,6 +1035,8 @@ function clearAiForm(slug) {
     const el = document.getElementById(`ai-${f}-${slug}`);
     if (el) el.selectedIndex = 0;
   });
+  const dr = document.getElementById(`ai-deep-research-${slug}`);
+  if (dr) dr.checked = false;
 }
 
 function buildUserInput(slug) {
@@ -1068,6 +1081,8 @@ async function generateAiScript(slug) {
     return;
   }
 
+  const deepResearch = document.getElementById(`ai-deep-research-${slug}`)?.checked ?? false;
+
   const genBtn  = document.getElementById(`btn-ai-gen-${slug}`);
   const icon    = document.getElementById(`ai-gen-icon-${slug}`);
   const preview = document.getElementById(`ai-preview-${slug}`);
@@ -1082,16 +1097,38 @@ async function generateAiScript(slug) {
   _aiRaw[slug] = '';
 
   try {
+    // ── Phase 1: Deep research (optional) ────────────────────────────────────
+    let researchContext = '';
+    if (deepResearch) {
+      preview.textContent = '🔍 正在深入研究主题，请稍候…';
+      const resRes = await fetch('/api/ai/research-topic', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({userInput}),
+      });
+      if (!resRes.ok) {
+        const err = await resRes.json().catch(() => ({error: resRes.statusText}));
+        throw new Error(`研究阶段失败: ${err.error ?? resRes.statusText}`);
+      }
+      const resData = await resRes.json();
+      researchContext = resData.research ?? '';
+      preview.textContent = `✓ 研究完成（${researchContext.length} 字）\n\n⚡ 正在生成脚本…`;
+    }
+
+    // ── Phase 2: Script generation (SSE stream) ───────────────────────────────
     const res = await fetch('/api/ai/generate-script', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({userInput}),
+      body: JSON.stringify({userInput, researchContext: researchContext || undefined}),
     });
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({error: res.statusText}));
       throw new Error(err.error ?? res.statusText);
     }
+
+    // Clear phase-1 status text before streaming starts
+    if (deepResearch) preview.textContent = '';
 
     // SSE streaming
     const reader  = res.body.getReader();
