@@ -566,26 +566,55 @@
     <div class="form-group">
       <label>配音音色</label>
       <select id="new-voice-type">
-        <optgroup label="通用女声">
-          <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
-          <option value="BV002_streaming">BV002 — 通用女声（温柔）</option>
-          <option value="BV700_streaming">BV700 — 亲切女声</option>
-          <option value="BV034_streaming">BV034 — 知性女声</option>
+        <optgroup label="通用场景">
+          <option value="BV700_V2_streaming">灿灿 2.0 — 22种情感，多语言</option>
+          <option value="BV700_streaming">灿灿 — 22种情感，多语言</option>
+          <option value="BV705_streaming">炀炀 — 自然对话，7种情感</option>
+          <option value="BV701_V2_streaming">擎苍 2.0 — 旁白/沉浸，10种情感</option>
+          <option value="BV001_V2_streaming">通用女声 2.0</option>
+          <option value="BV001_streaming">通用女声 — 12种情感</option>
+          <option value="BV002_streaming">通用男声</option>
+          <option value="BV406_V2_streaming">超自然梓梓 2.0</option>
+          <option value="BV406_streaming">超自然梓梓 — 7种情感</option>
+          <option value="BV407_V2_streaming">超自然燃燃 2.0</option>
+          <option value="BV407_streaming">超自然燃燃</option>
         </optgroup>
-        <optgroup label="通用男声">
-          <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
-          <option value="BV007_streaming">BV007 — 磁性男声</option>
-          <option value="BV033_streaming">BV033 — 沉稳男声</option>
-          <option value="BV051_streaming">BV051 — 活力男声</option>
+        <optgroup label="有声阅读">
+          <option value="BV701_streaming">擎苍 — 旁白/沉浸，10种情感</option>
+          <option value="BV123_streaming">阳光青年 — 7种情感</option>
+          <option value="BV120_streaming">反卷青年 — 7种情感</option>
+          <option value="BV119_streaming">通用赘婿 — 8种情感</option>
+          <option value="BV115_streaming">古风少御 — 8种情感</option>
+          <option value="BV107_streaming">霸气青叔 — 8种情感</option>
+          <option value="BV100_streaming">质朴青年 — 8种情感</option>
+          <option value="BV104_streaming">温柔淑女 — 8种情感</option>
+          <option value="BV004_streaming">开朗青年 — 8种情感</option>
+          <option value="BV113_streaming">甜宠少御 — 8种情感</option>
+          <option value="BV102_streaming">儒雅青年 — 8种情感</option>
+        </optgroup>
+        <optgroup label="智能助手">
+          <option value="BV405_streaming">甜美小源 — 5种情感</option>
+          <option value="BV007_streaming">亲切女声</option>
+          <option value="BV009_streaming">知性女声 — 5种情感</option>
         </optgroup>
         <optgroup label="新闻播报">
-          <option value="BV004_streaming">BV004 — 新闻女声</option>
-          <option value="BV005_streaming">BV005 — 新闻男声</option>
+          <option value="BV011_streaming">新闻女声</option>
+          <option value="BV012_streaming">新闻男声</option>
         </optgroup>
-        <optgroup label="方言 & 儿童">
-          <option value="BV021_streaming">BV021 — 粤语女声</option>
-          <option value="BV056_streaming">BV056 — 四川话男声</option>
-          <option value="BV061_streaming">BV061 — 儿童音</option>
+        <optgroup label="广告配音">
+          <option value="BV401_streaming">促销男声</option>
+          <option value="BV402_streaming">促销女声</option>
+        </optgroup>
+        <optgroup label="方言">
+          <option value="BV704_streaming">方言灿灿 — 东北/粤/沪/西安/成都/台普/广西</option>
+          <option value="BV021_streaming">东北老铁</option>
+          <option value="BV020_streaming">东北丫头</option>
+          <option value="BV210_streaming">西安佟掌柜</option>
+          <option value="BV217_streaming">沪上阿姐</option>
+          <option value="BV213_streaming">广西表哥</option>
+          <option value="BV025_streaming">甜美台妹（台湾普通话）</option>
+          <option value="BV227_streaming">台普男声</option>
+          <option value="BV026_streaming">港剧男神（粤语）</option>
         </optgroup>
       </select>
       <span class="form-hint">默认读取 .env doubao_voice_type；此处可为本工作区单独指定。</span>
@@ -1112,26 +1141,55 @@ function renderDetail(ws) {
                 <label>配音音色（覆盖工作区默认）</label>
                 <select id="ai-voice-${s}">
                   <option value="">（使用工作区默认）</option>
-                  <optgroup label="通用女声">
-                    <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
-                    <option value="BV002_streaming">BV002 — 通用女声（温柔）</option>
-                    <option value="BV700_streaming">BV700 — 亲切女声</option>
-                    <option value="BV034_streaming">BV034 — 知性女声</option>
+                  <optgroup label="通用场景">
+                    <option value="BV700_V2_streaming">灿灿 2.0 — 22种情感，多语言</option>
+                    <option value="BV700_streaming">灿灿 — 22种情感，多语言</option>
+                    <option value="BV705_streaming">炀炀 — 自然对话，7种情感</option>
+                    <option value="BV701_V2_streaming">擎苍 2.0 — 旁白/沉浸，10种情感</option>
+                    <option value="BV001_V2_streaming">通用女声 2.0</option>
+                    <option value="BV001_streaming">通用女声 — 12种情感</option>
+                    <option value="BV002_streaming">通用男声</option>
+                    <option value="BV406_V2_streaming">超自然梓梓 2.0</option>
+                    <option value="BV406_streaming">超自然梓梓 — 7种情感</option>
+                    <option value="BV407_V2_streaming">超自然燃燃 2.0</option>
+                    <option value="BV407_streaming">超自然燃燃</option>
                   </optgroup>
-                  <optgroup label="通用男声">
-                    <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
-                    <option value="BV007_streaming">BV007 — 磁性男声</option>
-                    <option value="BV033_streaming">BV033 — 沉稳男声</option>
-                    <option value="BV051_streaming">BV051 — 活力男声</option>
+                  <optgroup label="有声阅读">
+                    <option value="BV701_streaming">擎苍 — 旁白/沉浸，10种情感</option>
+                    <option value="BV123_streaming">阳光青年 — 7种情感</option>
+                    <option value="BV120_streaming">反卷青年 — 7种情感</option>
+                    <option value="BV119_streaming">通用赘婿 — 8种情感</option>
+                    <option value="BV115_streaming">古风少御 — 8种情感</option>
+                    <option value="BV107_streaming">霸气青叔 — 8种情感</option>
+                    <option value="BV100_streaming">质朴青年 — 8种情感</option>
+                    <option value="BV104_streaming">温柔淑女 — 8种情感</option>
+                    <option value="BV004_streaming">开朗青年 — 8种情感</option>
+                    <option value="BV113_streaming">甜宠少御 — 8种情感</option>
+                    <option value="BV102_streaming">儒雅青年 — 8种情感</option>
+                  </optgroup>
+                  <optgroup label="智能助手">
+                    <option value="BV405_streaming">甜美小源 — 5种情感</option>
+                    <option value="BV007_streaming">亲切女声</option>
+                    <option value="BV009_streaming">知性女声 — 5种情感</option>
                   </optgroup>
                   <optgroup label="新闻播报">
-                    <option value="BV004_streaming">BV004 — 新闻女声</option>
-                    <option value="BV005_streaming">BV005 — 新闻男声</option>
+                    <option value="BV011_streaming">新闻女声</option>
+                    <option value="BV012_streaming">新闻男声</option>
                   </optgroup>
-                  <optgroup label="方言 & 儿童">
-                    <option value="BV021_streaming">BV021 — 粤语女声</option>
-                    <option value="BV056_streaming">BV056 — 四川话男声</option>
-                    <option value="BV061_streaming">BV061 — 儿童音</option>
+                  <optgroup label="广告配音">
+                    <option value="BV401_streaming">促销男声</option>
+                    <option value="BV402_streaming">促销女声</option>
+                  </optgroup>
+                  <optgroup label="方言">
+                    <option value="BV704_streaming">方言灿灿 — 东北/粤/沪/西安/成都/台普/广西</option>
+                    <option value="BV021_streaming">东北老铁</option>
+                    <option value="BV020_streaming">东北丫头</option>
+                    <option value="BV210_streaming">西安佟掌柜</option>
+                    <option value="BV217_streaming">沪上阿姐</option>
+                    <option value="BV213_streaming">广西表哥</option>
+                    <option value="BV025_streaming">甜美台妹（台湾普通话）</option>
+                    <option value="BV227_streaming">台普男声</option>
+                    <option value="BV026_streaming">港剧男神（粤语）</option>
                   </optgroup>
                 </select>
               </div>
@@ -1183,28 +1241,57 @@ function renderDetail(ws) {
       <!-- Voice selector for this workspace -->
       <div style="display:flex;align-items:center;gap:10px;padding:12px 0 14px;border-bottom:1px solid var(--border);margin-bottom:12px">
         <label style="font-size:13px;color:var(--muted);white-space:nowrap">配音音色</label>
-        <select id="ws-voice-${s}" style="flex:1;max-width:320px;font-size:13px;padding:5px 8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px">
+        <select id="ws-voice-${s}" style="flex:1;max-width:380px;font-size:13px;padding:5px 8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px">
           <option value="">— 使用 .env 默认 —</option>
-          <optgroup label="通用女声">
-            <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
-            <option value="BV700_streaming">BV700 — 亲切女声</option>
-            <option value="BV034_streaming">BV034 — 知性女声</option>
-            <option value="BV002_streaming">BV002 — 温柔女声</option>
+          <optgroup label="通用场景">
+            <option value="BV700_V2_streaming">灿灿 2.0 — 22种情感，多语言</option>
+            <option value="BV700_streaming">灿灿 — 22种情感，多语言</option>
+            <option value="BV705_streaming">炀炀 — 自然对话，7种情感</option>
+            <option value="BV701_V2_streaming">擎苍 2.0 — 旁白/沉浸，10种情感</option>
+            <option value="BV001_V2_streaming">通用女声 2.0</option>
+            <option value="BV001_streaming">通用女声 — 12种情感</option>
+            <option value="BV002_streaming">通用男声</option>
+            <option value="BV406_V2_streaming">超自然梓梓 2.0</option>
+            <option value="BV406_streaming">超自然梓梓 — 7种情感</option>
+            <option value="BV407_V2_streaming">超自然燃燃 2.0</option>
+            <option value="BV407_streaming">超自然燃燃</option>
           </optgroup>
-          <optgroup label="通用男声">
-            <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
-            <option value="BV007_streaming">BV007 — 磁性男声</option>
-            <option value="BV033_streaming">BV033 — 沉稳男声</option>
-            <option value="BV051_streaming">BV051 — 活力男声</option>
+          <optgroup label="有声阅读">
+            <option value="BV701_streaming">擎苍 — 旁白/沉浸，10种情感</option>
+            <option value="BV123_streaming">阳光青年 — 7种情感</option>
+            <option value="BV120_streaming">反卷青年 — 7种情感</option>
+            <option value="BV119_streaming">通用赘婿 — 8种情感</option>
+            <option value="BV115_streaming">古风少御 — 8种情感</option>
+            <option value="BV107_streaming">霸气青叔 — 8种情感</option>
+            <option value="BV100_streaming">质朴青年 — 8种情感</option>
+            <option value="BV104_streaming">温柔淑女 — 8种情感</option>
+            <option value="BV004_streaming">开朗青年 — 8种情感</option>
+            <option value="BV113_streaming">甜宠少御 — 8种情感</option>
+            <option value="BV102_streaming">儒雅青年 — 8种情感</option>
+          </optgroup>
+          <optgroup label="智能助手">
+            <option value="BV405_streaming">甜美小源 — 5种情感</option>
+            <option value="BV007_streaming">亲切女声</option>
+            <option value="BV009_streaming">知性女声 — 5种情感</option>
           </optgroup>
           <optgroup label="新闻播报">
-            <option value="BV004_streaming">BV004 — 新闻女声</option>
-            <option value="BV005_streaming">BV005 — 新闻男声</option>
+            <option value="BV011_streaming">新闻女声</option>
+            <option value="BV012_streaming">新闻男声</option>
           </optgroup>
-          <optgroup label="方言 / 特色">
-            <option value="BV021_streaming">BV021 — 粤语女声</option>
-            <option value="BV056_streaming">BV056 — 四川话</option>
-            <option value="BV061_streaming">BV061 — 儿童音</option>
+          <optgroup label="广告配音">
+            <option value="BV401_streaming">促销男声</option>
+            <option value="BV402_streaming">促销女声</option>
+          </optgroup>
+          <optgroup label="方言">
+            <option value="BV704_streaming">方言灿灿 — 东北/粤/沪/西安/成都/台普/广西</option>
+            <option value="BV021_streaming">东北老铁</option>
+            <option value="BV020_streaming">东北丫头</option>
+            <option value="BV210_streaming">西安佟掌柜</option>
+            <option value="BV217_streaming">沪上阿姐</option>
+            <option value="BV213_streaming">广西表哥</option>
+            <option value="BV025_streaming">甜美台妹（台湾普通话）</option>
+            <option value="BV227_streaming">台普男声</option>
+            <option value="BV026_streaming">港剧男神（粤语）</option>
           </optgroup>
         </select>
         <button class="btn" style="font-size:12px;padding:5px 14px" onclick="updateWorkspaceVoice('${esc(s)}')">保存音色</button>
@@ -2572,7 +2659,7 @@ async function createWorkspace() {
   const slug      = document.getElementById('new-slug').value.trim().toLowerCase();
   const title     = document.getElementById('new-title').value.trim() || `New Video – ${slug}`;
   const subtitle  = document.getElementById('new-subtitle').value.trim();
-  const voiceType = document.getElementById('new-voice-type')?.value || 'BV012_streaming';
+  const voiceType = document.getElementById('new-voice-type')?.value || 'BV002_streaming';
   const category  = getNewCategoryValue();
   if (!slug) { alert('Slug is required'); return; }
   if (!/^[a-z0-9-]+$/.test(slug)) { alert('Slug: lowercase letters, numbers, hyphens only'); return; }

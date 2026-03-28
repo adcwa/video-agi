@@ -200,7 +200,7 @@ const runJob = (jobs, slug, command, args, env = {}) => {
 
 // ─── Template for new workspace ─────────────────────────────────────────────
 
-const makeNarrationScript = (title, subtitle, voiceType = 'BV012_streaming', category = '未分类') => ({
+const makeNarrationScript = (title, subtitle, voiceType = 'BV002_streaming', category = '未分类') => ({
   title,
   subtitle,
   category,
@@ -402,7 +402,7 @@ app.get('/api/workspaces/:slug/history/scripts/:file', async (req, res) => {
 
 // ── POST /api/workspaces ─────────────────────────────────────────────────────
 app.post('/api/workspaces', async (req, res) => {
-  const {slug, title = `New Video – ${slug}`, subtitle = '', voiceType = 'BV012_streaming', category = '未分类'} = req.body ?? {};
+  const {slug, title = `New Video – ${slug}`, subtitle = '', voiceType = 'BV002_streaming', category = '未分类'} = req.body ?? {};
 
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
     return res.status(400).json({error: 'slug must be lowercase alphanumeric with hyphens'});
@@ -621,7 +621,7 @@ app.post('/api/remotion/start', (_req, res) => {
       }
       // Return ONLY the safe, non-secret fields the UI needs
       return {
-        doubao_voice_type: env.doubao_voice_type ?? 'BV012_streaming',
+        doubao_voice_type: env.doubao_voice_type ?? 'BV002_streaming',
         doubao_cluster_id: env.doubao_cluster_id ?? 'volcano_tts',
       };
     } catch { return {doubao_voice_type: 'BV012_streaming', doubao_cluster_id: 'volcano_tts'}; }
