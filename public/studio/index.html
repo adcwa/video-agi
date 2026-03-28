@@ -218,6 +218,60 @@
   .mode-toggle { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink:0; }
   .mode-toggle button { background: none; border: none; padding: 4px 10px; font-size: 11px; color: var(--muted); cursor: pointer; transition: background .15s,color .15s; }
   .mode-toggle button.active { background: var(--accent); color: #fff; }
+  .mode-toggle button.active.ai-tab { background: var(--purple); color: #fff; }
+
+  /* ── AI generate panel ── */
+  .ai-panel {
+    flex:1; min-height:0; display:flex; flex-direction:column;
+    border-bottom:1px solid var(--border);
+    background: #0d1526;
+    overflow:hidden;
+    transition: opacity .15s ease;
+  }
+  .ai-panel.hidden { display:none; }
+  .ai-panel-inner { display:flex; flex-direction:column; gap:0; overflow:hidden; height:100%; }
+  /* Split: left form, right preview */
+  .ai-split { display:flex; flex:1; min-height:0; gap:0; }
+  .ai-form-col {
+    flex:0 0 380px; display:flex; flex-direction:column; gap:8px;
+    padding:12px 14px; overflow-y:auto; border-right:1px solid var(--border);
+  }
+  .ai-preview-col {
+    flex:1; display:flex; flex-direction:column; min-width:0;
+    padding:12px 14px; overflow:hidden;
+  }
+  .ai-panel-hd {
+    display:flex; align-items:center; gap:8px; padding:8px 14px;
+    border-bottom:1px solid var(--border); flex-shrink:0;
+    background: #111827;
+  }
+  .ai-panel-hd .ai-title { font-size:12px; font-weight:600; color:var(--purple); }
+  .ai-panel-hd .ai-close { margin-left:auto; background:none; border:none; color:var(--muted); cursor:pointer; font-size:15px; line-height:1; padding:0 2px; }
+  .ai-panel-hd .ai-close:hover { color:var(--text); }
+  /* Form fields */
+  .ai-field { display:flex; flex-direction:column; gap:3px; }
+  .ai-field label { font-size:10px; font-weight:600; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; }
+  .ai-field input, .ai-field textarea, .ai-field select {
+    background: var(--bg); border:1px solid var(--border); color:var(--text);
+    border-radius:5px; padding:5px 8px; font-size:12px; font-family:inherit;
+    resize:none;
+  }
+  .ai-field input:focus, .ai-field textarea:focus, .ai-field select:focus { outline:none; border-color:var(--purple); }
+  .ai-field textarea.short { height:56px; }
+  .ai-field textarea.tall  { height:80px; }
+  .ai-form-actions { display:flex; gap:6px; padding-top:4px; }
+  /* Preview column */
+  .ai-preview-hd { font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; margin-bottom:6px; flex-shrink:0; }
+  .ai-preview-body {
+    flex:1; min-height:0; overflow-y:auto;
+    background: var(--bg); border:1px solid var(--border); border-radius:6px;
+    padding:10px 12px; font-family:'SF Mono',Consolas,monospace; font-size:11px; line-height:1.5;
+    color: #7dd3b8; white-space: pre-wrap; word-break:break-all;
+  }
+  .ai-preview-body.placeholder { color:var(--muted); font-family:inherit; font-size:12px; }
+  .ai-preview-actions { display:flex; gap:6px; margin-top:8px; flex-shrink:0; }
+  .ai-spinner { display:inline-block; width:13px; height:13px; border:2px solid rgba(255,255,255,.2); border-top-color:var(--purple); border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
+  @keyframes spin { to { transform:rotate(360deg); } }
 
   /* visual editor — scrolls inside the flex column */
   .vis-editor { flex:1; min-height:0; overflow-y:auto; padding: 12px 20px 24px; display:flex; flex-direction:column; gap:10px; }
@@ -678,8 +732,9 @@ function renderDetail(ws) {
       <div class="script-editor-wrap">
         <div class="editor-toolbar">
           <div class="mode-toggle" id="mode-toggle-${s}">
-            <button class="active" onclick="setEditorMode('${s}','visual')" id="mode-vis-${s}">⊞ Visual</button>
+            <button onclick="setEditorMode('${s}','visual')" id="mode-vis-${s}">⊞ Visual</button>
             <button onclick="setEditorMode('${s}','json')" id="mode-json-${s}">{ } JSON</button>
+            <button class="active ai-tab" onclick="setEditorMode('${s}','ai')" id="mode-ai-${s}">✨ AI 生成</button>
           </div>
           <button class="btn" onclick="loadScript('${s}')">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -696,8 +751,103 @@ function renderDetail(ws) {
             Save
           </button>
         </div>
-        <!-- Visual editor -->
-        <div class="vis-editor" id="vis-editor-${s}"></div>
+        <!-- ── AI generate panel — shown by default ── -->
+        <div class="ai-panel" id="ai-panel-${s}">
+          <div class="ai-panel-hd">
+            <span class="ai-title">✨ AI 脚本生成</span>
+            <span style="font-size:11px;color:var(--muted)">填写主题与要点，AI 将生成完整 JSON 脚本</span>
+            <button class="ai-close" onclick="setEditorMode('${s}','visual')" title="关闭，切换到 Visual 模式">✕</button>
+          </div>
+          <div class="ai-split">
+            <!-- Left: form -->
+            <div class="ai-form-col" id="ai-form-${s}">
+              <div class="ai-field">
+                <label>视频主题 *</label>
+                <textarea class="short" id="ai-topic-${s}" placeholder="例如：深度解析 AI Agent 的工作原理"></textarea>
+              </div>
+              <div class="ai-field">
+                <label>副标题 / 补充说明</label>
+                <input type="text" id="ai-subtitle-${s}" placeholder="例如：从零到一理解 LLM 工具调用" />
+              </div>
+              <div class="ai-field">
+                <label>核心要点（每行一条，最多 5 条）</label>
+                <textarea class="tall" id="ai-bullets-${s}" placeholder="- Agent 的定义与结构&#10;- 工具调用机制&#10;- 记忆与规划能力"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <div class="ai-field" style="flex:1">
+                  <label>目标受众</label>
+                  <select id="ai-audience-${s}">
+                    <option value="">（不限）</option>
+                    <option value="技术开发者">技术开发者</option>
+                    <option value="产品经理">产品经理</option>
+                    <option value="初学者">初学者</option>
+                    <option value="企业管理者">企业管理者</option>
+                    <option value="学生">学生</option>
+                  </select>
+                </div>
+                <div class="ai-field" style="flex:1">
+                  <label>预期时长</label>
+                  <select id="ai-duration-${s}">
+                    <option value="">（AI 决定）</option>
+                    <option value="3-5分钟">3-5 分钟</option>
+                    <option value="5-8分钟">5-8 分钟</option>
+                    <option value="8-12分钟">8-12 分钟</option>
+                    <option value="12分钟以上">12 分钟以上</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <div class="ai-field" style="flex:1">
+                  <label>风格偏好</label>
+                  <select id="ai-style-${s}">
+                    <option value="">（不限）</option>
+                    <option value="干货教程">干货教程</option>
+                    <option value="故事叙述">故事叙述</option>
+                    <option value="对比分析">对比分析</option>
+                    <option value="案例驱动">案例驱动</option>
+                    <option value="问题驱动">问题驱动</option>
+                  </select>
+                </div>
+                <div class="ai-field" style="flex:1">
+                  <label>发布平台</label>
+                  <select id="ai-platform-${s}">
+                    <option value="">（不限）</option>
+                    <option value="B站">B 站</option>
+                    <option value="YouTube">YouTube</option>
+                    <option value="抖音">抖音</option>
+                    <option value="微信视频号">微信视频号</option>
+                  </select>
+                </div>
+              </div>
+              <div class="ai-field">
+                <label>必含 / 特殊要求</label>
+                <input type="text" id="ai-must-${s}" placeholder="例如：必须提到 OpenAI 的 function calling" />
+              </div>
+              <div class="ai-field">
+                <label>避免内容</label>
+                <input type="text" id="ai-avoid-${s}" placeholder="例如：不要提竞品名称" />
+              </div>
+              <div class="ai-form-actions">
+                <button class="btn primary" id="btn-ai-gen-${s}" onclick="generateAiScript('${s}')">
+                  <span id="ai-gen-icon-${s}">⚡</span> 生成脚本
+                </button>
+                <button class="btn" onclick="clearAiForm('${s}')">清空</button>
+              </div>
+            </div>
+            <!-- Right: preview -->
+            <div class="ai-preview-col">
+              <div class="ai-preview-hd">生成预览</div>
+              <div class="ai-preview-body placeholder" id="ai-preview-${s}">生成完成后将在此显示 JSON 脚本…</div>
+              <div class="ai-preview-actions" id="ai-actions-${s}" style="display:none">
+                <button class="btn primary" onclick="applyAiScript('${s}')">✓ 应用脚本</button>
+                <button class="btn" onclick="discardAiScript('${s}')">✕ 丢弃</button>
+                <span style="font-size:11px;color:var(--muted);margin-left:4px" id="ai-stats-${s}"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Visual editor — hidden by default (AI mode is default) -->
+        <div class="vis-editor hidden" id="vis-editor-${s}"></div>
         <!-- JSON fallback -->
         <div class="json-editor-wrap hidden" id="json-editor-${s}">
           <textarea id="script-textarea-${s}" class="script-textarea"
@@ -742,6 +892,172 @@ function renderDetail(ws) {
   }
 }
 
+// ─── AI Generate ──────────────────────────────────────────────────────────────
+// Stores the last raw text received from the AI stream, per slug
+const _aiRaw = {};
+
+function clearAiForm(slug) {
+  ['topic','subtitle','bullets','must','avoid'].forEach(f => {
+    const el = document.getElementById(`ai-${f}-${slug}`);
+    if (el) el.value = '';
+  });
+  ['audience','duration','style','platform'].forEach(f => {
+    const el = document.getElementById(`ai-${f}-${slug}`);
+    if (el) el.selectedIndex = 0;
+  });
+}
+
+function buildUserInput(slug) {
+  const g = id => (document.getElementById(`ai-${id}-${slug}`)?.value ?? '').trim();
+  const gs = id => {
+    const el = document.getElementById(`ai-${id}-${slug}`);
+    return el ? el.options[el.selectedIndex]?.value ?? '' : '';
+  };
+  const topic    = g('topic');
+  const subtitle = g('subtitle');
+  const bullets  = g('bullets');
+  const audience = gs('audience');
+  const duration = gs('duration');
+  const style    = gs('style');
+  const platform = gs('platform');
+  const must     = g('must');
+  const avoid    = g('avoid');
+  if (!topic) return null;
+
+  let out = `视频主题：${topic}`;
+  if (subtitle)  out += `\n副标题：${subtitle}`;
+  if (bullets)   out += `\n核心要点：\n${bullets}`;
+  if (audience)  out += `\n目标受众：${audience}`;
+  if (duration)  out += `\n预期时长：${duration}`;
+  if (style)     out += `\n风格偏好：${style}`;
+  if (platform)  out += `\n发布平台：${platform}`;
+  if (must)      out += `\n必含内容：${must}`;
+  if (avoid)     out += `\n避免内容：${avoid}`;
+  return out;
+}
+
+async function generateAiScript(slug) {
+  const userInput = buildUserInput(slug);
+  if (!userInput) {
+    alert('请填写视频主题');
+    return;
+  }
+
+  const genBtn  = document.getElementById(`btn-ai-gen-${slug}`);
+  const icon    = document.getElementById(`ai-gen-icon-${slug}`);
+  const preview = document.getElementById(`ai-preview-${slug}`);
+  const actions = document.getElementById(`ai-actions-${slug}`);
+
+  // Enter loading state
+  genBtn.disabled = true;
+  icon.outerHTML  = `<span id="ai-gen-icon-${slug}" class="ai-spinner"></span>`;
+  preview.classList.remove('placeholder');
+  preview.textContent = '';
+  if (actions) actions.style.display = 'none';
+  _aiRaw[slug] = '';
+
+  try {
+    const res = await fetch('/api/ai/generate-script', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({userInput}),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({error: res.statusText}));
+      throw new Error(err.error ?? res.statusText);
+    }
+
+    // SSE streaming
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, {stream: true});
+      const lines = buf.split('\n');
+      buf = lines.pop();
+
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t.startsWith('data:')) continue;
+        const payload = t.slice(5).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const msg = JSON.parse(payload);
+          if (msg.error)  { throw new Error(msg.error); }
+          if (msg.delta)  {
+            _aiRaw[slug] += msg.delta;
+            preview.textContent = _aiRaw[slug];
+            preview.scrollTop   = preview.scrollHeight;
+          }
+          if (msg.done) { /* stream complete */ }
+        } catch(e) {
+          // Only re-throw real errors (msg.error), not JSON parse glitches
+          if (e.message && !e.message.startsWith('JSON')) throw e;
+        }
+      }
+    }
+
+    // Try to extract and pretty-print JSON from the raw text
+    const raw = _aiRaw[slug] ?? '';
+    const extracted = extractJson(raw);
+    if (extracted) {
+      try {
+        const obj  = JSON.parse(extracted);
+        const pretty = JSON.stringify(obj, null, 2);
+        _aiRaw[slug] = pretty;
+        preview.textContent = pretty;
+        // show apply actions
+        if (actions) {
+          actions.style.display = 'flex';
+          const stats = document.getElementById(`ai-stats-${slug}`);
+          if (stats) stats.textContent = `${obj.segments?.length??0} segments · ${obj.chapters?.length??0} chapters`;
+        }
+      } catch {
+        preview.textContent = raw;
+      }
+    }
+  } catch(err) {
+    preview.classList.add('placeholder');
+    preview.textContent = `❌ 生成失败: ${err.message}`;
+  } finally {
+    const iconEl = document.getElementById(`ai-gen-icon-${slug}`);
+    if (iconEl) { iconEl.className = ''; iconEl.textContent = '⚡'; }
+    genBtn.disabled = false;
+  }
+}
+
+function extractJson(text) {
+  // Strip ```json ... ``` or ``` ... ``` fences
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenced) return fenced[1].trim();
+  // Otherwise take from first { to last }
+  const s = text.indexOf('{');
+  const e = text.lastIndexOf('}');
+  if (s !== -1 && e > s) return text.slice(s, e + 1);
+  return text.trim();
+}
+
+function applyAiScript(slug) {
+  const raw = _aiRaw[slug];
+  if (!raw) return;
+  applyText(slug, raw);
+  // Switch to Visual mode to review the applied script
+  setEditorMode(slug, 'visual');
+  setScriptStatus(slug, '✓ AI 脚本已应用，请检查并保存', 'ok');
+}
+
+function discardAiScript(slug) {
+  _aiRaw[slug] = '';
+  const preview = document.getElementById(`ai-preview-${slug}`);
+  if (preview) { preview.classList.add('placeholder'); preview.textContent = '生成完成后将在此显示 JSON 脚本…'; }
+  const actions = document.getElementById(`ai-actions-${slug}`);
+  if (actions) actions.style.display = 'none';
+}
+
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 function switchTab(slug, tab) {
   if (activeSlug !== slug) return;
@@ -782,41 +1098,51 @@ const VOICE_EMOTIONS = ['通用','开心','悲伤','愤怒','恐惧','厌恶','�
 const VOICE_PROVIDERS = ['doubao','openai','azure'];
 
 // editor mode per slug
-const editorMode = {};  // slug → 'visual'|'json'
+const editorMode = {};  // slug → 'visual'|'json'|'ai'
 
-function getEditorMode(slug) { return editorMode[slug] ?? 'visual'; }
+function getEditorMode(slug) { return editorMode[slug] ?? 'ai'; }
 
 function setEditorMode(slug, mode) {
   const prev = getEditorMode(slug);
   if (prev === mode) return;
-  // sync json→visual or visual→json before switching
+  // sync content before switching away from json or visual
   if (prev === 'json') {
     const ta = document.getElementById(`script-textarea-${slug}`);
     if (ta) { getState(slug).scriptText = ta.value; }
     const st = getState(slug);
     try { st._scriptObj = JSON.parse(st.scriptText||'{}'); } catch{}
-  } else {
+  } else if (prev === 'visual') {
     flushVisualToText(slug);
   }
   editorMode[slug] = mode;
+  // Update toggle button active states
   document.getElementById(`mode-vis-${slug}`)?.classList.toggle('active', mode==='visual');
   document.getElementById(`mode-json-${slug}`)?.classList.toggle('active', mode==='json');
+  document.getElementById(`mode-ai-${slug}`)?.classList.toggle('active', mode==='ai');
+  // Show/hide panels
+  document.getElementById(`ai-panel-${slug}`)?.classList.toggle('hidden', mode!=='ai');
   document.getElementById(`vis-editor-${slug}`)?.classList.toggle('hidden', mode!=='visual');
   document.getElementById(`json-editor-${slug}`)?.classList.toggle('hidden', mode!=='json');
+  // Mode-specific init
   if (mode === 'visual') renderVisualEditor(slug);
-  else {
+  else if (mode === 'json') {
     const ta = document.getElementById(`script-textarea-${slug}`);
     if (ta) ta.value = getState(slug).scriptText || '';
     validateScript(slug);
   }
+  // AI mode: panel already visible, nothing extra to do
 }
 
 function restoreScriptEditor(slug) {
   const mode = getEditorMode(slug);
+  document.getElementById(`mode-vis-${slug}`)?.classList.toggle('active', mode==='visual');
+  document.getElementById(`mode-json-${slug}`)?.classList.toggle('active', mode==='json');
+  document.getElementById(`mode-ai-${slug}`)?.classList.toggle('active', mode==='ai');
+  document.getElementById(`ai-panel-${slug}`)?.classList.toggle('hidden', mode!=='ai');
   document.getElementById(`vis-editor-${slug}`)?.classList.toggle('hidden', mode!=='visual');
   document.getElementById(`json-editor-${slug}`)?.classList.toggle('hidden', mode!=='json');
   if (mode === 'visual') renderVisualEditor(slug);
-  else {
+  else if (mode === 'json') {
     const ta = document.getElementById(`script-textarea-${slug}`);
     if (ta) ta.value = getState(slug).scriptText || '';
     validateScript(slug);
@@ -1517,7 +1843,16 @@ function subscribeJob(slug, kind) {
       appendLine(slug, kind, data.status==='done' ? '✓ Done' : '✗ Error', data.status==='done'?'done':'stderr');
       const btn = document.getElementById(`btn-${kind}-${slug}`);
       if (btn) btn.disabled = false;
-      if (kind === 'build') loadWorkspaces();
+      if (kind === 'build') {
+        loadWorkspaces();
+        // Reload Remotion preview so the newly-built assets are picked up
+        if (data.status === 'done') {
+          const iframe = document.getElementById('preview-iframe');
+          if (iframe && iframe.src && remotionOnline) {
+            iframe.src = iframe.src;   // triggers a reload
+          }
+        }
+      }
       return;
     }
     if (data.line !== undefined) appendLine(slug, kind, data.line, data.stream);

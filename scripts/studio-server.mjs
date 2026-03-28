@@ -456,6 +456,122 @@ app.post('/api/remotion/start', (_req, res) => {
   res.json({started: true});
 });
 
+// ── POST /api/ai/generate-script ─────────────────────────────────────────────
+// Reads .env for doubao_api_key + doubao_modle_id, loads script-prompt.md as
+// system prompt, sends user input to the Doubao chat API, streams the response.
+{
+  // Load .env once at startup (simple key=value parser, no deps required)
+  const loadEnv = async () => {
+    const envPath = path.join(cwd, '.env');
+    try {
+      const raw = await readFile(envPath, 'utf8');
+      const env = {};
+      for (const line of raw.split('\n')) {
+        const m = line.match(/^\s*([^#=\s][^=]*?)\s*=\s*(.*?)\s*$/);
+        if (m) env[m[1].trim()] = m[2].trim();
+      }
+      return env;
+    } catch { return {}; }
+  };
+
+  // Load system prompt from docs/script-prompt.md (the markdown content itself)
+  const loadSystemPrompt = async () => {
+    const promptPath = path.join(cwd, 'docs', 'script-prompt.md');
+    try { return await readFile(promptPath, 'utf8'); } catch { return ''; }
+  };
+
+  app.post('/api/ai/generate-script', async (req, res) => {
+    const {userInput} = req.body;
+    if (!userInput?.trim()) {
+      return res.status(400).json({error: '请输入内容主题和要点'});
+    }
+
+    const env = await loadEnv();
+    const apiKey  = env.doubao_api_key;
+    const modelId = env.doubao_modle_id;
+    if (!apiKey || !modelId) {
+      return res.status(500).json({error: '.env 中缺少 doubao_api_key 或 doubao_modle_id'});
+    }
+
+    const systemPrompt = await loadSystemPrompt();
+
+    // Doubao / ARK compatible OpenAI-style chat endpoint
+    const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+
+    const body = JSON.stringify({
+      model: modelId,
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt +
+            '\n\n# 输出要求\n只输出合法 JSON，不要任何解释文字、markdown 代码块标记、注释。直接以 { 开头，以 } 结尾。',
+        },
+        {
+          role: 'user',
+          content: userInput.trim(),
+        },
+      ],
+      temperature: 0.7,
+      max_tokens: 8192,
+      stream: true,
+    });
+
+    // Stream the Doubao response back to the browser as SSE
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+
+    try {
+      const upstream = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body,
+      });
+
+      if (!upstream.ok) {
+        const errText = await upstream.text();
+        send({error: `API error ${upstream.status}: ${errText}`});
+        return res.end();
+      }
+
+      // Read SSE stream from Doubao, forward text deltas
+      const reader = upstream.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, {stream: true});
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // keep incomplete last line
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed === 'data: [DONE]') continue;
+          if (!trimmed.startsWith('data:')) continue;
+          try {
+            const chunk = JSON.parse(trimmed.slice(5).trim());
+            const delta = chunk.choices?.[0]?.delta?.content ?? '';
+            if (delta) send({delta});
+          } catch { /* skip malformed chunk */ }
+        }
+      }
+
+      send({done: true});
+      res.end();
+    } catch (err) {
+      send({error: err.message});
+      res.end();
+    }
+  });
+}
+
 // ─── Start ───────────────────────────────────────────────────────────────────
 const server = createServer(app);
 server.listen(PORT, () => {

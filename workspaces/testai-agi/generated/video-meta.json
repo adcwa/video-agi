@@ -1,0 +1,36 @@
+{
+  "fps": 30,
+  "totalDurationMs": 107847,
+  "durationInFrames": 3236,
+  "chapters": [
+    {
+      "id": "intro",
+      "startMs": 0,
+      "endMs": 21248,
+      "startFrame": 0,
+      "endFrame": 638
+    },
+    {
+      "id": "what",
+      "startMs": 21448,
+      "endMs": 50720,
+      "startFrame": 643,
+      "endFrame": 1522
+    },
+    {
+      "id": "how",
+      "startMs": 50920,
+      "endMs": 79856,
+      "startFrame": 1527,
+      "endFrame": 2396
+    },
+    {
+      "id": "closing",
+      "startMs": 80056,
+      "endMs": 106904,
+      "startFrame": 2401,
+      "endFrame": 3208
+    }
+  ],
+  "workspace": "testai-agi"
+}

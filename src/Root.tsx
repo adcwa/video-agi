@@ -27,6 +27,7 @@ const WORKSPACES: WorkspaceEntry[] = [
   {compositionId: 'Harness',     slug: 'harness',     label: 'Harness Engineering'},
   {compositionId: 'Ttt',         slug: 'ttt',         label: 'ttt'},
   {compositionId: 'Superpowers', slug: 'superpowers', label: 'SuperPower'},
+  {compositionId: 'Testai-agi', slug: 'testai-agi', label: '测试 AI'},
   // Add more workspaces here ↓
 ];
 
