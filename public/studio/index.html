@@ -763,6 +763,8 @@ function renderDetail(ws) {
     <div class="tab${st.activeTab==='script'?' active':''}" onclick="switchTab('${s}','script')">Script<span id="dirty-dot-${s}" style="display:${st.scriptDirty?'inline':'none'};color:var(--yellow);margin-left:4px">●</span></div>
     <div class="tab${st.activeTab==='build'?' active':''}" onclick="switchTab('${s}','build')">Build Log</div>
     <div class="tab${st.activeTab==='render'?' active':''}" onclick="switchTab('${s}','render')">Render Log</div>
+    <div class="tab${st.activeTab==='build-history'?' active':''}" onclick="switchTab('${s}','build-history')">构建历史</div>
+    <div class="tab${st.activeTab==='script-history'?' active':''}" onclick="switchTab('${s}','script-history')">脚本历史</div>
   </div>
 
   <div class="tab-panels">
@@ -1012,6 +1014,39 @@ function renderDetail(ws) {
       </div>
     </div>
 
+    <!-- Build history -->
+    <div class="tab-panel${st.activeTab==='build-history'?' active':''}" id="tp-build-history-${s}">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">每次构建完成后自动归档。点击查看详细日志。</div>
+      <div id="build-history-list-${s}" style="display:flex;flex-direction:column;gap:6px">
+        <div style="color:var(--muted);font-size:13px">加载中…</div>
+      </div>
+      <!-- detail log viewer -->
+      <div id="build-history-detail-${s}" style="display:none;margin-top:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <button class="btn" style="font-size:12px;padding:4px 12px" onclick="closeBuildHistoryDetail('${esc(s)}')">← 返回列表</button>
+          <span id="build-history-detail-title-${s}" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div class="log-box" id="build-history-detail-log-${s}" style="min-height:200px"></div>
+      </div>
+    </div>
+
+    <!-- Script history -->
+    <div class="tab-panel${st.activeTab==='script-history'?' active':''}" id="tp-script-history-${s}">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">每次保存脚本后自动归档。点击可预览并重新应用。</div>
+      <div id="script-history-list-${s}" style="display:flex;flex-direction:column;gap:6px">
+        <div style="color:var(--muted);font-size:13px">加载中…</div>
+      </div>
+      <!-- detail script viewer -->
+      <div id="script-history-detail-${s}" style="display:none;margin-top:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <button class="btn" style="font-size:12px;padding:4px 12px" onclick="closeScriptHistoryDetail('${esc(s)}')">← 返回列表</button>
+          <span id="script-history-detail-title-${s}" style="font-size:12px;color:var(--muted)"></span>
+          <button class="btn primary" style="font-size:12px;padding:4px 14px" onclick="reapplyScriptHistory('${esc(s)}')">↩ 重新应用此版本</button>
+        </div>
+        <pre id="script-history-detail-pre-${s}" style="font-size:12px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:12px;overflow:auto;max-height:420px;white-space:pre-wrap;word-break:break-all"></pre>
+      </div>
+    </div>
+
   </div>
 </div>`;
 
@@ -1239,9 +1274,10 @@ function switchTab(slug, tab) {
   if (activeSlug !== slug) return;
   const st = getState(slug);
   st.activeTab = tab;
-  ['overview','script','build','render'].forEach((t, i) => {
+  ['overview','script','build','render','build-history','script-history'].forEach((t, i) => {
     document.querySelectorAll(`#detail-${slug} .tab`)[i]?.classList.toggle('active', t === tab);
-    document.getElementById(`tp-${t}-${slug}`)?.classList.toggle('active', t === tab);
+    const panelId = `tp-${t}-${slug}`;
+    document.getElementById(panelId)?.classList.toggle('active', t === tab);
   });
   if (tab === 'script') {
     if (st.scriptText === null) loadScript(slug);
@@ -1250,6 +1286,125 @@ function switchTab(slug, tab) {
   if (tab === 'build') {
     loadWorkspaceVoice(slug);
   }
+  if (tab === 'build-history') loadBuildHistory(slug);
+  if (tab === 'script-history') loadScriptHistory(slug);
+}
+
+// ─── Build History ────────────────────────────────────────────────────────────
+async function loadBuildHistory(slug) {
+  const list = document.getElementById(`build-history-list-${slug}`);
+  const detail = document.getElementById(`build-history-detail-${slug}`);
+  if (!list) return;
+  detail?.style && (detail.style.display = 'none');
+  list.style.display = 'flex';
+  list.innerHTML = '<div style="color:var(--muted);font-size:13px">加载中…</div>';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/history/builds`);
+    const entries = await res.json();
+    if (!entries.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无构建历史记录</div>'; return; }
+    list.innerHTML = entries.map(e => {
+      const dt = e.startedAt ? new Date(e.startedAt).toLocaleString('zh-CN') : e.file;
+      const dur = e.startedAt && e.finishedAt
+        ? `${((new Date(e.finishedAt)-new Date(e.startedAt))/1000).toFixed(1)}s`
+        : '';
+      const color = e.status === 'done' ? 'var(--green)' : e.status === 'error' ? 'var(--red,#f87171)' : 'var(--muted)';
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;cursor:pointer"
+        onclick="openBuildHistoryDetail('${esc(slug)}','${e.file}','${esc(dt)}')">
+        <span style="color:${color};font-size:13px">●</span>
+        <span style="flex:1;font-size:13px">${dt}</span>
+        <span style="font-size:12px;color:var(--muted)">${dur}</span>
+        <span style="font-size:12px;color:var(--muted)">${e.lines} lines</span>
+        <span style="font-size:12px;color:${color}">${e.status}</span>
+      </div>`;
+    }).join('');
+  } catch(e) { list.innerHTML = `<div style="color:var(--muted);font-size:13px">加载失败: ${e.message}</div>`; }
+}
+
+async function openBuildHistoryDetail(slug, file, label) {
+  const list = document.getElementById(`build-history-list-${slug}`);
+  const detail = document.getElementById(`build-history-detail-${slug}`);
+  const titleEl = document.getElementById(`build-history-detail-title-${slug}`);
+  const logEl = document.getElementById(`build-history-detail-log-${slug}`);
+  if (!detail || !logEl) return;
+  list.style.display = 'none';
+  detail.style.display = 'block';
+  if (titleEl) titleEl.textContent = label;
+  logEl.innerHTML = '<div style="color:var(--muted);font-size:12px">加载中…</div>';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/history/builds/${file}`);
+    const data = await res.json();
+    logEl.innerHTML = (data.log ?? []).map(e =>
+      `<div class="log-line ${e.stream==='stderr'?'stderr':''}">${esc(e.line)}</div>`
+    ).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  } catch(e) { logEl.innerHTML = `<div style="color:var(--muted)">加载失败: ${e.message}</div>`; }
+}
+
+function closeBuildHistoryDetail(slug) {
+  document.getElementById(`build-history-list-${slug}`)?.style && (document.getElementById(`build-history-list-${slug}`).style.display = 'flex');
+  const d = document.getElementById(`build-history-detail-${slug}`);
+  if (d) d.style.display = 'none';
+}
+
+// ─── Script History ───────────────────────────────────────────────────────────
+const _scriptHistoryRaw = {};  // slug → current previewed script text
+
+async function loadScriptHistory(slug) {
+  const list = document.getElementById(`script-history-list-${slug}`);
+  const detail = document.getElementById(`script-history-detail-${slug}`);
+  if (!list) return;
+  detail?.style && (detail.style.display = 'none');
+  list.style.display = 'flex';
+  list.innerHTML = '<div style="color:var(--muted);font-size:13px">加载中…</div>';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/history/scripts`);
+    const entries = await res.json();
+    if (!entries.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无脚本历史记录，保存脚本后自动归档</div>'; return; }
+    list.innerHTML = entries.map((e, i) => {
+      const label = i === 0 ? `${e.savedAt} （最新）` : e.savedAt;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;cursor:pointer"
+        onclick="openScriptHistoryDetail('${esc(slug)}','${e.file}','${esc(label)}')">
+        <span style="flex:1;font-size:13px">${label}</span>
+        <span style="font-size:12px;color:var(--muted)">查看 →</span>
+      </div>`;
+    }).join('');
+  } catch(e) { list.innerHTML = `<div style="color:var(--muted);font-size:13px">加载失败: ${e.message}</div>`; }
+}
+
+async function openScriptHistoryDetail(slug, file, label) {
+  const list = document.getElementById(`script-history-list-${slug}`);
+  const detail = document.getElementById(`script-history-detail-${slug}`);
+  const titleEl = document.getElementById(`script-history-detail-title-${slug}`);
+  const pre = document.getElementById(`script-history-detail-pre-${slug}`);
+  if (!detail || !pre) return;
+  list.style.display = 'none';
+  detail.style.display = 'block';
+  if (titleEl) titleEl.textContent = label;
+  pre.textContent = '加载中…';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/history/scripts/${file}`);
+    const text = await res.text();
+    _scriptHistoryRaw[slug] = text;
+    try {
+      pre.textContent = JSON.stringify(JSON.parse(text), null, 2);
+    } catch { pre.textContent = text; }
+  } catch(e) { pre.textContent = `加载失败: ${e.message}`; }
+}
+
+function closeScriptHistoryDetail(slug) {
+  document.getElementById(`script-history-list-${slug}`)?.style && (document.getElementById(`script-history-list-${slug}`).style.display = 'flex');
+  const d = document.getElementById(`script-history-detail-${slug}`);
+  if (d) d.style.display = 'none';
+}
+
+function reapplyScriptHistory(slug) {
+  const text = _scriptHistoryRaw[slug];
+  if (!text) return;
+  if (!confirm('确认将脚本回退到此版本？当前脚本将被覆盖（但不会立即保存，需手动点保存）。')) return;
+  applyText(slug, text);
+  switchTab(slug, 'script');
+  setEditorMode(slug, 'visual');
+  setScriptStatus(slug, '↩ 已恢复历史版本，请检查后保存', 'ok');
 }
 
 // ─── Stats ────────────────────────────────────────────────────────────────────

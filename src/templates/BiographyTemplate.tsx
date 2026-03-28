@@ -157,7 +157,7 @@ const PortraitScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, 
             {chapter.title}
           </div>
           <Rule accent={accent} />
-          <div style={{fontFamily: SANS, fontSize: 20, color: SEPIA, lineHeight: 1.75,
+          <div style={{fontFamily: SANS, fontSize: 22, color: SEPIA, lineHeight: 1.75,
             marginBottom: 28, maxWidth: 680}}>
             {summary}
           </div>
@@ -167,9 +167,9 @@ const PortraitScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, 
             {bullets.slice(0, 4).map((b, i) => (
               <SlideIn key={i} delay={16 + i * 8} dir='right'>
                 <div style={{display: 'flex', alignItems: 'flex-start', gap: 14}}>
-                  <div style={{width: 6, height: 6, borderRadius: '50%', background: accent,
-                    flexShrink: 0, marginTop: 8}} />
-                  <div style={{fontFamily: SANS, fontSize: 19, color: CHARCOAL, lineHeight: 1.55}}>
+                  <div style={{width: 7, height: 7, borderRadius: '50%', background: accent,
+                    flexShrink: 0, marginTop: 10}} />
+                  <div style={{fontFamily: SANS, fontSize: 22, color: CHARCOAL, lineHeight: 1.55}}>
                     {b}
                   </div>
                 </div>
@@ -214,20 +214,20 @@ const ChapterScene: React.FC<TemplateSceneProps> = ({chapter}) => {
           opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'}),
         }}>
           <ChapterNum n={chapter.index} accent={accent} />
-          <div style={{fontFamily: SERIF, fontSize: 44, lineHeight: 1.12, color: CHARCOAL, marginBottom: 20}}>
+          <div style={{fontFamily: SERIF, fontSize: 48, lineHeight: 1.12, color: CHARCOAL, marginBottom: 20}}>
             {chapter.title}
           </div>
           <Rule accent={accent} my={16} />
-          <div style={{fontFamily: SANS, fontSize: 14, color: SEPIA, lineHeight: 1.8, marginBottom: 24}}>
+          <div style={{fontFamily: SANS, fontSize: 17, color: SEPIA, lineHeight: 1.8, marginBottom: 24}}>
             {kicker}
           </div>
           {/* Stat cards */}
           {cards && cards.slice(0, 3).map((c, i) => (
             <SlideIn key={i} delay={10 + i * 6} dir='up'>
               <div style={{marginBottom: 20, padding: '14px 0', borderBottom: `1px solid ${RULE}`}}>
-                <div style={{fontFamily: SERIF, fontSize: 36, color: accent, lineHeight: 1}}>{c.value}</div>
-                <div style={{fontFamily: SANS, fontSize: 12, color: SEPIA, letterSpacing: 2, textTransform: 'uppercase', marginTop: 4}}>{c.title}</div>
-                {c.detail && <div style={{fontFamily: SANS, fontSize: 13, color: CHARCOAL, marginTop: 4, lineHeight: 1.5}}>{c.detail}</div>}
+                <div style={{fontFamily: SERIF, fontSize: 40, color: accent, lineHeight: 1}}>{c.value}</div>
+                <div style={{fontFamily: SANS, fontSize: 14, color: SEPIA, letterSpacing: 2, textTransform: 'uppercase', marginTop: 4}}>{c.title}</div>
+                {c.detail && <div style={{fontFamily: SANS, fontSize: 15, color: CHARCOAL, marginTop: 4, lineHeight: 1.5}}>{c.detail}</div>}
               </div>
             </SlideIn>
           ))}
@@ -240,12 +240,12 @@ const ChapterScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         <div style={{flex: 1, paddingTop: 32, display: 'flex', flexDirection: 'column', gap: 0}}>
           {/* Drop cap paragraph */}
           <div style={{
-            fontFamily: SANS, fontSize: 18, color: CHARCOAL, lineHeight: 1.85,
+            fontFamily: SANS, fontSize: 22, color: CHARCOAL, lineHeight: 1.85,
             marginBottom: 24,
             opacity: interpolate(frame, [6, 22], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
           }}>
             <span style={{
-              fontFamily: SERIF, fontSize: 80, fontWeight: 700, color: accent,
+              fontFamily: SERIF, fontSize: 88, fontWeight: 700, color: accent,
               float: 'left', lineHeight: 0.75, marginRight: 10, marginTop: 8,
             }}>
               {summary.charAt(0)}
@@ -264,12 +264,12 @@ const ChapterScene: React.FC<TemplateSceneProps> = ({chapter}) => {
                   padding: '12px 0', borderBottom: `1px solid ${RULE}`,
                 }}>
                   <div style={{
-                    fontFamily: SERIF, fontSize: 20, color: accent, fontWeight: 700,
-                    flexShrink: 0, width: 32, textAlign: 'center',
+                    fontFamily: SERIF, fontSize: 22, color: accent, fontWeight: 700,
+                    flexShrink: 0, width: 36, textAlign: 'center',
                   }}>
                     {String(i + 1).padStart(2, '0')}
                   </div>
-                  <div style={{fontFamily: SANS, fontSize: 18, color: CHARCOAL, lineHeight: 1.65}}>
+                  <div style={{fontFamily: SANS, fontSize: 22, color: CHARCOAL, lineHeight: 1.65}}>
                     {b}
                   </div>
                 </div>

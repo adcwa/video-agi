@@ -40,6 +40,43 @@ const PORT = process.env.STUDIO_PORT ?? 4000;
 const buildJobs = new Map();
 const renderJobs = new Map();
 
+// ─── History helpers ─────────────────────────────────────────────────────────
+const historyDir = (slug) => path.join(WORKSPACES_DIR, slug, '.history');
+
+/** Archive a completed build/render log to .history/build-<ts>.json */
+const archiveBuildLog = async (slug, job) => {
+  try {
+    const dir = historyDir(slug);
+    await mkdir(dir, {recursive: true});
+    const ts  = new Date(job.startedAt).toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const file = path.join(dir, `build-${ts}.json`);
+    await writeFile(file, JSON.stringify({
+      slug, startedAt: job.startedAt, finishedAt: job.finishedAt,
+      status: job.status, log: job.log,
+    }, null, 2));
+  } catch { /* non-fatal */ }
+};
+
+/** Archive a script snapshot to .history/script-<ts>.json */
+const archiveScript = async (slug, script) => {
+  try {
+    const dir = historyDir(slug);
+    await mkdir(dir, {recursive: true});
+    const ts  = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const file = path.join(dir, `script-${ts}.json`);
+    await writeFile(file, JSON.stringify(script, null, 2));
+  } catch { /* non-fatal */ }
+};
+
+/** Read history entries for a slug, sorted newest-first */
+const readHistory = async (slug, prefix) => {
+  try {
+    const dir = historyDir(slug);
+    const files = (await readdir(dir)).filter(f => f.startsWith(prefix)).sort().reverse();
+    return files.map(f => ({file: f, slug}));
+  } catch { return []; }
+};
+
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const wsExists = (slug) => existsSync(path.join(WORKSPACES_DIR, slug));
@@ -144,6 +181,8 @@ const runJob = (jobs, slug, command, args, env = {}) => {
       listener(null); // signal end
     }
     job.listeners.clear();
+    // Archive the finished log to disk
+    archiveBuildLog(slug, job);
   });
 
   return {started: true};
@@ -258,6 +297,8 @@ app.put('/api/workspaces/:slug/script', async (req, res) => {
   }
 
   await writeFile(scriptPath, JSON.stringify(script, null, 2));
+  // Archive this save to .history/
+  archiveScript(slug, script);
 
   res.json({saved: true, segments: script.segments.length, chapters: script.chapters.length});
 });
@@ -277,6 +318,51 @@ app.patch('/api/workspaces/:slug/voice', async (req, res) => {
   script.tts = { ...(script.tts ?? {}), voiceType };
   await writeFile(scriptPath, JSON.stringify(script, null, 2));
   res.json({ok: true, voiceType});
+});
+
+// ── GET /api/workspaces/:slug/history/builds ──────────────────────────────────
+app.get('/api/workspaces/:slug/history/builds', async (req, res) => {
+  const {slug} = req.params;
+  const entries = await readHistory(slug, 'build-');
+  const result = await Promise.all(entries.slice(0, 20).map(async ({file}) => {
+    try {
+      const data = JSON.parse(await readFile(path.join(historyDir(slug), file), 'utf8'));
+      return {file, startedAt: data.startedAt, finishedAt: data.finishedAt, status: data.status, lines: data.log?.length ?? 0};
+    } catch { return {file, status: 'unknown'}; }
+  }));
+  res.json(result);
+});
+
+// ── GET /api/workspaces/:slug/history/builds/:file ────────────────────────────
+app.get('/api/workspaces/:slug/history/builds/:file', async (req, res) => {
+  const {slug, file} = req.params;
+  if (!file.startsWith('build-') || file.includes('/')) return res.status(400).json({error: 'Invalid'});
+  try {
+    const data = JSON.parse(await readFile(path.join(historyDir(slug), file), 'utf8'));
+    res.json(data);
+  } catch { res.status(404).json({error: 'Not found'}); }
+});
+
+// ── GET /api/workspaces/:slug/history/scripts ─────────────────────────────────
+app.get('/api/workspaces/:slug/history/scripts', async (req, res) => {
+  const {slug} = req.params;
+  const entries = await readHistory(slug, 'script-');
+  const result = entries.slice(0, 30).map(({file}) => {
+    const ts = file.replace('script-', '').replace('.json', '').replace('T', ' ').replace(/-(\d{2})-(\d{2})-(\d{3})Z$/, ':$1:$2');
+    return {file, savedAt: ts};
+  });
+  res.json(result);
+});
+
+// ── GET /api/workspaces/:slug/history/scripts/:file ───────────────────────────
+app.get('/api/workspaces/:slug/history/scripts/:file', async (req, res) => {
+  const {slug, file} = req.params;
+  if (!file.startsWith('script-') || file.includes('/')) return res.status(400).json({error: 'Invalid'});
+  try {
+    const data = await readFile(path.join(historyDir(slug), file), 'utf8');
+    res.setHeader('Content-Type', 'application/json');
+    res.send(data);
+  } catch { res.status(404).json({error: 'Not found'}); }
 });
 
 // ── POST /api/workspaces ─────────────────────────────────────────────────────
@@ -692,8 +778,55 @@ app.post('/api/remotion/start', (_req, res) => {
 }
 
 // ─── Start ───────────────────────────────────────────────────────────────────
+
+/**
+ * On startup: scan registry.json and create any missing workspace directories /
+ * narration-script.json stubs so the server never crashes on a missing folder.
+ */
+const bootstrapWorkspaces = async () => {
+  const registryPath = path.join(WORKSPACES_DIR, 'registry.json');
+  let entries = [];
+  try {
+    entries = JSON.parse(await readFile(registryPath, 'utf8'));
+  } catch {
+    // registry missing or corrupt — create an empty one
+    await mkdir(WORKSPACES_DIR, {recursive: true});
+    await writeFile(registryPath, JSON.stringify([], null, 2));
+    console.log('⚠️  Created empty workspaces/registry.json');
+    return;
+  }
+
+  let repaired = 0;
+  for (const entry of entries) {
+    const {slug} = entry;
+    if (!slug) continue;
+    const wsRoot    = path.join(WORKSPACES_DIR, slug);
+    const scriptPath = path.join(wsRoot, 'narration-script.json');
+    const genDir    = path.join(wsRoot, 'generated');
+    const pubDir    = path.join(cwd, 'public', 'workspaces', slug, 'generated');
+
+    if (!existsSync(wsRoot)) {
+      await mkdir(genDir, {recursive: true});
+      await mkdir(pubDir, {recursive: true});
+      repaired++;
+    } else if (!existsSync(path.join(wsRoot, 'generated'))) {
+      await mkdir(genDir, {recursive: true});
+      repaired++;
+    }
+    if (!existsSync(scriptPath)) {
+      const label = entry.label ?? slug;
+      await writeFile(scriptPath, JSON.stringify(makeNarrationScript(label, ''), null, 2));
+      repaired++;
+    }
+  }
+  if (repaired > 0) {
+    console.log(`⚠️  Bootstrapped ${repaired} missing workspace file(s).`);
+  }
+};
+
 const server = createServer(app);
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
+  await bootstrapWorkspaces();
   console.log(`\n🎬  Workspace Studio  →  http://localhost:${PORT}/studio`);
   console.log(`📡  API              →  http://localhost:${PORT}/api/workspaces`);
   console.log(`\nTip: also run "npm run preview" to start Remotion Studio on :3000\n`);
