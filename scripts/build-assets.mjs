@@ -275,7 +275,8 @@ const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) =>
             uid: `qa-ws-${index + 1}`,
           },
           audio: {
-            voice_type: env.doubao_voice_type,
+            // Per-script voiceType overrides .env doubao_voice_type
+            voice_type: ttsConfig.voiceType ?? env.doubao_voice_type,
             encoding: ttsConfig.encoding,
             rate: ttsConfig.rate,
             speed_ratio: ttsConfig.speedRatio,

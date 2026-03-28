@@ -259,6 +259,7 @@
   .ai-field input:focus, .ai-field textarea:focus, .ai-field select:focus { outline:none; border-color:var(--purple); }
   .ai-field textarea.short { height:56px; }
   .ai-field textarea.tall  { height:80px; }
+  .ai-field textarea.content-body { height:140px; resize:vertical; }
   .ai-form-actions { display:flex; gap:6px; padding-top:4px; }
   /* Preview column */
   .ai-preview-hd { font-size:10px; font-weight:600; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; margin-bottom:6px; flex-shrink:0; }
@@ -486,6 +487,33 @@
       <label>Subtitle</label>
       <input id="new-subtitle" type="text" placeholder="A short description" />
     </div>
+    <div class="form-group">
+      <label>配音音色</label>
+      <select id="new-voice-type">
+        <optgroup label="通用女声">
+          <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
+          <option value="BV002_streaming">BV002 — 通用女声（温柔）</option>
+          <option value="BV700_streaming">BV700 — 亲切女声</option>
+          <option value="BV034_streaming">BV034 — 知性女声</option>
+        </optgroup>
+        <optgroup label="通用男声">
+          <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
+          <option value="BV007_streaming">BV007 — 磁性男声</option>
+          <option value="BV033_streaming">BV033 — 沉稳男声</option>
+          <option value="BV051_streaming">BV051 — 活力男声</option>
+        </optgroup>
+        <optgroup label="新闻播报">
+          <option value="BV004_streaming">BV004 — 新闻女声</option>
+          <option value="BV005_streaming">BV005 — 新闻男声</option>
+        </optgroup>
+        <optgroup label="方言 & 儿童">
+          <option value="BV021_streaming">BV021 — 粤语女声</option>
+          <option value="BV056_streaming">BV056 — 四川话男声</option>
+          <option value="BV061_streaming">BV061 — 儿童音</option>
+        </optgroup>
+      </select>
+      <span class="form-hint">默认读取 .env doubao_voice_type；此处可为本工作区单独指定。</span>
+    </div>
     <div class="modal-actions">
       <button class="btn" onclick="hideNewModal()">Cancel</button>
       <button class="btn primary" onclick="createWorkspace()">Create</button>
@@ -594,9 +622,26 @@ function initResize() {
 
 async function init() {
   initResize();
-  await Promise.all([loadWorkspaces(), checkRemotion()]);
+  await Promise.all([loadWorkspaces(), checkRemotion(), loadEnvConfig()]);
   setInterval(checkRemotion, 5000);
   setInterval(bgRefresh, 3000);
+}
+
+// Load .env safe fields (voice type, etc.) and pre-fill UI defaults
+async function loadEnvConfig() {
+  try {
+    const cfg = await fetch(`${API}/env`).then(r => r.json());
+    // Pre-select the voice type from .env in the New Workspace modal
+    if (cfg.doubao_voice_type) {
+      const sel = document.getElementById('new-voice-type');
+      if (sel) {
+        // Try to select the matching option; fallback stays on first
+        const opt = [...sel.options].find(o => o.value === cfg.doubao_voice_type);
+        if (opt) sel.value = cfg.doubao_voice_type;
+        sel.dataset.envDefault = cfg.doubao_voice_type;
+      }
+    }
+  } catch { /* non-fatal: server might not expose /api/env yet */ }
 }
 
 // Lightweight background refresh — only updates sidebar pill + stat cards
@@ -773,6 +818,10 @@ function renderDetail(ws) {
                 <label>核心要点（每行一条，最多 5 条）</label>
                 <textarea class="tall" id="ai-bullets-${s}" placeholder="- Agent 的定义与结构&#10;- 工具调用机制&#10;- 记忆与规划能力"></textarea>
               </div>
+              <div class="ai-field">
+                <label>背景资料 / 原文内容（不限长度，AI 将从中提炼脚本）</label>
+                <textarea class="content-body" id="ai-content-${s}" placeholder="粘贴文章、报告、产品文档、新闻稿等原始内容，AI 会忠实于此内容生成视频脚本…"></textarea>
+              </div>
               <div style="display:flex;gap:8px;">
                 <div class="ai-field" style="flex:1">
                   <label>目标受众</label>
@@ -840,6 +889,33 @@ function renderDetail(ws) {
                 <label>避免内容</label>
                 <input type="text" id="ai-avoid-${s}" placeholder="例如：不要提竞品名称" />
               </div>
+              <div class="ai-field">
+                <label>配音音色（覆盖工作区默认）</label>
+                <select id="ai-voice-${s}">
+                  <option value="">（使用工作区默认）</option>
+                  <optgroup label="通用女声">
+                    <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
+                    <option value="BV002_streaming">BV002 — 通用女声（温柔）</option>
+                    <option value="BV700_streaming">BV700 — 亲切女声</option>
+                    <option value="BV034_streaming">BV034 — 知性女声</option>
+                  </optgroup>
+                  <optgroup label="通用男声">
+                    <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
+                    <option value="BV007_streaming">BV007 — 磁性男声</option>
+                    <option value="BV033_streaming">BV033 — 沉稳男声</option>
+                    <option value="BV051_streaming">BV051 — 活力男声</option>
+                  </optgroup>
+                  <optgroup label="新闻播报">
+                    <option value="BV004_streaming">BV004 — 新闻女声</option>
+                    <option value="BV005_streaming">BV005 — 新闻男声</option>
+                  </optgroup>
+                  <optgroup label="方言 & 儿童">
+                    <option value="BV021_streaming">BV021 — 粤语女声</option>
+                    <option value="BV056_streaming">BV056 — 四川话男声</option>
+                    <option value="BV061_streaming">BV061 — 儿童音</option>
+                  </optgroup>
+                </select>
+              </div>
               <div class="ai-form-actions">
                 <button class="btn primary" id="btn-ai-gen-${s}" onclick="generateAiScript('${s}')">
                   <span id="ai-gen-icon-${s}">⚡</span> 生成脚本
@@ -874,6 +950,36 @@ function renderDetail(ws) {
 
     <!-- Build log -->
     <div class="tab-panel${st.activeTab==='build'?' active':''}" id="tp-build-${s}">
+      <!-- Voice selector for this workspace -->
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 0 14px;border-bottom:1px solid var(--border);margin-bottom:12px">
+        <label style="font-size:13px;color:var(--muted);white-space:nowrap">配音音色</label>
+        <select id="ws-voice-${s}" style="flex:1;max-width:320px;font-size:13px;padding:5px 8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px">
+          <option value="">— 使用 .env 默认 —</option>
+          <optgroup label="通用女声">
+            <option value="BV001_streaming">BV001 — 通用女声（标准）</option>
+            <option value="BV700_streaming">BV700 — 亲切女声</option>
+            <option value="BV034_streaming">BV034 — 知性女声</option>
+            <option value="BV002_streaming">BV002 — 温柔女声</option>
+          </optgroup>
+          <optgroup label="通用男声">
+            <option value="BV012_streaming">BV012 — 通用男声（标准）</option>
+            <option value="BV007_streaming">BV007 — 磁性男声</option>
+            <option value="BV033_streaming">BV033 — 沉稳男声</option>
+            <option value="BV051_streaming">BV051 — 活力男声</option>
+          </optgroup>
+          <optgroup label="新闻播报">
+            <option value="BV004_streaming">BV004 — 新闻女声</option>
+            <option value="BV005_streaming">BV005 — 新闻男声</option>
+          </optgroup>
+          <optgroup label="方言 / 特色">
+            <option value="BV021_streaming">BV021 — 粤语女声</option>
+            <option value="BV056_streaming">BV056 — 四川话</option>
+            <option value="BV061_streaming">BV061 — 儿童音</option>
+          </optgroup>
+        </select>
+        <button class="btn" style="font-size:12px;padding:5px 14px" onclick="updateWorkspaceVoice('${esc(s)}')">保存音色</button>
+        <span id="ws-voice-status-${s}" style="font-size:12px;color:var(--muted)"></span>
+      </div>
       <div class="log-section">
         <div class="log-header">
           <span>Build Log</span>
@@ -910,11 +1016,11 @@ function renderDetail(ws) {
 const _aiRaw = {};
 
 function clearAiForm(slug) {
-  ['topic','subtitle','bullets','must','avoid'].forEach(f => {
+  ['topic','subtitle','bullets','must','avoid','content'].forEach(f => {
     const el = document.getElementById(`ai-${f}-${slug}`);
     if (el) el.value = '';
   });
-  ['audience','duration','style','template','platform'].forEach(f => {
+  ['audience','duration','style','template','platform','voice'].forEach(f => {
     const el = document.getElementById(`ai-${f}-${slug}`);
     if (el) el.selectedIndex = 0;
   });
@@ -929,16 +1035,18 @@ function buildUserInput(slug) {
   const topic    = g('topic');
   const subtitle = g('subtitle');
   const bullets  = g('bullets');
+  const content  = g('content');
   const audience = gs('audience');
   const duration = gs('duration');
   const style    = gs('style');
   const template = gs('template');
   const platform = gs('platform');
+  const voice    = gs('voice');
   const must     = g('must');
   const avoid    = g('avoid');
-  if (!topic) return null;
+  if (!topic && !content) return null;
 
-  let out = `视频主题：${topic}`;
+  let out = topic ? `视频主题：${topic}` : `（主题从背景资料中提取）`;
   if (subtitle)  out += `\n副标题：${subtitle}`;
   if (bullets)   out += `\n核心要点：\n${bullets}`;
   if (audience)  out += `\n目标受众：${audience}`;
@@ -946,15 +1054,17 @@ function buildUserInput(slug) {
   if (style)     out += `\n风格偏好：${style}`;
   if (template)  out += `\n视觉模板：${template}`;
   if (platform)  out += `\n发布平台：${platform}`;
+  if (voice)     out += `\n配音音色：${voice}`;
   if (must)      out += `\n必含内容：${must}`;
   if (avoid)     out += `\n避免内容：${avoid}`;
+  if (content)   out += `\n\n【背景资料 / 原文】\n${content}`;
   return out;
 }
 
 async function generateAiScript(slug) {
   const userInput = buildUserInput(slug);
   if (!userInput) {
-    alert('请填写视频主题');
+    alert('请填写视频主题或背景资料');
     return;
   }
 
@@ -1059,7 +1169,21 @@ function extractJson(text) {
 function applyAiScript(slug) {
   const raw = _aiRaw[slug];
   if (!raw) return;
-  applyText(slug, raw);
+
+  // Inject the voice selector value into tts.voiceType before applying
+  let text = raw;
+  const voiceSel = document.getElementById(`ai-voice-${slug}`);
+  const voiceVal = voiceSel?.value?.trim();
+  if (voiceVal) {
+    try {
+      const obj = JSON.parse(text);
+      obj.tts = { ...(obj.tts ?? {}), voiceType: voiceVal };
+      text = JSON.stringify(obj, null, 2);
+      _aiRaw[slug] = text;
+    } catch { /* leave text as-is */ }
+  }
+
+  applyText(slug, text);
   // Switch to Visual mode to review the applied script
   setEditorMode(slug, 'visual');
   setScriptStatus(slug, '✓ AI 脚本已应用，请检查并保存', 'ok');
@@ -1085,6 +1209,9 @@ function switchTab(slug, tab) {
   if (tab === 'script') {
     if (st.scriptText === null) loadScript(slug);
     else restoreScriptEditor(slug);
+  }
+  if (tab === 'build') {
+    loadWorkspaceVoice(slug);
   }
 }
 
@@ -1800,10 +1927,49 @@ function delSegment(slug, idx) {
 
 
 // ─── Build ────────────────────────────────────────────────────────────────────
+
+// Load the current voiceType from the narration-script and pre-select the dropdown
+async function loadWorkspaceVoice(slug) {
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/script`);
+    if (!res.ok) return;
+    const script = await res.json();
+    const vt = script?.tts?.voiceType;
+    if (vt) {
+      const sel = document.getElementById(`ws-voice-${slug}`);
+      if (sel) sel.value = vt;
+    }
+  } catch { /* ignore */ }
+}
+
+async function updateWorkspaceVoice(slug) {
+  const sel = document.getElementById(`ws-voice-${slug}`);
+  const status = document.getElementById(`ws-voice-status-${slug}`);
+  const voiceType = sel?.value?.trim();
+  if (!voiceType) {
+    if (status) status.textContent = '（使用 .env 默认，无需保存）';
+    return;
+  }
+  if (status) status.textContent = '保存中…';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/voice`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({voiceType}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (status) { status.textContent = `✓ 已保存 ${data.voiceType}`; setTimeout(()=>{ if(status) status.textContent=''; }, 3000); }
+  } catch(e) {
+    if (status) status.textContent = `✗ ${e.message}`;
+  }
+}
+
 function startBuild(slug) {
   const btn = document.getElementById(`btn-build-${slug}`);
   if (btn) btn.disabled = true;
   switchTab(slug, 'build');
+  loadWorkspaceVoice(slug);
   clearLog(slug, 'build');
 
   fetch(`${API}/build/${slug}`, {method:'POST'})
@@ -1918,22 +2084,26 @@ function showNewModal() {
 function hideNewModal() {
   document.getElementById('modal-backdrop').classList.add('hidden');
   ['new-slug','new-title','new-subtitle'].forEach(id => document.getElementById(id).value = '');
+  // Restore voice selector to the .env default (set during loadEnvConfig)
+  const voiceSel = document.getElementById('new-voice-type');
+  if (voiceSel && voiceSel.dataset.envDefault) voiceSel.value = voiceSel.dataset.envDefault;
 }
 function handleBackdropClick(e) {
   if (e.target === document.getElementById('modal-backdrop')) hideNewModal();
 }
 
 async function createWorkspace() {
-  const slug     = document.getElementById('new-slug').value.trim().toLowerCase();
-  const title    = document.getElementById('new-title').value.trim() || `New Video – ${slug}`;
-  const subtitle = document.getElementById('new-subtitle').value.trim();
+  const slug      = document.getElementById('new-slug').value.trim().toLowerCase();
+  const title     = document.getElementById('new-title').value.trim() || `New Video – ${slug}`;
+  const subtitle  = document.getElementById('new-subtitle').value.trim();
+  const voiceType = document.getElementById('new-voice-type')?.value || 'BV012_streaming';
   if (!slug) { alert('Slug is required'); return; }
   if (!/^[a-z0-9-]+$/.test(slug)) { alert('Slug: lowercase letters, numbers, hyphens only'); return; }
 
   const res  = await fetch(`${API}/workspaces`, {
     method:  'POST',
     headers: {'Content-Type':'application/json'},
-    body:    JSON.stringify({slug, title, subtitle}),
+    body:    JSON.stringify({slug, title, subtitle, voiceType}),
   });
   const data = await res.json();
   if (!res.ok) { alert(data.error); return; }

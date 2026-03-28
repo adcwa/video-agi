@@ -244,10 +244,10 @@ const BarScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   }));
 
   return (
-    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '60px 80px'}}>
+    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '110px 80px 0'}}>
       <ChartHeader title={title} subtitle={chapter.kicker} accent={accent} />
-      <div style={{fontSize: 20, color: MUTED, marginBottom: 32, maxWidth: 1000}}>{summary}</div>
-      <BarChart data={barData} accent={accent} width={1680} height={520} />
+      <div style={{fontSize: 20, color: MUTED, marginBottom: 24, maxWidth: 1000}}>{summary}</div>
+      <BarChart data={barData} accent={accent} width={1680} height={460} />
     </AbsoluteFill>
   );
 };
@@ -265,7 +265,7 @@ const DonutScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   }));
 
   return (
-    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '60px 80px', display: 'flex', flexDirection: 'column'}}>
+    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '110px 80px 140px', display: 'flex', flexDirection: 'column'}}>
       <ChartHeader title={title} subtitle={chapter.kicker} accent={accent} />
       <div style={{flex: 1, display: 'flex', alignItems: 'center', gap: 80}}>
         {/* Donut */}
@@ -301,7 +301,7 @@ const LineScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const labels = stats?.map(s => s.label) ?? ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8'];
 
   return (
-    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '60px 80px', display: 'flex', flexDirection: 'column'}}>
+    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '110px 80px 140px', display: 'flex', flexDirection: 'column'}}>
       <ChartHeader title={title} subtitle={chapter.kicker} accent={accent} />
       <div style={{fontSize: 20, color: MUTED, marginBottom: 24, maxWidth: 1000}}>{summary}</div>
       <div style={{flex: 1, display: 'flex', alignItems: 'center'}}>
@@ -323,7 +323,7 @@ const TableScene: React.FC<TemplateSceneProps> = ({chapter}) => {
              ?? bullets.map(b => ({title: b, value: '—', detail: ''}));
 
   return (
-    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '60px 80px'}}>
+    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '110px 80px 140px'}}>
       <ChartHeader title={title} subtitle={chapter.kicker} accent={accent} />
       <div style={{fontSize: 18, color: MUTED, marginBottom: 24}}>{summary}</div>
 
@@ -365,9 +365,9 @@ const DashboardScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const colors = [accent, '#60a5fa', '#34d399', '#f59e0b'];
 
   return (
-    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '50px 70px'}}>
+    <AbsoluteFill style={{background: BG, color: TEXT, fontFamily: SANS, padding: '110px 70px 0'}}>
       <ChartHeader title={title} subtitle={chapter.kicker} accent={accent} />
-      <div style={{fontSize: 18, color: MUTED, marginBottom: 28}}>{summary}</div>
+      <div style={{fontSize: 18, color: MUTED, marginBottom: 20}}>{summary}</div>
 
       {/* KPI cards */}
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 28}}>
@@ -393,7 +393,7 @@ const DashboardScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         <BarChart
           data={bullets.slice(0, 6).map((b, i) => ({
             label: b.slice(0, 6),
-            value: 30 + i * 15 + Math.sin(i) * 10,
+            value: 20 + (i + 1) * 12,
             color: colors[i % 4],
           }))}
           accent={accent}

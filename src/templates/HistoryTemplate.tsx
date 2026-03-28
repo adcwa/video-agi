@@ -182,21 +182,21 @@ const DocumentScene: React.FC<TemplateSceneProps> = ({chapter}) => {
     <AbsoluteFill style={{fontFamily:SANS}}>
       <ParchmentBG accent={accent} />
 
-      {/* Newspaper masthead */}
+      {/* Newspaper masthead — decorative strip inside safe zone */}
       <div style={{
-        position:'absolute',top:18,left:0,right:0,
-        padding:'14px 80px',borderBottom:`2px solid ${INK}`,
+        position:'absolute',top:100,left:0,right:0,
+        padding:'8px 80px',borderBottom:`2px solid ${INK}`,
         display:'flex',justifyContent:'space-between',alignItems:'baseline',
         opacity:interpolate(frame,[0,16],[0,1],{extrapolateRight:'clamp'}),
       }}>
-        <div style={{fontFamily:SERIF,fontSize:14,color:SEPIA_MID,letterSpacing:3,textTransform:'uppercase'}}>
+        <div style={{fontFamily:SERIF,fontSize:13,color:SEPIA_MID,letterSpacing:3,textTransform:'uppercase'}}>
           Historical Record
         </div>
-        <div style={{fontFamily:MONO,fontSize:12,color:SEPIA_MID,letterSpacing:2}}>{kicker}</div>
-        <div style={{fontFamily:MONO,fontSize:12,color:SEPIA_MID}}>VOL. {chapter.index}</div>
+        <div style={{fontFamily:MONO,fontSize:11,color:SEPIA_MID,letterSpacing:2}}>{kicker}</div>
+        <div style={{fontFamily:MONO,fontSize:11,color:SEPIA_MID}}>VOL. {chapter.index}</div>
       </div>
 
-      <div style={{position:'absolute',top:84,left:80,right:80,bottom:60,display:'flex',gap:0}}>
+      <div style={{position:'absolute',top:110,left:80,right:80,bottom:140,display:'flex',gap:0}}>
         {/* Left column */}
         <div style={{flex:'0 0 55%',paddingRight:40,borderRight:`1.5px solid ${RULE_CLR}`}}>
           <Reveal>
@@ -283,7 +283,7 @@ const ArchiveScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         ARCHIVED
       </div>
 
-      <div style={{position:'absolute',inset:0,padding:'90px 100px'}}>
+      <div style={{position:'absolute',inset:0,padding:'110px 100px 140px'}}>
         <Reveal>
           <div style={{fontFamily:MONO,fontSize:11,letterSpacing:4,color:`${accent}`,textTransform:'uppercase',marginBottom:8}}>
             DOCUMENT REF: {kicker.toUpperCase()}
@@ -369,7 +369,7 @@ const MapScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         </div>
 
         {/* Info panel */}
-        <div style={{flex:1,padding:'72px 60px 72px 48px',display:'flex',flexDirection:'column',justifyContent:'center'}}>
+        <div style={{flex:1,padding:'110px 60px 140px 48px',display:'flex',flexDirection:'column',justifyContent:'center'}}>
           <Reveal>
             <ArchiveLabel text={kicker} accent={accent} />
           </Reveal>
@@ -419,27 +419,27 @@ const ChronicleScene: React.FC<TemplateSceneProps> = ({chapter, title}) => {
     <AbsoluteFill style={{fontFamily:SANS}}>
       <ParchmentBG accent={accent} />
       {/* Top + bottom fade masks for scroll */}
-      <div style={{position:'absolute',top:80,left:0,right:0,height:120,
+      <div style={{position:'absolute',top:110,left:0,right:0,height:80,
         background:'linear-gradient(to bottom,#f0e6cc,transparent)',zIndex:5}} />
-      <div style={{position:'absolute',bottom:40,left:0,right:0,height:120,
+      <div style={{position:'absolute',bottom:140,left:0,right:0,height:80,
         background:'linear-gradient(to top,#f0e6cc,transparent)',zIndex:5}} />
 
-      {/* Masthead */}
-      <div style={{position:'absolute',top:0,left:0,right:0,height:76,zIndex:6,
-        borderBottom:`3px solid ${INK}`,display:'flex',alignItems:'center',
-        padding:'0 80px',justifyContent:'space-between',
+      {/* Masthead — placed inside ChapterChrome safe zone at top */}
+      <div style={{position:'absolute',top:0,left:0,right:0,height:108,zIndex:2,
+        borderBottom:`3px solid ${INK}`,display:'flex',alignItems:'flex-end',
+        padding:'0 80px 8px',justifyContent:'space-between',
         opacity:interpolate(frame,[0,16],[0,1],{extrapolateRight:'clamp'})}}>
-        <div style={{fontFamily:SERIF,fontSize:30,fontWeight:700,color:INK,letterSpacing:2}}>
+        <div style={{fontFamily:SERIF,fontSize:24,fontWeight:700,color:INK,letterSpacing:2}}>
           THE CHRONICLE
         </div>
-        <div style={{fontFamily:MONO,fontSize:13,color:SEPIA_MID}}>
+        <div style={{fontFamily:MONO,fontSize:12,color:SEPIA_MID}}>
           {kicker.toUpperCase()}
         </div>
       </div>
 
       {/* Scrolling content */}
       <div style={{
-        position:'absolute',top:80,left:100,right:100,
+        position:'absolute',top:110,left:100,right:100,
         transform:`translateY(${scrollY}px)`,
       }}>
         <div style={{fontFamily:SERIF,fontSize:56,color:INK,lineHeight:1.12,marginBottom:24,marginTop:32}}>

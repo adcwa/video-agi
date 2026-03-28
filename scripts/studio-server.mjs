@@ -151,7 +151,7 @@ const runJob = (jobs, slug, command, args, env = {}) => {
 
 // ─── Template for new workspace ─────────────────────────────────────────────
 
-const makeNarrationScript = (title, subtitle) => ({
+const makeNarrationScript = (title, subtitle, voiceType = 'BV012_streaming') => ({
   title,
   subtitle,
   voiceProvider: 'doubao',
@@ -166,6 +166,7 @@ const makeNarrationScript = (title, subtitle) => ({
     emotion: '通用',
     gapMs: 200,
     endPadMs: 900,
+    voiceType,
   },
   segments: [
     {chapterId: 'intro', text: '在这里写第一句话。'},
@@ -249,14 +250,38 @@ app.put('/api/workspaces/:slug/script', async (req, res) => {
   }
 
   const scriptPath = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+
+  // Preserve tts.voiceType from the existing file if the incoming script doesn't set it
+  const existing = await readJson(scriptPath);
+  if (existing?.tts?.voiceType && !script.tts?.voiceType) {
+    script.tts = { ...(script.tts ?? {}), voiceType: existing.tts.voiceType };
+  }
+
   await writeFile(scriptPath, JSON.stringify(script, null, 2));
 
   res.json({saved: true, segments: script.segments.length, chapters: script.chapters.length});
 });
 
+// ── PATCH /api/workspaces/:slug/voice ────────────────────────────────────────
+// Update only tts.voiceType in the narration-script, leaving everything else intact.
+app.patch('/api/workspaces/:slug/voice', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Workspace not found'});
+  const {voiceType} = req.body ?? {};
+  if (!voiceType || typeof voiceType !== 'string') {
+    return res.status(400).json({error: 'voiceType is required'});
+  }
+  const scriptPath = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+  const script = await readJson(scriptPath);
+  if (!script) return res.status(404).json({error: 'Script not found'});
+  script.tts = { ...(script.tts ?? {}), voiceType };
+  await writeFile(scriptPath, JSON.stringify(script, null, 2));
+  res.json({ok: true, voiceType});
+});
+
 // ── POST /api/workspaces ─────────────────────────────────────────────────────
 app.post('/api/workspaces', async (req, res) => {
-  const {slug, title = `New Video – ${slug}`, subtitle = ''} = req.body ?? {};
+  const {slug, title = `New Video – ${slug}`, subtitle = '', voiceType = 'BV012_streaming'} = req.body ?? {};
 
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
     return res.status(400).json({error: 'slug must be lowercase alphanumeric with hyphens'});
@@ -272,7 +297,7 @@ app.post('/api/workspaces', async (req, res) => {
 
   await writeFile(
     path.join(wsRoot, 'narration-script.json'),
-    JSON.stringify(makeNarrationScript(title, subtitle), null, 2),
+    JSON.stringify(makeNarrationScript(title, subtitle, voiceType), null, 2),
   );
 
   // Register in workspaces/registry.json (shared with Root.tsx via import)
@@ -459,6 +484,32 @@ app.post('/api/remotion/start', (_req, res) => {
   });
   res.json({started: true});
 });
+
+// ── GET /api/env ─────────────────────────────────────────────────────────────
+// Expose safe, non-secret fields from .env (voice_type, cluster_id etc.)
+// so the Studio UI can pre-populate the voice selector.
+{
+  const parseEnvSafe = async () => {
+    const envPath = path.join(cwd, '.env');
+    try {
+      const raw = await readFile(envPath, 'utf8');
+      const env = {};
+      for (const line of raw.split('\n')) {
+        const m = line.match(/^\s*([^#=\s][^=]*?)\s*=\s*(.*?)\s*$/);
+        if (m) env[m[1].trim()] = m[2].trim();
+      }
+      // Return ONLY the safe, non-secret fields the UI needs
+      return {
+        doubao_voice_type: env.doubao_voice_type ?? 'BV012_streaming',
+        doubao_cluster_id: env.doubao_cluster_id ?? 'volcano_tts',
+      };
+    } catch { return {doubao_voice_type: 'BV012_streaming', doubao_cluster_id: 'volcano_tts'}; }
+  };
+
+  app.get('/api/env', async (_req, res) => {
+    res.json(await parseEnvSafe());
+  });
+}
 
 // ── POST /api/ai/generate-script ─────────────────────────────────────────────
 // Reads .env for doubao_api_key + doubao_modle_id, loads script-prompt.md as

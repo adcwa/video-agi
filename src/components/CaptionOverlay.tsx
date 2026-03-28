@@ -5,6 +5,12 @@ import {FONT_PIXEL_CJK, FONT_PIXEL_EN} from '../fonts';
 type CaptionOverlayProps = {
   captions: Caption[];
   signature?: string;
+  /**
+   * Distance from the bottom of the frame where captions are anchored.
+   * Use a larger value (e.g. 130) for templates with letterbox bars or bottom chrome.
+   * Default: 30 (just above the very bottom edge).
+   */
+  bottomOffset?: number;
 };
 
 // Pixel font stack — loaded via @remotion/google-fonts in src/fonts.ts
@@ -45,7 +51,7 @@ const BlinkCursor: React.FC = () => {
   );
 };
 
-export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signature = '> AI_之一'}) => {
+export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signature = '> AI_之一', bottomOffset = 30}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const currentTimeMs = (frame / fps) * 1000;
@@ -61,6 +67,10 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
         {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
       )
     : 0;
+
+  // Caption block height: up to 2 lines × 50px (32px font + line-height) + decoration 24px
+  // We anchor the BOTTOM of the caption block at bottomOffset
+  const captionBottom = bottomOffset;
 
   return (
     <AbsoluteFill style={{imageRendering: 'pixelated'}}>
@@ -81,7 +91,7 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
       <div
         style={{
           position: 'absolute',
-          bottom: 14,
+          bottom: captionBottom + 4,
           left: 24,
           fontFamily: pixelFont,
           fontSize: 13,
@@ -94,48 +104,40 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
         {signature}
       </div>
 
-      {/* Caption — bottom-center, pixel style */}
+      {/* Caption — bottom-center with semi-opaque background pill for legibility */}
       {activeCaption && (
         <div
           style={{
             position: 'absolute',
-            bottom: 22,
-            left: '10%',
-            right: '10%',
+            bottom: captionBottom,
+            left: '6%',
+            right: '6%',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 6,
+            gap: 4,
             opacity: fade,
             zIndex: 10,
           }}
         >
-          {/* Pixel bracket decoration above text */}
-          <div
-            style={{
-              fontFamily: pixelFont,
-              fontSize: 11,
-              color: 'rgba(255,255,255,0.25)',
-              letterSpacing: 8,
-              marginBottom: 2,
-            }}
-          >
-            {'[ -- ]'}
-          </div>
-
           {splitCaption(activeCaption.text).map((line, i) => (
             <div
               key={line}
               style={{
                 fontFamily: pixelFontCJK,
-                fontSize: 32,
-                lineHeight: 1.6,
-                fontWeight: 400,
+                fontSize: 34,
+                lineHeight: 1.55,
+                fontWeight: 500,
                 textAlign: 'center',
-                letterSpacing: 3,
+                letterSpacing: 2,
                 color: '#ffffff',
-                // Pixel drop-shadow: hard offset, no blur
-                textShadow: '2px 2px 0px rgba(0,0,0,0.9), 4px 4px 0px rgba(0,0,0,0.4)',
+                // Semi-transparent background pill for maximum legibility on any template
+                background: 'rgba(0,0,0,0.72)',
+                padding: '6px 24px 8px',
+                borderRadius: 4,
+                // Hard pixel drop-shadow
+                textShadow: '2px 2px 0px rgba(0,0,0,0.9)',
+                backdropFilter: 'blur(2px)',
               }}
             >
               {line}

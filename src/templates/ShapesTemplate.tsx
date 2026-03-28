@@ -196,9 +196,9 @@ const OrbitScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         {title}
       </div>
 
-      {/* Summary at bottom */}
+      {/* Summary at bottom — safe above caption zone */}
       <div style={{
-        position: 'absolute', bottom: 80, left: 100, right: 100, textAlign: 'center',
+        position: 'absolute', bottom: 140, left: 100, right: 100, textAlign: 'center',
         fontSize: 22, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6,
         opacity: interpolate(frame, [20, 40], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
       }}>
@@ -216,14 +216,14 @@ const BuildScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const items = steps ?? bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
 
   return (
-    <AbsoluteFill style={{fontFamily: SANS, color: '#fff', padding: '80px 100px'}}>
+    <AbsoluteFill style={{fontFamily: SANS, color: '#fff', padding: '110px 100px 140px'}}>
       <ShapesBG accent={accent} variant='build' />
 
       {/* Title */}
       <div style={{fontSize: 56, fontWeight: 700, marginBottom: 16, opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'})}}>
         {title}
       </div>
-      <div style={{fontSize: 22, color: 'rgba(255,255,255,0.6)', marginBottom: 48, maxWidth: 1000,
+      <div style={{fontSize: 22, color: 'rgba(255,255,255,0.6)', marginBottom: 40, maxWidth: 1000,
         opacity: interpolate(frame, [8, 28], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
         {summary}
       </div>
@@ -291,7 +291,7 @@ const CompareScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       <ShapesBG accent={accent} variant='compare' />
 
       {/* Header */}
-      <div style={{position: 'absolute', top: 70, left: 100, right: 100, textAlign: 'center'}}>
+      <div style={{position: 'absolute', top: 100, left: 100, right: 100, textAlign: 'center'}}>
         <div style={{fontSize: 52, fontWeight: 700, marginBottom: 12,
           opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'})}}>{title}</div>
         <div style={{fontSize: 20, color: 'rgba(255,255,255,0.6)',
@@ -299,12 +299,12 @@ const CompareScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       </div>
 
       {/* Divider line */}
-      <div style={{position: 'absolute', left: '50%', top: 220, bottom: 80, width: 2,
+      <div style={{position: 'absolute', left: '50%', top: 240, bottom: 140, width: 2,
         background: `linear-gradient(to bottom, transparent, ${accent}66, ${ACCENT2}66, transparent)`}} />
 
       {/* Left column */}
       <div style={{
-        position: 'absolute', left: 80, top: 220, bottom: 80, right: '50%', paddingRight: 40,
+        position: 'absolute', left: 80, top: 240, bottom: 140, right: '50%', paddingRight: 40,
         display: 'flex', flexDirection: 'column', gap: 16,
         opacity: slideL, transform: `translateX(${interpolate(slideL, [0, 1], [-30, 0])}px)`,
       }}>
@@ -315,7 +315,7 @@ const CompareScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 
       {/* Right column */}
       <div style={{
-        position: 'absolute', right: 80, top: 220, bottom: 80, left: '50%', paddingLeft: 40,
+        position: 'absolute', right: 80, top: 240, bottom: 140, left: '50%', paddingLeft: 40,
         display: 'flex', flexDirection: 'column', gap: 16,
         opacity: slideR, transform: `translateX(${interpolate(slideR, [0, 1], [30, 0])}px)`,
       }}>
@@ -364,12 +364,12 @@ const WaveScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       </svg>
 
       {/* Content */}
-      <div style={{position: 'absolute', top: 120, left: 100, right: 100}}>
+      <div style={{position: 'absolute', top: 110, left: 100, right: 100, bottom: 140}}>
         <div style={{fontSize: 68, fontWeight: 700, marginBottom: 20,
           opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'})}}>
           {title}
         </div>
-        <div style={{fontSize: 24, color: 'rgba(255,255,255,0.65)', maxWidth: 1000, lineHeight: 1.6, marginBottom: 48,
+        <div style={{fontSize: 24, color: 'rgba(255,255,255,0.65)', maxWidth: 1000, lineHeight: 1.6, marginBottom: 40,
           opacity: interpolate(frame, [10, 30], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
           {summary}
         </div>

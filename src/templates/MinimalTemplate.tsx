@@ -96,12 +96,12 @@ const ListScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {accent, title, summary, bullets} = chapter;
   const t = theme(accent);
   return (
-    <AbsoluteFill style={{background: t.bg, fontFamily: SANS, padding: '80px 160px'}}>
+    <AbsoluteFill style={{background: t.bg, fontFamily: SANS, padding: '110px 160px 140px'}}>
       <FadeUp delay={0}>
         <div style={{fontSize: 52, fontWeight: 700, color: t.text, marginBottom: 12}}>{title}</div>
       </FadeUp>
       <FadeUp delay={6}>
-        <div style={{fontSize: 22, color: t.muted, marginBottom: 48, lineHeight: 1.6, maxWidth: 1000}}>{summary}</div>
+        <div style={{fontSize: 22, color: t.muted, marginBottom: 40, lineHeight: 1.6, maxWidth: 1000}}>{summary}</div>
       </FadeUp>
       <AccentLine accent={accent} delay={10} />
 
@@ -156,7 +156,7 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       </svg>
 
       {/* Central stat */}
-      <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+      <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '110px 80px 200px'}}>
         <FadeUp delay={0}>
           <div style={{fontSize: 20, letterSpacing: 6, color: accent, textTransform: 'uppercase', marginBottom: 24}}>
             {main?.label ?? chapter.kicker}
@@ -174,20 +174,22 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         </FadeUp>
       </div>
 
-      {/* Supporting stats */}
-      {items.slice(1, 4).map((stat, i) => (
-        <FadeUp key={i} delay={20 + i * 8}>
-          <div style={{
-            position: 'absolute',
-            bottom: 100,
-            left: 160 + i * 560,
-            textAlign: 'center',
-          }}>
-            <div style={{fontSize: 48, fontWeight: 700, color: accent}}>{stat.value}</div>
-            <div style={{fontSize: 16, color: t.muted, letterSpacing: 2, textTransform: 'uppercase'}}>{stat.label}</div>
-          </div>
-        </FadeUp>
-      ))}
+      {/* Supporting stats — proper flex row, safe above caption zone */}
+      {items.slice(1, 4).length > 0 && (
+        <div style={{
+          position: 'absolute', bottom: 140, left: 0, right: 0,
+          display: 'flex', justifyContent: 'center', gap: 120,
+        }}>
+          {items.slice(1, 4).map((stat, i) => (
+            <FadeUp key={i} delay={20 + i * 8}>
+              <div style={{textAlign: 'center'}}>
+                <div style={{fontSize: 48, fontWeight: 700, color: accent}}>{stat.value}</div>
+                <div style={{fontSize: 16, color: t.muted, letterSpacing: 2, textTransform: 'uppercase'}}>{stat.label}</div>
+              </div>
+            </FadeUp>
+          ))}
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
@@ -203,12 +205,12 @@ const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const rows  = items.slice(0, 4);
 
   return (
-    <AbsoluteFill style={{background: t.bg, fontFamily: SANS, padding: '80px 120px'}}>
+    <AbsoluteFill style={{background: t.bg, fontFamily: SANS, padding: '110px 120px 140px'}}>
       <FadeUp delay={0}>
         <div style={{fontSize: 52, fontWeight: 700, color: t.text, marginBottom: 12}}>{title}</div>
       </FadeUp>
       <FadeUp delay={6}>
-        <div style={{fontSize: 22, color: t.muted, marginBottom: 40, lineHeight: 1.6}}>{summary}</div>
+        <div style={{fontSize: 22, color: t.muted, marginBottom: 32, lineHeight: 1.6}}>{summary}</div>
       </FadeUp>
 
       <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, flex: 1}}>

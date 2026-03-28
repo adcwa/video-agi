@@ -116,7 +116,11 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
         );
       })}
 
-      <CaptionOverlay captions={captions} />
+      <CaptionOverlay
+        captions={captions}
+        // story template has 113px letterbox bars — captions sit above them
+        bottomOffset={template === 'story' ? 128 : 30}
+      />
     </AbsoluteFill>
   );
 };

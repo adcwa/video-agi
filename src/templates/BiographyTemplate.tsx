@@ -146,7 +146,7 @@ const PortraitScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, 
 
         {/* Right: editorial text */}
         <div style={{
-          flex: 1, padding: '72px 72px 72px 56px',
+          flex: 1, padding: '110px 72px 140px 56px',
           display: 'flex', flexDirection: 'column', justifyContent: 'center',
           transform: `translateX(${interpolate(rev, [0, 1], [40, 0])}px)`,
           opacity: interpolate(frame, [8, 26], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),
@@ -207,7 +207,7 @@ const ChapterScene: React.FC<TemplateSceneProps> = ({chapter}) => {
     <AbsoluteFill style={{fontFamily: SANS}}>
       <PaperBG accent={accent} />
 
-      <div style={{position: 'absolute', inset: '60px 80px 60px 80px', display: 'flex', gap: 60}}>
+      <div style={{position: 'absolute', inset: '110px 80px 140px 80px', display: 'flex', gap: 60}}>
         {/* Left column: chapter info */}
         <div style={{
           flex: '0 0 280px', display: 'flex', flexDirection: 'column', paddingTop: 32,
@@ -357,7 +357,7 @@ const TimelineScene: React.FC<TemplateSceneProps> = ({chapter}) => {
     <AbsoluteFill style={{fontFamily: SANS}}>
       <PaperBG accent={accent} />
 
-      <div style={{position:'absolute',inset:'80px 80px 80px 80px',display:'flex',flexDirection:'column'}}>
+      <div style={{position:'absolute',inset:'110px 80px 140px 80px',display:'flex',flexDirection:'column'}}>
         {/* Header */}
         <div style={{marginBottom: 48, opacity: interpolate(frame, [0, 18], [0, 1], {extrapolateRight: 'clamp'})}}>
           <ChapterNum n={chapter.index} accent={accent} />
@@ -431,7 +431,7 @@ const LegacyScene: React.FC<TemplateSceneProps> = ({chapter, title}) => {
     <AbsoluteFill style={{fontFamily: SANS}}>
       <DarkBG accent={accent} />
 
-      <div style={{position:'absolute',inset:0,padding:'80px 100px',display:'flex',flexDirection:'column'}}>
+      <div style={{position:'absolute',inset:0,padding:'80px 100px 140px',display:'flex',flexDirection:'column'}}>
         {/* Header */}
         <div style={{marginBottom: 40, opacity: interpolate(frame, [0, 18], [0, 1], {extrapolateRight: 'clamp'})}}>
           <div style={{fontFamily: SANS, fontSize: 12, letterSpacing: 5, color: GOLD, textTransform: 'uppercase', marginBottom: 12}}>

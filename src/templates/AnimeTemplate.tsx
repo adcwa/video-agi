@@ -180,7 +180,7 @@ const ActionScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       {(cards ?? bullets.slice(0,3).map((b,i)=>({title:`POINT ${i+1}`,value:b,detail:undefined as string|undefined}))).slice(0,3).map((c,i)=>(
         <SlideIn key={i} delay={18+i*8} dir='up'>
           <div style={{
-            position:'absolute',bottom:80,
+            position:'absolute',bottom:140,
             left:`${160+i*500}px`,
             background:i===0?accent:WHITE,
             border:`${OUTLINE}px solid ${INK}`,
@@ -223,7 +223,7 @@ const DialogueScene: React.FC<TemplateSceneProps> = ({chapter}) => {
     <AbsoluteFill style={{fontFamily:SANS}}>
       <HalftoneBG accent={accent} base={WHITE} />
 
-      <div style={{position:'absolute',inset:0,padding:'60px 80px',display:'flex',gap:48}}>
+      <div style={{position:'absolute',inset:0,padding:'110px 80px 140px',display:'flex',gap:48}}>
         {/* Character image panel */}
         <div style={{flex:'0 0 40%',position:'relative',overflow:'hidden',border:`${OUTLINE}px solid ${INK}`,
           opacity:interpolate(frame,[0,18],[0,1],{extrapolateRight:'clamp'})}}>
@@ -386,7 +386,7 @@ const RevealScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       <SpeedLines accent={accent} opacity={0.15} />
 
       {/* Left panel — dark with info */}
-      <div style={{position:'absolute',top:0,right:0,bottom:0,left:0,padding:'80px 60px',display:'flex',flexDirection:'column',justifyContent:'center'}}>
+      <div style={{position:'absolute',top:0,right:0,bottom:0,left:0,padding:'110px 60px 140px',display:'flex',flexDirection:'column',justifyContent:'center'}}>
         <SlideIn dir='left'>
           <div style={{
             fontFamily:ROUNDED,fontWeight:900,fontSize:14,letterSpacing:5,
