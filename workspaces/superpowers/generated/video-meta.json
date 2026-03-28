@@ -20,29 +20,29 @@
     {
       "id": "how",
       "startMs": 45896,
-      "endMs": 98552,
+      "endMs": 98576,
       "startFrame": 1376,
-      "endFrame": 2957
+      "endFrame": 2958
     },
     {
       "id": "paradigm",
-      "startMs": 98752,
-      "endMs": 123000,
-      "startFrame": 2962,
-      "endFrame": 3690
+      "startMs": 98776,
+      "endMs": 123024,
+      "startFrame": 2963,
+      "endFrame": 3691
     },
     {
       "id": "compare",
-      "startMs": 123200,
-      "endMs": 149656,
+      "startMs": 123224,
+      "endMs": 149680,
       "startFrame": 3696,
-      "endFrame": 4490
+      "endFrame": 4491
     },
     {
       "id": "strategy",
-      "startMs": 149856,
+      "startMs": 149880,
       "endMs": 174896,
-      "startFrame": 4495,
+      "startFrame": 4496,
       "endFrame": 5247
     },
     {

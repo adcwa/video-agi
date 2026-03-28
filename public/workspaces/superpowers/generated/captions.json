@@ -37,57 +37,57 @@
   {
     "text": "装上Superpowers再试。它第一步调用brainstorming技能，一次只问一个问题，像苏格拉底式追问，逼你把需求聊透。你答不清楚？它自己先去查资料，再给你建议。",
     "startMs": 60016,
-    "endMs": 71032,
+    "endMs": 71056,
     "timestampMs": 60016,
     "confidence": 1
   },
   {
     "text": "需求确认后，它不急着写代码，而是先出三个架构方案，列清优缺点让你选。选完再逐项确认细节：整体架构、功能模块、数据流。等所有东西敲定，才生成一份巨详细的设计文档。",
-    "startMs": 71232,
-    "endMs": 84528,
-    "timestampMs": 71232,
+    "startMs": 71256,
+    "endMs": 84552,
+    "timestampMs": 71256,
     "confidence": 1
   },
   {
     "text": "接下来用git-worktrees创建隔离分支，主分支不受影响。再用writing-plans把设计拆成两到五分钟能完成的小任务。每个小任务完成后，过两道审查：需求符合度和代码质量，不通过就打回重改。",
-    "startMs": 84728,
-    "endMs": 98552,
-    "timestampMs": 84728,
+    "startMs": 84752,
+    "endMs": 98576,
+    "timestampMs": 84752,
     "confidence": 1
   },
   {
     "text": "你看，原生流程是想到哪写到哪，需求模糊就硬上。Superpowers是把人类工程师的严谨思维，固化成Agent可执行的流程。不是不让AI快，而是让快之前先想清楚。",
-    "startMs": 98752,
-    "endMs": 110512,
-    "timestampMs": 98752,
+    "startMs": 98776,
+    "endMs": 110536,
+    "timestampMs": 98776,
     "confidence": 1
   },
   {
     "text": "很多项目翻车，真不是AI能力不行，是前期规划没到位。规划两小时，执行十分钟，审查一小时。这个节奏，才是AI时代正确的工作方式。工具越强，流程越要规范。",
-    "startMs": 110712,
-    "endMs": 123000,
-    "timestampMs": 110712,
+    "startMs": 110736,
+    "endMs": 123024,
+    "timestampMs": 110736,
     "confidence": 1
   },
   {
     "text": "数据说话：原生流程下，需求理解偏差率超过百分之六十，返工率高达百分之四十。而用Superpowers结构化流程后，一次交付通过率提升到百分之八十五，整体耗时反而减少百分之三十。",
-    "startMs": 123200,
-    "endMs": 136472,
-    "timestampMs": 123200,
+    "startMs": 123224,
+    "endMs": 136496,
+    "timestampMs": 123224,
     "confidence": 1
   },
   {
     "text": "更关键的是可维护性。原生产出像黑箱，改一处崩三处。Superpowers产出有完整设计文档、任务拆解记录、审查日志，后续迭代、团队协作、问题排查，效率提升不止一倍。",
-    "startMs": 136672,
-    "endMs": 149656,
-    "timestampMs": 136672,
+    "startMs": 136696,
+    "endMs": 149680,
+    "timestampMs": 136696,
     "confidence": 1
   },
   {
     "text": "怎么用上这套流程？很简单，跟你的Agent说一句话：帮我下载并安装这个插件，github点com斜杠obra斜杠superpowers。安装完重启生效，不是热加载哦。",
-    "startMs": 149856,
+    "startMs": 149880,
     "endMs": 160848,
-    "timestampMs": 149856,
+    "timestampMs": 149880,
     "confidence": 1
   },
   {

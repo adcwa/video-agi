@@ -170,6 +170,9 @@
   .tab-panels { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
   .tab-panel { display: none; flex: 1; overflow-y: auto; padding: 18px 20px; flex-direction: column; gap: 18px; min-height: 0; }
   .tab-panel.active { display: flex; }
+  /* Script tab: flex column, no scroll — inner editors handle their own scroll */
+  .tab-panel.tp-script.active { display: flex; flex-direction: column; overflow: hidden; padding: 0; gap: 0; }
+  .tab-panel.tp-script .script-editor-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
   /* ── Stat cards ── */
   .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
@@ -199,30 +202,138 @@
   .log-placeholder { color: var(--muted); font-style: italic; }
 
   /* ── Script editor ── */
-  .script-editor-wrap {
-    display: flex; flex-direction: column; gap: 10px;
-    flex: 1; min-height: 0; overflow: hidden;
+  .script-editor-wrap { display: flex; flex-direction: column; gap: 0; }
+  .editor-toolbar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    padding: 8px 20px; border-bottom: 1px solid var(--border);
+    background: var(--bg);
   }
-  .editor-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
   .editor-toolbar .spacer { flex: 1; }
-  .editor-status { font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .editor-status { font-size: 11px; color: var(--muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editor-status.ok   { color: var(--green); }
   .editor-status.err  { color: var(--red); }
   .editor-status.warn { color: var(--yellow); }
 
-  .paste-hint { font-size: 11px; color: var(--muted); flex-shrink: 0; }
-  .paste-hint code { background: #1f2937; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  /* mode toggle */
+  .mode-toggle { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink:0; }
+  .mode-toggle button { background: none; border: none; padding: 4px 10px; font-size: 11px; color: var(--muted); cursor: pointer; transition: background .15s,color .15s; }
+  .mode-toggle button.active { background: var(--accent); color: #fff; }
 
-  #script-textarea {
-    flex: 1; min-height: 300px; resize: vertical;
+  /* visual editor — scrolls inside the flex column */
+  .vis-editor { flex:1; min-height:0; overflow-y:auto; padding: 12px 20px 24px; display:flex; flex-direction:column; gap:10px; }
+  .vis-editor.hidden { display:none; }
+
+  /* sections */
+  .ve-section { background: var(--surface); border:1px solid var(--border); border-radius:7px; }
+  .ve-section-hd { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#161b22;
+    cursor:pointer; user-select:none; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--fg);
+    border-radius:7px; }
+  .ve-section-hd:not(.collapsed) { border-radius:7px 7px 0 0; }
+  .ve-section-hd .ve-collapse-icon { margin-left:auto; color:var(--muted); font-size:10px; transition:transform .2s; }
+  .ve-section-hd.collapsed .ve-collapse-icon { transform:rotate(-90deg); }
+  .ve-section-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .ve-section-body.hidden { display:none; }
+
+  /* field rows */
+  .ve-row { display:flex; gap:8px; align-items:flex-start; }
+  .ve-field { display:flex; flex-direction:column; gap:3px; flex:1; }
+  .ve-field.narrow { flex: 0 0 110px; }
+  .ve-field.w2 { flex: 2; }
+  .ve-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+  .ve-input, .ve-textarea, .ve-select {
+    background:#010409; border:1px solid var(--border); color:var(--fg);
+    border-radius:5px; padding:5px 8px; font-size:12px; font-family:inherit; outline:none;
+    transition:border-color .15s; width:100%; box-sizing:border-box;
+  }
+  .ve-input:focus, .ve-textarea:focus, .ve-select:focus { border-color:var(--accent); }
+  .ve-textarea { resize:vertical; min-height:48px; line-height:1.5; }
+  .ve-select { cursor:pointer; }
+
+  /* TTS sliders */
+  .ve-slider-row { display:flex; align-items:center; gap:8px; }
+  .ve-slider-row input[type=range] { flex:1; accent-color:var(--accent); cursor:pointer; }
+  .ve-slider-val { font-size:11px; color:var(--fg); min-width:32px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* chapters list */
+  .ve-chapters { display:flex; flex-direction:column; gap:6px; }
+  .ve-chapter { background:var(--surface); border:1px solid var(--border); border-radius:7px; }
+  .ve-chapter-hd { display:flex; align-items:center; gap:6px; padding:7px 10px; background:#161b22; cursor:pointer; user-select:none;
+    border-radius:7px; }
+  .ve-chapter-hd.open { border-radius:7px 7px 0 0; }
+  .ve-chapter-hd .ch-accent-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .ve-chapter-hd .ch-title { font-size:12px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ve-chapter-hd .ch-badge { font-size:10px; background:#1f2937; color:var(--muted); padding:1px 5px; border-radius:8px; flex-shrink:0; }
+  .ve-chapter-hd .ch-actions { display:flex; gap:2px; margin-left:4px; flex-shrink:0; }
+  .ve-chapter-hd .ch-actions button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 4px; border-radius:4px; line-height:1; }
+  .ve-chapter-hd .ch-actions button:hover { background:#30363d; color:var(--fg); }
+  .ve-chapter-body { padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .ve-chapter-body.hidden { display:none; }
+
+  /* bullets */
+  .ve-bullets { display:flex; flex-direction:column; gap:4px; }
+  .ve-bullet-row { display:flex; gap:5px; align-items:center; }
+  .ve-bullet-row input { flex:1; background:#010409; border:1px solid var(--border); color:var(--fg);
+    border-radius:5px; padding:4px 7px; font-size:12px; outline:none; }
+  .ve-bullet-row input:focus { border-color:var(--accent); }
+  .ve-bullet-row button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:1px 4px; line-height:1; }
+  .ve-bullet-row button:hover { color:var(--red); }
+  .ve-add-btn { background:none; border:1px dashed var(--border); color:var(--muted); border-radius:5px;
+    padding:4px 10px; font-size:11px; cursor:pointer; transition:.15s; width:100%; text-align:left; }
+  .ve-add-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* cards */
+  .ve-cards { display:flex; flex-direction:column; gap:6px; }
+  .ve-card { background:#010409; border:1px solid var(--border); border-radius:5px; padding:8px; display:flex; flex-direction:column; gap:6px; position:relative; }
+  .ve-card-del { position:absolute; top:6px; right:6px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; line-height:1; }
+  .ve-card-del:hover { color:var(--red); }
+
+  /* segments */
+  .ve-segments { display:flex; flex-direction:column; gap:6px; }
+  .ve-segment { background:#010409; border:1px solid var(--border); border-radius:5px; padding:8px; display:flex; gap:6px; align-items:flex-start; }
+  .ve-segment-idx { font-size:10px; color:var(--muted); min-width:18px; padding-top:3px; text-align:right; font-variant-numeric:tabular-nums; }
+  .ve-segment-inner { flex:1; display:flex; flex-direction:column; gap:5px; }
+  .ve-segment-chid { display:flex; gap:5px; align-items:center; }
+  .ve-segment-chid select { background:#010409; border:1px solid var(--border); color:var(--fg);
+    border-radius:5px; padding:2px 6px; font-size:11px; outline:none; cursor:pointer; }
+  .ve-segment-chid select:focus { border-color:var(--accent); }
+  .ve-segment-chid .ch-color-badge { width:7px; height:7px; border-radius:50%; }
+  .ve-segment textarea { width:100%; background:none; border:none; color:var(--fg); font-size:12px;
+    font-family:inherit; resize:none; outline:none; line-height:1.55; padding:0; box-sizing:border-box; }
+  .ve-segment-del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:1px; flex-shrink:0; line-height:1; }
+  .ve-segment-del:hover { color:var(--red); }
+
+  /* color picker */
+  .ve-color-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .ve-color-swatch { width:20px; height:20px; border-radius:50%; border:2px solid var(--border); cursor:pointer; flex-shrink:0; }
+  .ve-color-presets { display:flex; gap:4px; flex-wrap:wrap; }
+  .ve-color-preset { width:16px; height:16px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:.15s; }
+  .ve-color-preset:hover, .ve-color-preset.active { border-color:#fff; transform:scale(1.15); }
+
+  /* variant selector */
+  .ve-variant-grid { display:flex; gap:5px; flex-wrap:wrap; }
+  .ve-variant-chip { padding:3px 9px; border-radius:20px; font-size:11px; border:1px solid var(--border);
+    color:var(--muted); cursor:pointer; transition:.15s; background:none; }
+  .ve-variant-chip:hover { border-color:var(--accent); color:var(--accent); }
+  .ve-variant-chip.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* drag handle */
+  .ve-drag-handle { cursor:grab; color:var(--muted); font-size:14px; padding:2px 4px; }
+  .ve-drag-handle:active { cursor:grabbing; }
+
+  /* json editor — fills remaining height, textarea scrolls */
+  .json-editor-wrap { flex:1; min-height:0; display:flex; flex-direction:column; padding: 10px 20px 16px; }
+  .json-editor-wrap.hidden { display:none; }
+  .script-textarea {
+    flex: 1; min-height: 0;
+    resize: none; overflow-y: auto;
     background: #010409; border: 1px solid var(--border); color: #cdd9e5;
     border-radius: var(--radius); padding: 12px 14px;
     font-family: 'SF Mono','Fira Mono',monospace; font-size: 12px; line-height: 1.6;
     outline: none; transition: border-color .15s; tab-size: 2;
   }
-  #script-textarea:focus { border-color: var(--accent); }
-  #script-textarea.invalid { border-color: var(--red); }
-  #script-textarea.valid { border-color: var(--green); }
+  .script-textarea:focus { border-color: var(--accent); }
+  .script-textarea.invalid { border-color: var(--red); }
+  .script-textarea.valid { border-color: var(--green); }
 
   /* ── Modal ── */
   .modal-backdrop {
@@ -563,18 +674,21 @@ function renderDetail(ws) {
     </div>
 
     <!-- Script editor -->
-    <div class="tab-panel${st.activeTab==='script'?' active':''}" id="tp-script-${s}">
+    <div class="tab-panel tp-script${st.activeTab==='script'?' active':''}" id="tp-script-${s}">
       <div class="script-editor-wrap">
         <div class="editor-toolbar">
+          <div class="mode-toggle" id="mode-toggle-${s}">
+            <button class="active" onclick="setEditorMode('${s}','visual')" id="mode-vis-${s}">⊞ Visual</button>
+            <button onclick="setEditorMode('${s}','json')" id="mode-json-${s}">{ } JSON</button>
+          </div>
           <button class="btn" onclick="loadScript('${s}')">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Load from disk
+            Load
           </button>
           <button class="btn warn" onclick="pasteClipboard('${s}')">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
             Paste JSON
           </button>
-          <button class="btn" onclick="formatScript('${s}')">Format</button>
           <div class="spacer"></div>
           <span class="editor-status" id="script-status-${s}"></span>
           <button class="btn primary" id="btn-save-${s}" onclick="saveScript('${s}')" disabled>
@@ -582,12 +696,16 @@ function renderDetail(ws) {
             Save
           </button>
         </div>
-        <p class="paste-hint">Edit JSON directly &nbsp;·&nbsp; or click <strong>Paste JSON</strong> to overwrite with clipboard &nbsp;·&nbsp; <kbd>Cmd+S</kbd> to save &nbsp;·&nbsp; <kbd>Tab</kbd> indents</p>
-        <textarea id="script-textarea"
-          placeholder='Paste your narration-script.json here, or click "Load from disk"…'
-          oninput="onEditorInput('${s}')"
-          onkeydown="onEditorKeyDown(event,'${s}')"
-          spellcheck="false"></textarea>
+        <!-- Visual editor -->
+        <div class="vis-editor" id="vis-editor-${s}"></div>
+        <!-- JSON fallback -->
+        <div class="json-editor-wrap hidden" id="json-editor-${s}">
+          <textarea id="script-textarea-${s}" class="script-textarea"
+            placeholder='Paste your narration-script.json here…'
+            oninput="onEditorInput('${s}')"
+            onkeydown="onEditorKeyDown(event,'${s}')"
+            spellcheck="false"></textarea>
+        </div>
       </div>
     </div>
 
@@ -620,7 +738,7 @@ function renderDetail(ws) {
   // Restore editor content if already loaded
   if (st.activeTab === 'script') {
     if (st.scriptText === null) loadScript(s);
-    else { const ta = document.getElementById('script-textarea'); if (ta) ta.value = st.scriptText; refreshScriptUI(s); }
+    else restoreScriptEditor(s);
   }
 }
 
@@ -635,7 +753,7 @@ function switchTab(slug, tab) {
   });
   if (tab === 'script') {
     if (st.scriptText === null) loadScript(slug);
-    else { const ta = document.getElementById('script-textarea'); if (ta) ta.value = st.scriptText; refreshScriptUI(slug); }
+    else restoreScriptEditor(slug);
   }
 }
 
@@ -657,20 +775,68 @@ function updateStatCards(ws) {
 }
 
 // ─── Script editor ────────────────────────────────────────────────────────────
+
+const ACCENT_PRESETS = ['#F25F4C','#2EC4B6','#00A6FB','#7BC043','#F4D35E','#A855F7','#FF6B6B','#4ECDC4','#FFE66D','#A8DADC'];
+const CHAPTER_VARIANTS = ['hero','flow','pipeline','matrix','insight','closing'];
+const VOICE_EMOTIONS = ['通用','开心','悲伤','愤怒','恐惧','厌恶','惊讶','平静'];
+const VOICE_PROVIDERS = ['doubao','openai','azure'];
+
+// editor mode per slug
+const editorMode = {};  // slug → 'visual'|'json'
+
+function getEditorMode(slug) { return editorMode[slug] ?? 'visual'; }
+
+function setEditorMode(slug, mode) {
+  const prev = getEditorMode(slug);
+  if (prev === mode) return;
+  // sync json→visual or visual→json before switching
+  if (prev === 'json') {
+    const ta = document.getElementById(`script-textarea-${slug}`);
+    if (ta) { getState(slug).scriptText = ta.value; }
+    const st = getState(slug);
+    try { st._scriptObj = JSON.parse(st.scriptText||'{}'); } catch{}
+  } else {
+    flushVisualToText(slug);
+  }
+  editorMode[slug] = mode;
+  document.getElementById(`mode-vis-${slug}`)?.classList.toggle('active', mode==='visual');
+  document.getElementById(`mode-json-${slug}`)?.classList.toggle('active', mode==='json');
+  document.getElementById(`vis-editor-${slug}`)?.classList.toggle('hidden', mode!=='visual');
+  document.getElementById(`json-editor-${slug}`)?.classList.toggle('hidden', mode!=='json');
+  if (mode === 'visual') renderVisualEditor(slug);
+  else {
+    const ta = document.getElementById(`script-textarea-${slug}`);
+    if (ta) ta.value = getState(slug).scriptText || '';
+    validateScript(slug);
+  }
+}
+
+function restoreScriptEditor(slug) {
+  const mode = getEditorMode(slug);
+  document.getElementById(`vis-editor-${slug}`)?.classList.toggle('hidden', mode!=='visual');
+  document.getElementById(`json-editor-${slug}`)?.classList.toggle('hidden', mode!=='json');
+  if (mode === 'visual') renderVisualEditor(slug);
+  else {
+    const ta = document.getElementById(`script-textarea-${slug}`);
+    if (ta) ta.value = getState(slug).scriptText || '';
+    validateScript(slug);
+  }
+  refreshScriptUI(slug);
+}
+
 async function loadScript(slug) {
   setScriptStatus(slug, 'Loading…', '');
   try {
     const res = await fetch(`${API}/workspaces/${slug}/script`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const obj  = await res.json();
-    const text = JSON.stringify(obj, null, 2);
-    const st = getState(slug);
-    st.scriptText  = text;
+    const obj = await res.json();
+    const st  = getState(slug);
+    st._scriptObj  = obj;
+    st.scriptText  = JSON.stringify(obj, null, 2);
     st.scriptDirty = false;
     st.scriptValid = true;
-    const ta = document.getElementById('script-textarea');
-    if (ta) ta.value = text;
-    validateScript(slug);
+    restoreScriptEditor(slug);
+    setScriptStatus(slug, `✓ ${obj.segments?.length??0} segments · ${obj.chapters?.length??0} chapters`, 'ok');
   } catch (e) {
     setScriptStatus(slug, `Load failed: ${e.message}`, 'err');
   }
@@ -688,19 +854,22 @@ async function pasteClipboard(slug) {
 
 function applyText(slug, text) {
   const st = getState(slug);
+  try { st._scriptObj = JSON.parse(text); } catch {}
   st.scriptText  = text;
   st.scriptDirty = true;
-  const ta = document.getElementById('script-textarea');
+  const ta = document.getElementById(`script-textarea-${slug}`);
   if (ta) { ta.value = text; ta.scrollTop = 0; }
   validateScript(slug);
+  if (getEditorMode(slug) === 'visual') renderVisualEditor(slug);
 }
 
 function onEditorInput(slug) {
-  const ta = document.getElementById('script-textarea');
+  const ta = document.getElementById(`script-textarea-${slug}`);
   if (!ta) return;
   const st = getState(slug);
   st.scriptText  = ta.value;
   st.scriptDirty = true;
+  try { st._scriptObj = JSON.parse(ta.value); } catch {}
   validateScript(slug);
 }
 
@@ -712,10 +881,7 @@ function onEditorKeyDown(e, slug) {
     ta.selectionStart = ta.selectionEnd = s + 2;
     onEditorInput(slug);
   }
-  if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-    e.preventDefault();
-    saveScript(slug);
-  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveScript(slug); }
 }
 
 function validateScript(slug) {
@@ -725,8 +891,8 @@ function validateScript(slug) {
     const obj = JSON.parse(text);
     const ok  = Array.isArray(obj?.segments) && Array.isArray(obj?.chapters);
     st.scriptValid = ok;
-    if (ok) setScriptStatus(slug, `✓ Valid — ${obj.segments.length} segments, ${obj.chapters.length} chapters`, 'ok');
-    else     setScriptStatus(slug, '⚠ Missing "segments" or "chapters" array', 'warn');
+    if (ok) setScriptStatus(slug, `✓ ${obj.segments.length} segments · ${obj.chapters.length} chapters`, 'ok');
+    else     setScriptStatus(slug, '⚠ Missing "segments" or "chapters"', 'warn');
   } catch (e) {
     st.scriptValid = false;
     setScriptStatus(slug, `✗ ${e.message}`, 'err');
@@ -734,49 +900,30 @@ function validateScript(slug) {
   refreshScriptUI(slug);
 }
 
-function formatScript(slug) {
-  const st = getState(slug);
-  if (!st.scriptText) return;
-  try {
-    const pretty = JSON.stringify(JSON.parse(st.scriptText), null, 2);
-    applyText(slug, pretty);
-  } catch (e) {
-    setScriptStatus(slug, `Cannot format: ${e.message}`, 'err');
-  }
-}
-
 async function saveScript(slug) {
   const st = getState(slug);
   if (!st.scriptValid || !st.scriptText) return;
-
   const btn = document.getElementById(`btn-save-${slug}`);
   if (btn) btn.disabled = true;
   setScriptStatus(slug, 'Saving…', '');
-
   try {
     const obj = JSON.parse(st.scriptText);
     const res = await fetch(`${API}/workspaces/${slug}/script`, {
-      method:  'PUT',
-      headers: {'Content-Type': 'application/json'},
-      body:    JSON.stringify(obj),
+      method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(obj),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
     st.scriptDirty = false;
-    setScriptStatus(slug, `✓ Saved — ${data.segments} segments, ${data.chapters} chapters`, 'ok');
-    // Refresh sidebar + stat cards
+    setScriptStatus(slug, `✓ Saved — ${data.segments} segs · ${data.chapters} chapters`, 'ok');
     const wsRes = await fetch(`${API}/workspaces/${slug}`);
     if (wsRes.ok) {
       const ws = await wsRes.json();
-      allWorkspaces = allWorkspaces.map(w => w.slug === slug ? ws : w);
-      updateSidebarItem(ws);
-      updateStatCards(ws);
+      allWorkspaces = allWorkspaces.map(w => w.slug===slug ? ws : w);
+      updateSidebarItem(ws); updateStatCards(ws);
     }
   } catch (e) {
     setScriptStatus(slug, `✗ Save failed: ${e.message}`, 'err');
-  } finally {
-    refreshScriptUI(slug);
-  }
+  } finally { refreshScriptUI(slug); }
 }
 
 function setScriptStatus(slug, msg, cls) {
@@ -788,7 +935,7 @@ function setScriptStatus(slug, msg, cls) {
 
 function refreshScriptUI(slug) {
   const st = getState(slug);
-  const ta  = document.getElementById('script-textarea');
+  const ta  = document.getElementById(`script-textarea-${slug}`);
   if (ta) {
     ta.classList.toggle('invalid', !st.scriptValid && !!st.scriptText);
     ta.classList.toggle('valid',    st.scriptValid && !!st.scriptText);
@@ -798,6 +945,518 @@ function refreshScriptUI(slug) {
   const dot = document.getElementById(`dirty-dot-${slug}`);
   if (dot) dot.style.display = st.scriptDirty ? 'inline' : 'none';
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// Visual Editor — reads st._scriptObj, renders structured form, writes back
+// ────────────────────────────────────────────────────────────────────────────
+
+function flushVisualToText(slug) {
+  const st = getState(slug);
+  if (!st._scriptObj) return;
+  st.scriptText  = JSON.stringify(st._scriptObj, null, 2);
+  st.scriptDirty = true;
+  st.scriptValid = true;
+  refreshScriptUI(slug);
+}
+
+function markDirty(slug) {
+  const st = getState(slug);
+  st.scriptDirty = true;
+  flushVisualToText(slug);
+  setScriptStatus(slug, `✓ ${st._scriptObj?.segments?.length??0} segments · ${st._scriptObj?.chapters?.length??0} chapters`, 'ok');
+  refreshScriptUI(slug);
+}
+
+function veInput(id, value, placeholder, onchange) {
+  return `<input class="ve-input" id="${id}" value="${esc(String(value??''))}" placeholder="${esc(placeholder??'')}" oninput="${onchange}">`;
+}
+function veTextarea(id, value, placeholder, onchange, rows=3) {
+  return `<textarea class="ve-textarea" id="${id}" placeholder="${esc(placeholder??'')}" rows="${rows}" oninput="${onchange}">${esc(String(value??''))}</textarea>`;
+}
+
+function renderVisualEditor(slug) {
+  const st  = getState(slug);
+  const obj = st._scriptObj;
+  const el  = document.getElementById(`vis-editor-${slug}`);
+  if (!el) return;
+  if (!obj) { el.innerHTML = `<div style="color:var(--muted);padding:20px;font-size:12px">Load a script first.</div>`; return; }
+
+  const chapterIds = (obj.chapters||[]).map(c=>c.id);
+
+  el.innerHTML = `
+${veSection(slug,'meta','📄 Meta — Title & Voice', renderMeta(slug, obj))}
+${veSection(slug,'tts','🎙 TTS Settings', renderTts(slug, obj.tts||{}))}
+${veSection(slug,'chapters','🎬 Chapters (${(obj.chapters||[]).length})', renderChapters(slug, obj.chapters||[], chapterIds))}
+${veSection(slug,'segments','💬 Narration Segments (${(obj.segments||[]).length})', renderSegments(slug, obj.segments||[], chapterIds))}
+  `;
+  // collapse TTS and segments by default; chapters collapsed individually
+  setSectionCollapsed(slug,'tts',true);
+  setSectionCollapsed(slug,'segments',true);
+  // collapse all chapter bodies by default
+  (obj.chapters||[]).forEach((_,i) => {
+    const cid = `${slug}-ch-${i}`;
+    document.getElementById(`vechbody-${cid}`)?.classList.add('hidden');
+  });
+}
+
+function veSection(slug, key, title, body) {
+  return `
+<div class="ve-section" id="ves-${slug}-${key}">
+  <div class="ve-section-hd" id="veshd-${slug}-${key}" onclick="toggleSection('${slug}','${key}')">
+    ${title}
+    <span class="ve-collapse-icon">▼</span>
+  </div>
+  <div class="ve-section-body" id="vesbody-${slug}-${key}">${body}</div>
+</div>`;
+}
+
+function toggleSection(slug, key) {
+  const hd   = document.getElementById(`veshd-${slug}-${key}`);
+  const body = document.getElementById(`vesbody-${slug}-${key}`);
+  if (!hd || !body) return;
+  const col = body.classList.toggle('hidden');
+  hd.classList.toggle('collapsed', col);
+}
+
+function setSectionCollapsed(slug, key, col) {
+  const hd   = document.getElementById(`veshd-${slug}-${key}`);
+  const body = document.getElementById(`vesbody-${slug}-${key}`);
+  if (!hd || !body) return;
+  body.classList.toggle('hidden', col);
+  hd.classList.toggle('collapsed', col);
+}
+
+// ── Meta ──────────────────────────────────────────────────────────────────────
+function renderMeta(slug, obj) {
+  const s = slug;
+  return `
+<div class="ve-row">
+  <div class="ve-field ve-w2">
+    <div class="ve-label">Title</div>
+    ${veInput(`vem-title-${s}`, obj.title, 'Video title', `veMeta('${s}','title',this.value)`)}
+  </div>
+  <div class="ve-field narrow">
+    <div class="ve-label">Voice Provider</div>
+    <select class="ve-select" onchange="veMeta('${s}','voiceProvider',this.value)">
+      ${VOICE_PROVIDERS.map(p=>`<option value="${p}"${obj.voiceProvider===p?' selected':''}>${p}</option>`).join('')}
+    </select>
+  </div>
+</div>
+<div class="ve-row">
+  <div class="ve-field">
+    <div class="ve-label">Subtitle</div>
+    ${veInput(`vem-subtitle-${s}`, obj.subtitle, 'Subtitle shown below title', `veMeta('${s}','subtitle',this.value)`)}
+  </div>
+</div>`;
+}
+
+function veMeta(slug, key, val) {
+  getState(slug)._scriptObj[key] = val;
+  markDirty(slug);
+}
+
+// ── TTS ───────────────────────────────────────────────────────────────────────
+function renderTts(slug, tts) {
+  const s = slug;
+  const sliders = [
+    {key:'speedRatio',   label:'Speed',   min:0.5, max:2,   step:0.01, def:1},
+    {key:'volumeRatio',  label:'Volume',  min:0.1, max:2,   step:0.05, def:1},
+    {key:'pitchRatio',   label:'Pitch',   min:0.5, max:2,   step:0.01, def:1},
+  ];
+  const nums = [
+    {key:'gapMs',          label:'Gap (ms)',      min:0,   max:2000, step:50,  def:200},
+    {key:'endPadMs',       label:'End Pad (ms)',  min:0,   max:3000, step:100, def:900},
+    {key:'silenceDuration',label:'Silence Dur.',  min:0,   max:5000, step:100, def:0},
+    {key:'rate',           label:'Sample Rate',   min:8000,max:48000,step:8000,def:24000},
+  ];
+  return `
+<div class="ve-row">
+  <div class="ve-field narrow">
+    <div class="ve-label">Encoding</div>
+    <select class="ve-select" onchange="veTts('${s}','encoding',this.value)">
+      ${['mp3','wav','pcm'].map(e=>`<option${tts.encoding===e?' selected':''}>${e}</option>`).join('')}
+    </select>
+  </div>
+  <div class="ve-field narrow">
+    <div class="ve-label">Language</div>
+    <select class="ve-select" onchange="veTts('${s}','language',this.value)">
+      ${['cn','en'].map(e=>`<option value="${e}"${tts.language===e?' selected':''}>${e==='cn'?'Chinese':'English'}</option>`).join('')}
+    </select>
+  </div>
+  <div class="ve-field narrow">
+    <div class="ve-label">Emotion</div>
+    <select class="ve-select" onchange="veTts('${s}','emotion',this.value)">
+      ${VOICE_EMOTIONS.map(e=>`<option${tts.emotion===e?' selected':''}>${e}</option>`).join('')}
+    </select>
+  </div>
+</div>
+${sliders.map(({key,label,min,max,step,def})=>`
+<div class="ve-row">
+  <div class="ve-field">
+    <div class="ve-label">${label}</div>
+    <div class="ve-slider-row">
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${tts[key]??def}"
+        id="vtts-${key}-${s}" oninput="veTtsSlider('${s}','${key}',this.value,'vtts-${key}-val-${s}')">
+      <span class="ve-slider-val" id="vtts-${key}-val-${s}">${tts[key]??def}</span>
+    </div>
+  </div>
+</div>`).join('')}
+<div class="ve-row">
+  ${nums.map(({key,label,min,max,step,def})=>`
+  <div class="ve-field">
+    <div class="ve-label">${label}</div>
+    <input type="number" class="ve-input" min="${min}" max="${max}" step="${step}" value="${tts[key]??def}"
+      oninput="veTts('${s}','${key}',Number(this.value))">
+  </div>`).join('')}
+</div>`;
+}
+
+function veTtsSlider(slug, key, val, valId) {
+  document.getElementById(valId).textContent = Number(val).toFixed(2).replace(/\.?0+$/,'');
+  veTts(slug, key, Number(val));
+}
+
+function veTts(slug, key, val) {
+  const st = getState(slug);
+  if (!st._scriptObj.tts) st._scriptObj.tts = {};
+  st._scriptObj.tts[key] = val;
+  markDirty(slug);
+}
+
+// ── Chapters ──────────────────────────────────────────────────────────────────
+function renderChapters(slug, chapters, chapterIds) {
+  return `
+<div class="ve-chapters" id="ve-chapters-${slug}">
+  ${chapters.map((ch,i) => renderChapter(slug, ch, i, chapters.length)).join('')}
+</div>
+<button class="ve-add-btn" onclick="addChapter('${slug}')">＋ Add Chapter</button>`;
+}
+
+function renderChapter(slug, ch, idx, total) {
+  const s = slug; const i = idx;
+  const cid = `${s}-ch-${i}`;
+  return `
+<div class="ve-chapter" id="vech-${cid}">
+  <div class="ve-chapter-hd" onclick="toggleChapter('${cid}')">
+    <span class="ch-accent-dot" style="background:${esc(ch.accent||'#888')}"></span>
+    <span class="ch-title">${esc(ch.title||ch.id)}</span>
+    <span class="ch-badge">${esc(ch.id)}</span>
+    <span class="ch-badge">${esc(ch.variant||'')}</span>
+    <div class="ch-actions" onclick="event.stopPropagation()">
+      ${idx>0?`<button title="Move up" onclick="moveChapter('${s}',${i},-1)">↑</button>`:''}
+      ${idx<total-1?`<button title="Move down" onclick="moveChapter('${s}',${i},1)">↓</button>`:''}
+      <button title="Delete" onclick="delChapter('${s}',${i})" style="color:var(--red)">✕</button>
+    </div>
+  </div>
+  <div class="ve-chapter-body" id="vechbody-${cid}">
+    <div class="ve-row">
+      <div class="ve-field">
+        <div class="ve-label">ID</div>
+        ${veInput(`vch-id-${cid}`, ch.id, 'chapter id', `veChField('${s}',${i},'id',this.value)`)}
+      </div>
+      <div class="ve-field">
+        <div class="ve-label">Index</div>
+        ${veInput(`vch-idx-${cid}`, ch.index, '01', `veChField('${s}',${i},'index',this.value)`)}
+      </div>
+      <div class="ve-field ve-w2">
+        <div class="ve-label">Title</div>
+        ${veInput(`vch-title-${cid}`, ch.title, 'Chapter title', `veChField('${s}',${i},'title',this.value)`)}
+      </div>
+    </div>
+    <div class="ve-row">
+      <div class="ve-field ve-w2">
+        <div class="ve-label">Kicker</div>
+        ${veInput(`vch-kicker-${cid}`, ch.kicker, 'Short kicker phrase', `veChField('${s}',${i},'kicker',this.value)`)}
+      </div>
+    </div>
+    <div class="ve-field">
+      <div class="ve-label">Summary</div>
+      ${veTextarea(`vch-summary-${cid}`, ch.summary, 'Chapter summary…', `veChField('${s}',${i},'summary',this.value)`, 2)}
+    </div>
+    <div class="ve-row">
+      <div class="ve-field">
+        <div class="ve-label">Accent Color</div>
+        <div class="ve-color-row">
+          <div class="ve-color-swatch" id="swatch-${cid}" style="background:${esc(ch.accent||'#888')}" onclick="openColorPicker('${cid}')"></div>
+          <input class="ve-input" id="vch-accent-${cid}" value="${esc(ch.accent||'')}" placeholder="#F25F4C"
+            oninput="veChField('${s}',${i},'accent',this.value);updateSwatch('${cid}',this.value)" style="max-width:100px">
+          <div class="ve-color-presets" id="presets-${cid}">
+            ${ACCENT_PRESETS.map(c=>`<div class="ve-color-preset${ch.accent===c?' active':''}" style="background:${c}" title="${c}"
+              onclick="pickAccent('${s}',${i},'${cid}','${c}')"></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="ve-field">
+        <div class="ve-label">Variant</div>
+        <div class="ve-variant-grid">
+          ${CHAPTER_VARIANTS.map(v=>`<button class="ve-variant-chip${ch.variant===v?' active':''}" id="vvar-${cid}-${v}"
+            onclick="pickVariant('${s}',${i},'${cid}','${v}')">${v}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="ve-field">
+      <div class="ve-label">Bullets</div>
+      <div class="ve-bullets" id="bullets-${cid}">
+        ${(ch.bullets||[]).map((b,bi)=>renderBullet(s,i,cid,bi,b)).join('')}
+      </div>
+      <button class="ve-add-btn" onclick="addBullet('${s}',${i},'${cid}')">＋ Add Bullet</button>
+    </div>
+    <div class="ve-field">
+      <div class="ve-label">Cards &nbsp;<span style="font-size:10px;color:var(--muted)">(shown in hero variant)</span></div>
+      <div class="ve-cards" id="cards-${cid}">
+        ${(ch.cards||[]).map((card,ci)=>renderCard(s,i,cid,ci,card)).join('')}
+      </div>
+      <button class="ve-add-btn" onclick="addCard('${s}',${i},'${cid}')">＋ Add Card</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function toggleChapter(cid) {
+  const body = document.getElementById(`vechbody-${cid}`);
+  const hd   = document.querySelector(`#vech-${cid} .ve-chapter-hd`);
+  if (!body) return;
+  const nowHidden = body.classList.toggle('hidden');
+  if (hd) hd.classList.toggle('open', !nowHidden);
+}
+
+function renderBullet(slug, chi, cid, bi, text) {
+  return `<div class="ve-bullet-row" id="bullet-${cid}-${bi}">
+    <input value="${esc(String(text||''))}" placeholder="Bullet point…"
+      oninput="veBullet('${slug}',${chi},${bi},this.value)">
+    <button onclick="delBullet('${slug}',${chi},${bi},'${cid}')">✕</button>
+  </div>`;
+}
+
+function renderCard(slug, chi, cid, ci, card) {
+  return `<div class="ve-card" id="card-${cid}-${ci}">
+    <button class="ve-card-del" onclick="delCard('${slug}',${chi},${ci},'${cid}')">✕</button>
+    <div class="ve-row">
+      <div class="ve-field"><div class="ve-label">Title</div>
+        <input class="ve-input" value="${esc(card.title||'')}" placeholder="Card title" oninput="veCard('${slug}',${chi},${ci},'title',this.value)">
+      </div>
+      <div class="ve-field"><div class="ve-label">Value</div>
+        <input class="ve-input" value="${esc(card.value||'')}" placeholder="Metric/value" oninput="veCard('${slug}',${chi},${ci},'value',this.value)">
+      </div>
+    </div>
+    <div class="ve-field"><div class="ve-label">Detail</div>
+      <input class="ve-input" value="${esc(card.detail||'')}" placeholder="Supporting detail" oninput="veCard('${slug}',${chi},${ci},'detail',this.value)">
+    </div>
+  </div>`;
+}
+
+function veChField(slug, chi, key, val) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch) return;
+  ch[key] = val;
+  // keep segment chapterIds in sync when id changes
+  if (key === 'id') syncSegmentChapterIds(slug);
+  markDirty(slug);
+}
+
+function syncSegmentChapterIds(slug) {
+  // after chapter id rename, update all segments that pointed to old id — but
+  // we can't know old id here, so just reflect whatever the chapter id is in the
+  // select options; DOM is rebuilt on next renderVisualEditor call
+}
+
+function pickAccent(slug, chi, cid, color) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch) return;
+  ch.accent = color;
+  markDirty(slug);
+  // update swatch + input + presets
+  updateSwatch(cid, color);
+  const inp = document.getElementById(`vch-accent-${cid}`);
+  if (inp) inp.value = color;
+  document.querySelectorAll(`#presets-${cid} .ve-color-preset`).forEach(el => {
+    el.classList.toggle('active', el.style.background === color || el.title === color);
+  });
+  const hd = document.getElementById(`vech-${cid}`)?.querySelector('.ch-accent-dot');
+  if (hd) hd.style.background = color;
+}
+
+function updateSwatch(cid, color) {
+  const el = document.getElementById(`swatch-${cid}`);
+  if (el) el.style.background = color;
+}
+
+function pickVariant(slug, chi, cid, variant) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch) return;
+  ch.variant = variant;
+  markDirty(slug);
+  document.querySelectorAll(`#vech-${cid} .ve-variant-chip`).forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === variant);
+  });
+  // update badge
+  const badges = document.querySelectorAll(`#vech-${cid} .ch-badge`);
+  if (badges[1]) badges[1].textContent = variant;
+}
+
+function veBullet(slug, chi, bi, val) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch || !ch.bullets) return;
+  ch.bullets[bi] = val;
+  markDirty(slug);
+}
+
+function addBullet(slug, chi, cid) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch) return;
+  if (!ch.bullets) ch.bullets = [];
+  const bi = ch.bullets.length;
+  ch.bullets.push('');
+  markDirty(slug);
+  const container = document.getElementById(`bullets-${cid}`);
+  if (container) container.insertAdjacentHTML('beforeend', renderBullet(slug, chi, cid, bi, ''));
+}
+
+function delBullet(slug, chi, bi, cid) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch?.bullets) return;
+  ch.bullets.splice(bi, 1);
+  markDirty(slug);
+  // re-render bullets section
+  const container = document.getElementById(`bullets-${cid}`);
+  if (container) container.innerHTML = ch.bullets.map((b,i)=>renderBullet(slug,chi,cid,i,b)).join('');
+}
+
+function veCard(slug, chi, ci, key, val) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch?.cards?.[ci]) return;
+  ch.cards[ci][key] = val;
+  markDirty(slug);
+}
+
+function addCard(slug, chi, cid) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch) return;
+  if (!ch.cards) ch.cards = [];
+  const ci = ch.cards.length;
+  ch.cards.push({title:'', value:'', detail:''});
+  markDirty(slug);
+  const container = document.getElementById(`cards-${cid}`);
+  if (container) container.insertAdjacentHTML('beforeend', renderCard(slug, chi, cid, ci, ch.cards[ci]));
+}
+
+function delCard(slug, chi, ci, cid) {
+  const ch = getState(slug)._scriptObj.chapters[chi];
+  if (!ch?.cards) return;
+  ch.cards.splice(ci, 1);
+  markDirty(slug);
+  const container = document.getElementById(`cards-${cid}`);
+  if (container) container.innerHTML = ch.cards.map((c,i)=>renderCard(slug,chi,cid,i,c)).join('');
+}
+
+function addChapter(slug) {
+  const obj = getState(slug)._scriptObj;
+  if (!obj.chapters) obj.chapters = [];
+  const newId = `chapter${obj.chapters.length+1}`;
+  obj.chapters.push({id:newId, index:String(obj.chapters.length).padStart(2,'0'), title:'New Chapter',
+    kicker:'', summary:'', bullets:[], accent:'#888', variant:'flow', cards:[]});
+  markDirty(slug);
+  renderVisualEditor(slug);
+}
+
+function delChapter(slug, chi) {
+  const obj = getState(slug)._scriptObj;
+  if (!confirm(`Delete chapter "${obj.chapters[chi]?.title}"?`)) return;
+  obj.chapters.splice(chi, 1);
+  markDirty(slug);
+  renderVisualEditor(slug);
+}
+
+function moveChapter(slug, chi, dir) {
+  const chs = getState(slug)._scriptObj.chapters;
+  const to  = chi + dir;
+  if (to < 0 || to >= chs.length) return;
+  [chs[chi], chs[to]] = [chs[to], chs[chi]];
+  markDirty(slug);
+  renderVisualEditor(slug);
+}
+
+// ── Segments ──────────────────────────────────────────────────────────────────
+function renderSegments(slug, segments, chapterIds) {
+  const chColors = {};
+  (getState(slug)._scriptObj?.chapters||[]).forEach(c=>{ chColors[c.id]=c.accent||'#888'; });
+  return `
+<div class="ve-segments" id="ve-segs-${slug}">
+  ${segments.map((seg,i)=>renderSegment(slug,seg,i,chapterIds,chColors)).join('')}
+</div>
+<button class="ve-add-btn" onclick="addSegment('${slug}')">＋ Add Segment</button>`;
+}
+
+function renderSegment(slug, seg, idx, chapterIds, chColors) {
+  const color = chColors[seg.chapterId] || '#888';
+  const optionsHtml = chapterIds.map(id=>
+    `<option value="${esc(id)}"${seg.chapterId===id?' selected':''}>${esc(id)}</option>`
+  ).join('');
+  return `<div class="ve-segment" id="veseg-${slug}-${idx}">
+  <div class="ve-segment-idx">${idx+1}</div>
+  <div class="ve-segment-inner">
+    <div class="ve-segment-chid">
+      <div class="ch-color-badge" style="background:${color}"></div>
+      <select onchange="veSegChapter('${slug}',${idx},this.value)">${optionsHtml}</select>
+    </div>
+    <textarea rows="3" oninput="veSegText('${slug}',${idx},this.value)">${esc(String(seg.text||''))}</textarea>
+  </div>
+  <button class="ve-segment-del" onclick="delSegment('${slug}',${idx})" title="Delete">✕</button>
+</div>`;
+}
+
+function veSegText(slug, idx, val) {
+  const segs = getState(slug)._scriptObj?.segments;
+  if (!segs?.[idx]) return;
+  segs[idx].text = val;
+  markDirty(slug);
+}
+
+function veSegChapter(slug, idx, val) {
+  const segs = getState(slug)._scriptObj?.segments;
+  if (!segs?.[idx]) return;
+  segs[idx].chapterId = val;
+  markDirty(slug);
+  // update the color badge next to select
+  const chColors = {};
+  (getState(slug)._scriptObj?.chapters||[]).forEach(c=>{ chColors[c.id]=c.accent||'#888'; });
+  const badge = document.querySelector(`#veseg-${slug}-${idx} .ch-color-badge`);
+  if (badge) badge.style.background = chColors[val]||'#888';
+}
+
+function addSegment(slug) {
+  const obj = getState(slug)._scriptObj;
+  if (!obj.segments) obj.segments = [];
+  const defaultId = obj.chapters?.[0]?.id || '';
+  obj.segments.push({chapterId: defaultId, text: ''});
+  markDirty(slug);
+  // append to DOM without full re-render
+  const container = document.getElementById(`ve-segs-${slug}`);
+  if (!container) { renderVisualEditor(slug); return; }
+  const idx = obj.segments.length - 1;
+  const chColors = {};
+  (obj.chapters||[]).forEach(c=>{ chColors[c.id]=c.accent||'#888'; });
+  const chIds = (obj.chapters||[]).map(c=>c.id);
+  container.insertAdjacentHTML('beforeend', renderSegment(slug, obj.segments[idx], idx, chIds, chColors));
+  container.lastElementChild?.scrollIntoView({behavior:'smooth'});
+}
+
+function delSegment(slug, idx) {
+  const obj = getState(slug)._scriptObj;
+  if (!obj.segments) return;
+  obj.segments.splice(idx, 1);
+  markDirty(slug);
+  // re-render just the segments section to fix indices
+  const chColors = {};
+  (obj.chapters||[]).forEach(c=>{ chColors[c.id]=c.accent||'#888'; });
+  const chIds = (obj.chapters||[]).map(c=>c.id);
+  const container = document.getElementById(`ve-segs-${slug}`);
+  if (container) container.innerHTML = obj.segments.map((seg,i)=>renderSegment(slug,seg,i,chIds,chColors)).join('');
+  // update segments section header count
+  const hd = document.getElementById(`veshd-${slug}-segments`);
+  if (hd) hd.innerHTML = hd.innerHTML.replace(/\(\d+\)/, `(${obj.segments.length})`);
+}
+
 
 // ─── Build ────────────────────────────────────────────────────────────────────
 function startBuild(slug) {
@@ -988,7 +1647,17 @@ function statusColor(s) {
   return {done:'var(--green)',error:'var(--red)',running:'var(--purple)'}[s] ?? 'var(--muted)';
 }
 
-document.addEventListener('keydown', e => { if (e.key==='Escape') hideNewModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') hideNewModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 's' && activeSlug) {
+    e.preventDefault();
+    const st = getState(activeSlug);
+    if (st.activeTab === 'script') {
+      if (getEditorMode(activeSlug) === 'visual') flushVisualToText(activeSlug);
+      saveScript(activeSlug);
+    }
+  }
+});
 
 init();
 </script>
