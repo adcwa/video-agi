@@ -3,3 +3,7 @@ out
 public/generated
 .cache
 .env
+outputs
+public/generated
+public/workspaces
+workspaces
