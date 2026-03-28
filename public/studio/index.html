@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Video Workspace Studio</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #30363d;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --accent:   #58a6ff;
+    --green:    #3fb950;
+    --yellow:   #d29922;
+    --red:      #f85149;
+    --purple:   #bc8cff;
+    --radius:   8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh;
+    display: grid; grid-template-rows: 52px 1fr;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px; gap: 10px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+  header .badge {
+    font-size: 11px; background: #1f2937; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px;
+  }
+  .remotion-status { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* ── Layout ── */
+  .layout { display: flex; height: calc(100vh - 52px); overflow: hidden; }
+
+  /* ── Resize handle ── */
+  .resize-handle {
+    width: 4px; flex-shrink: 0; cursor: col-resize;
+    background: var(--border);
+    transition: background .15s;
+    position: relative; z-index: 5;
+  }
+  .resize-handle:hover,
+  .resize-handle.dragging { background: var(--accent); }
+  /* Widen the hit area without affecting layout */
+  .resize-handle::after {
+    content: ''; position: absolute; inset: 0 -4px;
+  }
+
+  /* ── Preview pane ── */
+  .preview-pane {
+    border-left: none; /* handle provides separation */
+    display: flex; flex-direction: column; overflow: hidden; background: #010409;
+    /* width set by JS */
+  }
+  .preview-pane-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .preview-pane-header span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+  .preview-pane-header a { font-size: 11px; color: var(--accent); text-decoration: none; }
+  .preview-pane-header a:hover { text-decoration: underline; }
+  #preview-iframe { flex: 1; border: none; width: 100%; height: 100%; background: #010409; }
+  .preview-offline {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; color: var(--muted); font-size: 13px; text-align: center; padding: 20px;
+  }
+  .preview-offline svg { opacity: .2; }
+  .preview-offline p { line-height: 1.6; }
+  .preview-offline code { background: #1f2937; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+
+  /* ── Sidebar ── */
+  aside {
+    width: 264px; flex-shrink: 0;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .sidebar-header span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .btn-icon {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius); font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-icon:hover { opacity: .85; }
+
+  .ws-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .ws-item {
+    padding: 9px 11px; border-radius: var(--radius); cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px;
+    transition: background .1s; margin-bottom: 2px; border: 1px solid transparent;
+  }
+  .ws-item:hover { background: #1c2330; }
+  .ws-item.active { background: #1c2a3a; border-color: #2d4a6e; }
+  .ws-name { font-size: 13px; font-weight: 500; }
+  .ws-sub  { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-meta { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  .pill {
+    font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 600; border: 1px solid;
+  }
+  .pill.built    { color: var(--green);  border-color: var(--green);  background: #0a2218; }
+  .pill.unbuilt  { color: var(--yellow); border-color: var(--yellow); background: #221a08; }
+  .pill.building { color: var(--purple); border-color: var(--purple); background: #160a22; animation: blink 1.2s infinite; }
+  .pill.error    { color: var(--red);    border-color: var(--red);    background: #220a0a; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Main ── */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 10px; color: var(--muted);
+  }
+  .empty-state svg { opacity: .25; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── Detail ── */
+  .detail { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+
+  .detail-header {
+    padding: 16px 20px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .detail-title { font-size: 18px; font-weight: 700; }
+  .detail-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .detail-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: var(--radius);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); transition: opacity .15s;
+    background: transparent; color: var(--text);
+  }
+  .btn:hover { opacity: .8; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.success { background: var(--green);  border-color: var(--green);  color: #fff; }
+  .btn.danger  { border-color: var(--red);  color: var(--red); }
+  .btn.warn    { border-color: var(--yellow); color: var(--yellow); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--surface); }
+  .tab {
+    padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent; transition: color .15s;
+    user-select: none; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  /* ── Tab panels ── */
+  .tab-panels { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .tab-panel { display: none; flex: 1; overflow-y: auto; padding: 18px 20px; flex-direction: column; gap: 18px; min-height: 0; }
+  .tab-panel.active { display: flex; }
+
+  /* ── Stat cards ── */
+  .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+  }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+  .stat-value { font-size: 20px; font-weight: 700; }
+  .stat-sub   { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Log ── */
+  .log-section { display: flex; flex-direction: column; gap: 6px; }
+  .log-header {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
+  }
+  .log-box {
+    background: #010409; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; font-family: 'SF Mono','Fira Mono',monospace; font-size: 11.5px;
+    line-height: 1.6; height: 260px; overflow-y: auto; color: #cdd9e5; flex-shrink: 0;
+  }
+  .log-line { white-space: pre-wrap; word-break: break-all; }
+  .log-line.stderr { color: var(--red); }
+  .log-line.system { color: var(--muted); font-style: italic; }
+  .log-line.done   { color: var(--green); }
+  .log-placeholder { color: var(--muted); font-style: italic; }
+
+  /* ── Script editor ── */
+  .script-editor-wrap {
+    display: flex; flex-direction: column; gap: 10px;
+    flex: 1; min-height: 0; overflow: hidden;
+  }
+  .editor-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .editor-toolbar .spacer { flex: 1; }
+  .editor-status { font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .editor-status.ok   { color: var(--green); }
+  .editor-status.err  { color: var(--red); }
+  .editor-status.warn { color: var(--yellow); }
+
+  .paste-hint { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .paste-hint code { background: #1f2937; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+
+  #script-textarea {
+    flex: 1; min-height: 300px; resize: vertical;
+    background: #010409; border: 1px solid var(--border); color: #cdd9e5;
+    border-radius: var(--radius); padding: 12px 14px;
+    font-family: 'SF Mono','Fira Mono',monospace; font-size: 12px; line-height: 1.6;
+    outline: none; transition: border-color .15s; tab-size: 2;
+  }
+  #script-textarea:focus { border-color: var(--accent); }
+  #script-textarea.invalid { border-color: var(--red); }
+  #script-textarea.valid { border-color: var(--green); }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px; width: 440px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { font-size: 17px; font-weight: 700; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .form-group input {
+    background: #010409; border: 1px solid var(--border); color: var(--text);
+    border-radius: var(--radius); padding: 8px 11px; font-size: 14px;
+    outline: none; font-family: inherit; transition: border-color .15s;
+  }
+  .form-group input:focus { border-color: var(--accent); }
+  .form-hint { font-size: 11px; color: var(--muted); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+  <h1>Video Workspace Studio</h1>
+  <span class="badge">Local</span>
+  <div class="remotion-status">
+    <div class="dot" id="remotion-dot"></div>
+    <span id="remotion-label">Remotion Studio</span>
+    <button class="btn" style="padding:3px 9px;font-size:11px;margin-left:2px" onclick="openRemotion()">Open</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-header">
+      <span>Workspaces</span>
+      <button class="btn-icon" onclick="showNewModal()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New
+      </button>
+    </div>
+    <div class="ws-list" id="ws-list">
+      <div style="padding:18px;text-align:center;color:var(--muted);font-size:12px">Loading…</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+    <div class="empty-state">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <p>Select a workspace to get started</p>
+    </div>
+  </main>
+
+  <!-- Preview pane -->
+  <div class="resize-handle" id="resize-handle"></div>
+  <div class="preview-pane" id="preview-pane">
+    <div class="preview-pane-header">
+      <span>Remotion Preview</span>
+      <a id="preview-ext-link" href="http://localhost:3000" target="_blank">Open ↗</a>
+    </div>
+    <div class="preview-offline" id="preview-offline">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <p>Remotion Studio is not running.<br>Start it with:<br><code>npm run preview</code></p>
+      <button class="btn primary" onclick="startAndPreview()" style="margin-top:4px">Start Remotion Studio</button>
+    </div>
+    <iframe id="preview-iframe" style="display:none" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+</div>
+
+<!-- New Workspace Modal -->
+<div class="modal-backdrop hidden" id="modal-backdrop" onclick="handleBackdropClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2>New Workspace</h2>
+    <div class="form-group">
+      <label>Slug <span style="color:var(--red)">*</span></label>
+      <input id="new-slug" type="text" placeholder="my-video" autocomplete="off" />
+      <span class="form-hint">Lowercase letters, numbers, hyphens — used as directory name.</span>
+    </div>
+    <div class="form-group">
+      <label>Title</label>
+      <input id="new-title" type="text" placeholder="My Video Title" />
+    </div>
+    <div class="form-group">
+      <label>Subtitle</label>
+      <input id="new-subtitle" type="text" placeholder="A short description" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="hideNewModal()">Cancel</button>
+      <button class="btn primary" onclick="createWorkspace()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const API = 'http://localhost:4000/api';
+
+// ─── Per-workspace isolated state ────────────────────────────────────────────
+// Each slug gets its own state. Selecting a different workspace never
+// leaks logs, editor content, or job handles from another workspace.
+const WS_STATE = {};
+
+function getState(slug) {
+  if (!WS_STATE[slug]) {
+    WS_STATE[slug] = {
+      scriptText:  null,   // string | null (null = not loaded yet)
+      scriptDirty: false,
+      scriptValid: true,
+      buildEs:     null,   // live EventSource
+      renderEs:    null,
+      buildLog:    [],     // [{line, stream}]
+      renderLog:   [],
+      activeTab:   'overview',
+    };
+  }
+  return WS_STATE[slug];
+}
+
+// ─── Global ───────────────────────────────────────────────────────────────────
+let allWorkspaces = [];
+let activeSlug    = null;
+
+// ─── Preview pane resize ──────────────────────────────────────────────────────
+const PREVIEW_WIDTH_KEY = 'studio:previewWidth';
+const PREVIEW_MIN = 280;    // px — minimum preview pane width
+const PREVIEW_MAX_RATIO = 0.85; // fraction of total layout width
+
+function initResize() {
+  const handle  = document.getElementById('resize-handle');
+  const preview = document.getElementById('preview-pane');
+  const layout  = document.querySelector('.layout');
+
+  // Restore or default to 60% of layout width
+  const saved = parseInt(localStorage.getItem(PREVIEW_WIDTH_KEY), 10);
+  const initialWidth = saved > 0 ? saved : Math.round(layout.offsetWidth * 0.60);
+  preview.style.width = initialWidth + 'px';
+
+  let startX, startW;
+
+  const onMove = (e) => {
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const delta   = startX - clientX;           // dragging left = wider preview
+    const maxW    = Math.round(layout.offsetWidth * PREVIEW_MAX_RATIO);
+    const newW    = Math.min(maxW, Math.max(PREVIEW_MIN, startW + delta));
+    preview.style.width = newW + 'px';
+  };
+
+  const onUp = (e) => {
+    handle.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    // Prevent iframe from eating pointer events during drag
+    const iframe = document.getElementById('preview-iframe');
+    if (iframe) iframe.style.pointerEvents = '';
+    localStorage.setItem(PREVIEW_WIDTH_KEY, parseInt(preview.style.width, 10));
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup',   onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend',  onUp);
+  };
+
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    startX = e.clientX;
+    startW = preview.offsetWidth;
+    handle.classList.add('dragging');
+    document.body.style.cursor    = 'col-resize';
+    document.body.style.userSelect = 'none';
+    // Prevent iframe from swallowing mousemove events
+    const iframe = document.getElementById('preview-iframe');
+    if (iframe) iframe.style.pointerEvents = 'none';
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup',   onUp);
+  });
+
+  handle.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+    startW = preview.offsetWidth;
+    handle.classList.add('dragging');
+    document.addEventListener('touchmove', onMove, {passive: false});
+    document.addEventListener('touchend',  onUp);
+  }, {passive: true});
+
+  // Double-click handle → reset to 60%
+  handle.addEventListener('dblclick', () => {
+    const w = Math.round(layout.offsetWidth * 0.60);
+    preview.style.width = w + 'px';
+    localStorage.setItem(PREVIEW_WIDTH_KEY, w);
+  });
+}
+
+async function init() {
+  initResize();
+  await Promise.all([loadWorkspaces(), checkRemotion()]);
+  setInterval(checkRemotion, 5000);
+  setInterval(bgRefresh, 3000);
+}
+
+// Lightweight background refresh — only updates sidebar pill + stat cards
+async function bgRefresh() {
+  if (!activeSlug) return;
+  try {
+    const res = await fetch(`${API}/workspaces/${activeSlug}`);
+    if (!res.ok) return;
+    const ws = await res.json();
+    allWorkspaces = allWorkspaces.map(w => w.slug === ws.slug ? ws : w);
+    updateSidebarItem(ws);
+    updateStatCards(ws);
+  } catch {}
+}
+
+// ─── Workspace list ───────────────────────────────────────────────────────────
+async function loadWorkspaces() {
+  try {
+    const res = await fetch(`${API}/workspaces`);
+    allWorkspaces = await res.json();
+    renderSidebar();
+  } catch {
+    document.getElementById('ws-list').innerHTML =
+      `<div style="padding:14px;color:var(--red);font-size:12px">⚠ Cannot reach API.<br><code>npm run studio</code></div>`;
+  }
+}
+
+function renderSidebar() {
+  const list = document.getElementById('ws-list');
+  if (!allWorkspaces.length) {
+    list.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:12px">No workspaces.<br>Click <strong>New</strong> to create one.</div>`;
+    return;
+  }
+  list.innerHTML = allWorkspaces.map(wsItemHtml).join('');
+}
+
+function updateSidebarItem(ws) {
+  const el = document.querySelector(`.ws-item[data-slug="${ws.slug}"]`);
+  if (!el) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = wsItemHtml(ws);
+  el.replaceWith(tmp.firstElementChild);
+}
+
+function wsItemHtml(ws) {
+  const st = ws.building ? 'building'
+           : ws.built    ? 'built'
+           : ws.buildStatus === 'error' ? 'error'
+           : 'unbuilt';
+  const stLabel = {building:'building…', built:'built', error:'error', unbuilt:'not built'}[st];
+  const dur = ws.totalDurationMs ? `${(ws.totalDurationMs/1000).toFixed(1)}s` : '';
+  return `<div class="ws-item${ws.slug===activeSlug?' active':''}" data-slug="${ws.slug}" onclick="selectWorkspace('${ws.slug}')">
+    <div class="ws-name">${esc(ws.title)}</div>
+    <div class="ws-sub">${esc(ws.subtitle || ws.slug)}</div>
+    <div class="ws-meta">
+      <span class="pill ${st}">${stLabel}</span>
+      ${dur?`<span style="font-size:10px;color:var(--muted)">${dur}</span>`:''}
+    </div>
+  </div>`;
+}
+
+// ─── Select workspace ─────────────────────────────────────────────────────────
+function selectWorkspace(slug) {
+  activeSlug = slug;
+  document.querySelectorAll('.ws-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.slug === slug));
+  renderDetail(allWorkspaces.find(w => w.slug === slug));
+  navigatePreview(slug);
+}
+
+// ─── Preview iframe ───────────────────────────────────────────────────────────
+let remotionOnline = false;
+
+// Remotion Studio uses path-based routing: http://localhost:3000/<CompositionId>
+function compositionUrl(slug) {
+  const ws = allWorkspaces.find(w => w.slug === slug);
+  const id = ws?.compositionId ?? (slug ? slug[0].toUpperCase() + slug.slice(1) : '');
+  return id ? `http://localhost:3000/${id}` : 'http://localhost:3000';
+}
+
+function navigatePreview(slug) {
+  if (!remotionOnline) return;
+  const url    = slug ? compositionUrl(slug) : 'http://localhost:3000';
+  const iframe  = document.getElementById('preview-iframe');
+  const extLink = document.getElementById('preview-ext-link');
+  if (iframe) iframe.src = url;
+  if (extLink) extLink.href = url;
+}
+
+// ─── Render detail ────────────────────────────────────────────────────────────
+function renderDetail(ws) {
+  const st = getState(ws.slug);
+  const s  = ws.slug;
+
+  document.getElementById('main').innerHTML = `
+<div class="detail" id="detail-${s}">
+  <div class="detail-header">
+    <div>
+      <div class="detail-title">${esc(ws.title)}</div>
+      <div class="detail-sub">${esc(ws.subtitle||'')} &nbsp;·&nbsp; <code style="font-size:11px;color:var(--muted)">${s}</code></div>
+    </div>
+    <div class="detail-actions">
+      <button class="btn primary" id="btn-build-${s}" onclick="startBuild('${s}')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Build
+      </button>
+      <button class="btn success" id="btn-render-${s}" onclick="startRender('${s}')" ${ws.built?'':'disabled'}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        Render MP4
+      </button>
+      <button class="btn danger" onclick="deleteWorkspace('${s}')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab${st.activeTab==='overview'?' active':''}" onclick="switchTab('${s}','overview')">Overview</div>
+    <div class="tab${st.activeTab==='script'?' active':''}" onclick="switchTab('${s}','script')">Script<span id="dirty-dot-${s}" style="display:${st.scriptDirty?'inline':'none'};color:var(--yellow);margin-left:4px">●</span></div>
+    <div class="tab${st.activeTab==='build'?' active':''}" onclick="switchTab('${s}','build')">Build Log</div>
+    <div class="tab${st.activeTab==='render'?' active':''}" onclick="switchTab('${s}','render')">Render Log</div>
+  </div>
+
+  <div class="tab-panels">
+
+    <!-- Overview -->
+    <div class="tab-panel${st.activeTab==='overview'?' active':''}" id="tp-overview-${s}">
+      <div class="stat-row" id="stat-row-${s}">${statCardsHtml(ws)}</div>
+    </div>
+
+    <!-- Script editor -->
+    <div class="tab-panel${st.activeTab==='script'?' active':''}" id="tp-script-${s}">
+      <div class="script-editor-wrap">
+        <div class="editor-toolbar">
+          <button class="btn" onclick="loadScript('${s}')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Load from disk
+          </button>
+          <button class="btn warn" onclick="pasteClipboard('${s}')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+            Paste JSON
+          </button>
+          <button class="btn" onclick="formatScript('${s}')">Format</button>
+          <div class="spacer"></div>
+          <span class="editor-status" id="script-status-${s}"></span>
+          <button class="btn primary" id="btn-save-${s}" onclick="saveScript('${s}')" disabled>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save
+          </button>
+        </div>
+        <p class="paste-hint">Edit JSON directly &nbsp;·&nbsp; or click <strong>Paste JSON</strong> to overwrite with clipboard &nbsp;·&nbsp; <kbd>Cmd+S</kbd> to save &nbsp;·&nbsp; <kbd>Tab</kbd> indents</p>
+        <textarea id="script-textarea"
+          placeholder='Paste your narration-script.json here, or click "Load from disk"…'
+          oninput="onEditorInput('${s}')"
+          onkeydown="onEditorKeyDown(event,'${s}')"
+          spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <!-- Build log -->
+    <div class="tab-panel${st.activeTab==='build'?' active':''}" id="tp-build-${s}">
+      <div class="log-section">
+        <div class="log-header">
+          <span>Build Log</span>
+          <span id="build-lbl-${s}" style="color:${statusColor(ws.buildStatus)}">${ws.buildStatus}</span>
+        </div>
+        <div class="log-box" id="build-log-${s}">${logLinesHtml(st.buildLog,'Run "Build" to generate TTS audio and captions…')}</div>
+      </div>
+    </div>
+
+    <!-- Render log -->
+    <div class="tab-panel${st.activeTab==='render'?' active':''}" id="tp-render-${s}">
+      <div class="log-section">
+        <div class="log-header">
+          <span>Render Log</span>
+          <span id="render-lbl-${s}" style="color:${statusColor(ws.renderStatus)}">${ws.renderStatus}</span>
+          ${ws.outputMp4?`<button onclick="revealMp4('${esc(s)}')" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0">📂 Show in Finder</button>`:''}
+        </div>
+        <div class="log-box" id="render-log-${s}">${logLinesHtml(st.renderLog,'Run "Render MP4" after building…')}</div>
+      </div>
+    </div>
+
+  </div>
+</div>`;
+
+  // Restore editor content if already loaded
+  if (st.activeTab === 'script') {
+    if (st.scriptText === null) loadScript(s);
+    else { const ta = document.getElementById('script-textarea'); if (ta) ta.value = st.scriptText; refreshScriptUI(s); }
+  }
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+function switchTab(slug, tab) {
+  if (activeSlug !== slug) return;
+  const st = getState(slug);
+  st.activeTab = tab;
+  ['overview','script','build','render'].forEach((t, i) => {
+    document.querySelectorAll(`#detail-${slug} .tab`)[i]?.classList.toggle('active', t === tab);
+    document.getElementById(`tp-${t}-${slug}`)?.classList.toggle('active', t === tab);
+  });
+  if (tab === 'script') {
+    if (st.scriptText === null) loadScript(slug);
+    else { const ta = document.getElementById('script-textarea'); if (ta) ta.value = st.scriptText; refreshScriptUI(slug); }
+  }
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+function statCardsHtml(ws) {
+  const dur = ws.totalDurationMs ? (ws.totalDurationMs/1000).toFixed(1)+'s' : '—';
+  return `
+  <div class="stat-card"><div class="stat-label">Segments</div><div class="stat-value">${ws.segments}</div><div class="stat-sub">narration lines</div></div>
+  <div class="stat-card"><div class="stat-label">Chapters</div><div class="stat-value">${ws.chapters}</div><div class="stat-sub">video sections</div></div>
+  <div class="stat-card"><div class="stat-label">Duration</div><div class="stat-value">${dur}</div><div class="stat-sub">${ws.durationInFrames?ws.durationInFrames+' frames @30fps':'not built yet'}</div></div>
+  <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:14px;color:${ws.built?'var(--green)':'var(--yellow)'}">${ws.built?'✓ Built':'○ Not built'}</div><div class="stat-sub">${ws.outputMp4?'🎬 MP4 ready':'no MP4 yet'}</div></div>`;
+}
+
+function updateStatCards(ws) {
+  const el = document.getElementById(`stat-row-${ws.slug}`);
+  if (el) el.innerHTML = statCardsHtml(ws);
+  const rbl = document.getElementById(`render-lbl-${ws.slug}`);
+  if (rbl) { rbl.textContent = ws.renderStatus; rbl.style.color = statusColor(ws.renderStatus); }
+}
+
+// ─── Script editor ────────────────────────────────────────────────────────────
+async function loadScript(slug) {
+  setScriptStatus(slug, 'Loading…', '');
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/script`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const obj  = await res.json();
+    const text = JSON.stringify(obj, null, 2);
+    const st = getState(slug);
+    st.scriptText  = text;
+    st.scriptDirty = false;
+    st.scriptValid = true;
+    const ta = document.getElementById('script-textarea');
+    if (ta) ta.value = text;
+    validateScript(slug);
+  } catch (e) {
+    setScriptStatus(slug, `Load failed: ${e.message}`, 'err');
+  }
+}
+
+async function pasteClipboard(slug) {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) { setScriptStatus(slug, 'Clipboard is empty', 'warn'); return; }
+    applyText(slug, text);
+  } catch {
+    setScriptStatus(slug, 'Clipboard denied — paste manually with Cmd+V', 'warn');
+  }
+}
+
+function applyText(slug, text) {
+  const st = getState(slug);
+  st.scriptText  = text;
+  st.scriptDirty = true;
+  const ta = document.getElementById('script-textarea');
+  if (ta) { ta.value = text; ta.scrollTop = 0; }
+  validateScript(slug);
+}
+
+function onEditorInput(slug) {
+  const ta = document.getElementById('script-textarea');
+  if (!ta) return;
+  const st = getState(slug);
+  st.scriptText  = ta.value;
+  st.scriptDirty = true;
+  validateScript(slug);
+}
+
+function onEditorKeyDown(e, slug) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ta = e.target, s = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.slice(0,s) + '  ' + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = s + 2;
+    onEditorInput(slug);
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    e.preventDefault();
+    saveScript(slug);
+  }
+}
+
+function validateScript(slug) {
+  const st = getState(slug);
+  const text = st.scriptText ?? '';
+  try {
+    const obj = JSON.parse(text);
+    const ok  = Array.isArray(obj?.segments) && Array.isArray(obj?.chapters);
+    st.scriptValid = ok;
+    if (ok) setScriptStatus(slug, `✓ Valid — ${obj.segments.length} segments, ${obj.chapters.length} chapters`, 'ok');
+    else     setScriptStatus(slug, '⚠ Missing "segments" or "chapters" array', 'warn');
+  } catch (e) {
+    st.scriptValid = false;
+    setScriptStatus(slug, `✗ ${e.message}`, 'err');
+  }
+  refreshScriptUI(slug);
+}
+
+function formatScript(slug) {
+  const st = getState(slug);
+  if (!st.scriptText) return;
+  try {
+    const pretty = JSON.stringify(JSON.parse(st.scriptText), null, 2);
+    applyText(slug, pretty);
+  } catch (e) {
+    setScriptStatus(slug, `Cannot format: ${e.message}`, 'err');
+  }
+}
+
+async function saveScript(slug) {
+  const st = getState(slug);
+  if (!st.scriptValid || !st.scriptText) return;
+
+  const btn = document.getElementById(`btn-save-${slug}`);
+  if (btn) btn.disabled = true;
+  setScriptStatus(slug, 'Saving…', '');
+
+  try {
+    const obj = JSON.parse(st.scriptText);
+    const res = await fetch(`${API}/workspaces/${slug}/script`, {
+      method:  'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify(obj),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    st.scriptDirty = false;
+    setScriptStatus(slug, `✓ Saved — ${data.segments} segments, ${data.chapters} chapters`, 'ok');
+    // Refresh sidebar + stat cards
+    const wsRes = await fetch(`${API}/workspaces/${slug}`);
+    if (wsRes.ok) {
+      const ws = await wsRes.json();
+      allWorkspaces = allWorkspaces.map(w => w.slug === slug ? ws : w);
+      updateSidebarItem(ws);
+      updateStatCards(ws);
+    }
+  } catch (e) {
+    setScriptStatus(slug, `✗ Save failed: ${e.message}`, 'err');
+  } finally {
+    refreshScriptUI(slug);
+  }
+}
+
+function setScriptStatus(slug, msg, cls) {
+  const el = document.getElementById(`script-status-${slug}`);
+  if (!el) return;
+  el.textContent = msg;
+  el.className   = 'editor-status' + (cls ? ` ${cls}` : '');
+}
+
+function refreshScriptUI(slug) {
+  const st = getState(slug);
+  const ta  = document.getElementById('script-textarea');
+  if (ta) {
+    ta.classList.toggle('invalid', !st.scriptValid && !!st.scriptText);
+    ta.classList.toggle('valid',    st.scriptValid && !!st.scriptText);
+  }
+  const saveBtn = document.getElementById(`btn-save-${slug}`);
+  if (saveBtn) saveBtn.disabled = !(st.scriptDirty && st.scriptValid);
+  const dot = document.getElementById(`dirty-dot-${slug}`);
+  if (dot) dot.style.display = st.scriptDirty ? 'inline' : 'none';
+}
+
+// ─── Build ────────────────────────────────────────────────────────────────────
+function startBuild(slug) {
+  const btn = document.getElementById(`btn-build-${slug}`);
+  if (btn) btn.disabled = true;
+  switchTab(slug, 'build');
+  clearLog(slug, 'build');
+
+  fetch(`${API}/build/${slug}`, {method:'POST'})
+    .then(r => r.json())
+    .then(r => {
+      if (r.error) { appendLine(slug,'build',r.error,'stderr'); if(btn) btn.disabled=false; return; }
+      subscribeJob(slug, 'build');
+    });
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function startRender(slug) {
+  const btn = document.getElementById(`btn-render-${slug}`);
+  if (btn) btn.disabled = true;
+  switchTab(slug, 'render');
+  clearLog(slug, 'render');
+
+  fetch(`${API}/render/${slug}`, {method:'POST'})
+    .then(r => r.json())
+    .then(r => {
+      if (r.error) { appendLine(slug,'render',r.error,'stderr'); if(btn) btn.disabled=false; return; }
+      subscribeJob(slug, 'render');
+    });
+}
+
+function revealMp4(slug) {
+  fetch(`${API}/reveal/${slug}`)
+    .then(r => r.json())
+    .then(r => { if (r.error) alert(r.error); });
+}
+
+// ─── SSE ─────────────────────────────────────────────────────────────────────
+function subscribeJob(slug, kind) {
+  const st    = getState(slug);
+  const esKey = `${kind}Es`;
+  if (st[esKey]) { st[esKey].close(); st[esKey] = null; }
+
+  const es = new EventSource(`${API}/${kind}/${slug}/status`);
+  st[esKey] = es;
+
+  es.onmessage = (e) => {
+    // Strict isolation: discard events if this state object no longer belongs
+    // to the current slug's state (shouldn't happen, but be safe)
+    if (WS_STATE[slug] !== st) { es.close(); return; }
+
+    const data = JSON.parse(e.data);
+    if (data.done) {
+      es.close();
+      st[esKey] = null;
+      const lbl = document.getElementById(`${kind}-lbl-${slug}`);
+      if (lbl) { lbl.textContent = data.status; lbl.style.color = statusColor(data.status); }
+      appendLine(slug, kind, data.status==='done' ? '✓ Done' : '✗ Error', data.status==='done'?'done':'stderr');
+      const btn = document.getElementById(`btn-${kind}-${slug}`);
+      if (btn) btn.disabled = false;
+      if (kind === 'build') loadWorkspaces();
+      return;
+    }
+    if (data.line !== undefined) appendLine(slug, kind, data.line, data.stream);
+  };
+  es.onerror = () => { es.close(); st[esKey] = null; };
+}
+
+function clearLog(slug, kind) {
+  getState(slug)[`${kind}Log`] = [];
+  const box = document.getElementById(`${kind}-log-${slug}`);
+  if (box) box.innerHTML = '';
+}
+
+function appendLine(slug, kind, line, stream) {
+  getState(slug)[`${kind}Log`].push({line, stream});
+  const box = document.getElementById(`${kind}-log-${slug}`);
+  if (!box) return;
+  const placeholder = box.querySelector('.log-placeholder');
+  if (placeholder) placeholder.remove();
+  const div = document.createElement('div');
+  div.className = 'log-line ' + (stream||'');
+  div.textContent = line;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function logLinesHtml(lines, placeholder) {
+  if (!lines.length) return `<span class="log-placeholder">${esc(placeholder)}</span>`;
+  return lines.map(({line,stream}) =>
+    `<div class="log-line ${esc(stream||'')}">${esc(line)}</div>`).join('');
+}
+
+// ─── Delete ───────────────────────────────────────────────────────────────────
+async function deleteWorkspace(slug) {
+  if (!confirm(`Delete workspace "${slug}"?\nAll generated files will be removed. This cannot be undone.`)) return;
+  await fetch(`${API}/workspaces/${slug}`, {method:'DELETE'});
+  delete WS_STATE[slug];   // drop isolated state
+  activeSlug = null;
+  document.getElementById('main').innerHTML = `<div class="empty-state"><p>Workspace deleted.</p></div>`;
+  await loadWorkspaces();
+}
+
+// ─── New workspace modal ──────────────────────────────────────────────────────
+function showNewModal() {
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  setTimeout(() => document.getElementById('new-slug').focus(), 40);
+}
+function hideNewModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+  ['new-slug','new-title','new-subtitle'].forEach(id => document.getElementById(id).value = '');
+}
+function handleBackdropClick(e) {
+  if (e.target === document.getElementById('modal-backdrop')) hideNewModal();
+}
+
+async function createWorkspace() {
+  const slug     = document.getElementById('new-slug').value.trim().toLowerCase();
+  const title    = document.getElementById('new-title').value.trim() || `New Video – ${slug}`;
+  const subtitle = document.getElementById('new-subtitle').value.trim();
+  if (!slug) { alert('Slug is required'); return; }
+  if (!/^[a-z0-9-]+$/.test(slug)) { alert('Slug: lowercase letters, numbers, hyphens only'); return; }
+
+  const res  = await fetch(`${API}/workspaces`, {
+    method:  'POST',
+    headers: {'Content-Type':'application/json'},
+    body:    JSON.stringify({slug, title, subtitle}),
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  hideNewModal();
+  await loadWorkspaces();
+  selectWorkspace(slug);
+}
+
+// ─── Remotion ────────────────────────────────────────────────────────────────
+async function checkRemotion() {
+  try {
+    const {running} = await fetch(`${API}/remotion/status`).then(r => r.json());
+    const wasOnline = remotionOnline;
+    remotionOnline  = running;
+
+    document.getElementById('remotion-dot').className = 'dot' + (running ? ' online' : '');
+    document.getElementById('remotion-label').textContent =
+      running ? 'Remotion Studio :3000' : 'Remotion Studio (offline)';
+
+    const iframe   = document.getElementById('preview-iframe');
+    const offline  = document.getElementById('preview-offline');
+    if (running) {
+      if (iframe)  iframe.style.display  = 'block';
+      if (offline) offline.style.display = 'none';
+      // On first transition to online, load the correct composition path
+      if (!wasOnline && iframe) {
+        const url = activeSlug ? compositionUrl(activeSlug) : 'http://localhost:3000';
+        iframe.src = url;
+        const extLink = document.getElementById('preview-ext-link');
+        if (extLink) extLink.href = url;
+      }
+    } else {
+      if (iframe)  iframe.style.display  = 'none';
+      if (offline) offline.style.display = 'flex';
+    }
+  } catch {}
+}
+
+async function startAndPreview() {
+  await fetch(`${API}/remotion/start`, {method:'POST'}).catch(()=>{});
+  // Poll until online
+  let attempts = 0;
+  const poll = setInterval(async () => {
+    attempts++;
+    await checkRemotion();
+    if (remotionOnline || attempts > 20) clearInterval(poll);
+  }, 1500);
+}
+
+async function openRemotion() {
+  await fetch(`${API}/remotion/start`, {method:'POST'}).catch(()=>{});
+  const url = activeSlug ? compositionUrl(activeSlug) : 'http://localhost:3000';
+  setTimeout(() => window.open(url, '_blank'), 1200);
+}
+
+// ─── Utils ───────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function statusColor(s) {
+  return {done:'var(--green)',error:'var(--red)',running:'var(--purple)'}[s] ?? 'var(--muted)';
+}
+
+document.addEventListener('keydown', e => { if (e.key==='Escape') hideNewModal(); });
+
+init();
+</script>
+</body>
+</html>

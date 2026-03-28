@@ -1,0 +1,57 @@
+{
+  "fps": 30,
+  "totalDurationMs": 173199,
+  "durationInFrames": 5196,
+  "chapters": [
+    {
+      "id": "intro",
+      "startMs": 0,
+      "endMs": 27216,
+      "startFrame": 0,
+      "endFrame": 817
+    },
+    {
+      "id": "what",
+      "startMs": 27416,
+      "endMs": 51512,
+      "startFrame": 822,
+      "endFrame": 1546
+    },
+    {
+      "id": "how",
+      "startMs": 51712,
+      "endMs": 82968,
+      "startFrame": 1551,
+      "endFrame": 2490
+    },
+    {
+      "id": "paradigm",
+      "startMs": 83168,
+      "endMs": 104720,
+      "startFrame": 2495,
+      "endFrame": 3142
+    },
+    {
+      "id": "compare",
+      "startMs": 104920,
+      "endMs": 129192,
+      "startFrame": 3147,
+      "endFrame": 3876
+    },
+    {
+      "id": "strategy",
+      "startMs": 129392,
+      "endMs": 156120,
+      "startFrame": 3881,
+      "endFrame": 4684
+    },
+    {
+      "id": "closing",
+      "startMs": 156320,
+      "endMs": 172256,
+      "startFrame": 4689,
+      "endFrame": 5168
+    }
+  ],
+  "workspace": "symphony"
+}

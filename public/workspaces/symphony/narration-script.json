@@ -1,0 +1,367 @@
+{
+  "title": "Paperclip：零人力公司的 AI 编排引擎",
+  "subtitle": "从单代理工具到公司级操作系统，AI 如何自主运营完整业务",
+  "voiceProvider": "doubao",
+  "tts": {
+    "encoding": "mp3",
+    "rate": 24000,
+    "speedRatio": 1.08,
+    "volumeRatio": 1,
+    "pitchRatio": 1,
+    "silenceDuration": 0,
+    "language": "cn",
+    "storytelling": "通用",
+    "gapMs": 200,
+    "endPadMs": 900
+  },
+  "segments": [
+    {
+      "chapterId": "intro",
+      "text": "2025 年初，一个名为 Paperclip 的项目在 GitHub 悄然上线。它不是另一个 AI 聊天机器人，也不是代码补全工具。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "它是一个公司级操作系统——让 AI 代理团队像真实员工一样协作，运营完整的业务。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "到 2026 年 3 月，Paperclip 已支持 16 家公司模板、440 多个专业化代理，成为零人力公司领域最成熟的开源实现。"
+    },
+    {
+      "chapterId": "intro",
+      "text": "今天，咱们就来拆解这个让 AI 从工具变成团队的核心引擎。"
+    },
+    {
+      "chapterId": "what",
+      "text": "首先，Paperclip 到底是什么？简单来说，它是一个 AI 代理编排平台。"
+    },
+    {
+      "chapterId": "what",
+      "text": "如果说单个 AI 代理是员工，那 Paperclip 就是整个公司——提供组织架构、任务分配、预算管理和治理审批。"
+    },
+    {
+      "chapterId": "what",
+      "text": "它的核心理念只有一个：把公司作为基本构建单元，而不是单个代理。"
+    },
+    {
+      "chapterId": "what",
+      "text": "开发者可以带入自己的 AI 代理，设定业务目标，通过统一仪表板跟踪工作进度和成本。"
+    },
+    {
+      "chapterId": "how",
+      "text": "那 Paperclip 是怎么工作的？它的架构分为四层。"
+    },
+    {
+      "chapterId": "how",
+      "text": "第一层是心跳调度。代理不是持续运行，而是按预定时间间隔唤醒，比如每 30 秒、每小时或每天。"
+    },
+    {
+      "chapterId": "how",
+      "text": "第二层是适配器架构。支持任何 AI 代理运行时，OpenClaw、Claude Code、Codex 都能接入。"
+    },
+    {
+      "chapterId": "how",
+      "text": "第三层是成本控制。为每个代理设置月度预算上限，达到限制自动停止，防止 Token 消耗失控。"
+    },
+    {
+      "chapterId": "how",
+      "text": "第四层是治理机制。人类管理者保留审批权，可以覆盖策略、暂停或终止代理。"
+    },
+    {
+      "chapterId": "paradigm",
+      "text": "Paperclip 背后有一套更深的理念，叫做零人力公司范式。"
+    },
+    {
+      "chapterId": "paradigm",
+      "text": "2024 年的工具提供 AI 助手，2025 年的工具提供 AI 代理，2026 年的工具正在提供 AI 组织。"
+    },
+    {
+      "chapterId": "paradigm",
+      "text": "真正的力量不在于单个代理有多强，而在于多个专业化代理如何协同工作。"
+    },
+    {
+      "chapterId": "paradigm",
+      "text": "工程师的核心职责，从写代码变成了设计组织架构和构建反馈回路。"
+    },
+    {
+      "chapterId": "compare",
+      "text": "同期还有两个竞品值得对比：LangGraph 和 CrewAI。"
+    },
+    {
+      "chapterId": "compare",
+      "text": "LangGraph 专注工作流编排，适合确定性任务，但缺少企业级特性。"
+    },
+    {
+      "chapterId": "compare",
+      "text": "CrewAI 角色驱动，轻量级易上手，但不支持心跳调度和成本控制。"
+    },
+    {
+      "chapterId": "compare",
+      "text": "Paperclip 的差异化在于：它是唯一提供完整公司治理、审计日志和多公司隔离的平台。"
+    },
+    {
+      "chapterId": "compare",
+      "text": "选 LangGraph 做工作流，选 CrewAI 做原型，选 Paperclip 运营真实业务。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "如果你想亲自实践 Paperclip，有五步走策略。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "第一步，理解核心概念：心跳、组织结构、目标对齐、治理。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "第二步，搭建本地环境，使用 npx paperclipai onboard 一键安装。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "第三步，集成第一个代理，推荐从 OpenClaw 开始，文档最完善。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "第四步，构建完整公司，设计多层级组织结构，实现任务委派。"
+    },
+    {
+      "chapterId": "strategy",
+      "text": "第五步，优化和扩展，性能调优、多公司管理、生产部署。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "Paperclip 代表的不是工具升级，而是范式转变。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "从使用 AI 工具，到运营 AI 公司。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "真正稀缺的，不是会调用 API 的人，而是能设计组织、构建治理的人。"
+    },
+    {
+      "chapterId": "closing",
+      "text": "零人力公司不再是未来，而是现在。开始构建你的 AI 公司吧。"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "intro",
+      "index": "00",
+      "title": "Paperclip 诞生",
+      "kicker": "2025 年开源项目",
+      "summary": "Paperclip 是公司级 AI 代理编排平台，让 AI 代理团队像真实员工一样协作运营完整业务，2026 年已成为零人力公司领域最成熟的开源实现。",
+      "bullets": [
+        "2025 年初 GitHub 开源",
+        "16 家公司模板，440+ 专业化代理",
+        "从 AI 工具到 AI 组织的范式转变"
+      ],
+      "accent": "#F25F4C",
+      "variant": "hero",
+      "cards": [
+        {
+          "title": "开源时间",
+          "value": "2025 年初",
+          "detail": "GitHub 热门开源项目"
+        },
+        {
+          "title": "代理规模",
+          "value": "440+ 代理",
+          "detail": "16 家公司模板可选"
+        },
+        {
+          "title": "技术栈",
+          "value": "Node.js + React",
+          "detail": "PostgreSQL 嵌入式数据库"
+        }
+      ]
+    },
+    {
+      "id": "what",
+      "index": "01",
+      "title": "Paperclip 是什么",
+      "kicker": "公司级编排平台",
+      "summary": "Paperclip 将公司作为基本构建单元，提供组织架构、任务分配、预算管理和治理审批等企业级功能，让开发者带入自己的 AI 代理运营完整业务。",
+      "bullets": [
+        "公司即原语，非单代理框架",
+        "自带代理，兼容 OpenClaw/Claude",
+        "统一仪表板跟踪进度和成本"
+      ],
+      "accent": "#FF8C42",
+      "variant": "flow",
+      "steps": [
+        {
+          "title": "定义组织",
+          "detail": "创建公司、部门、角色层级"
+        },
+        {
+          "title": "接入代理",
+          "detail": "通过适配器集成任意 AI 代理"
+        },
+        {
+          "title": "设定目标",
+          "detail": "配置任务、预算、心跳调度"
+        },
+        {
+          "title": "监控运营",
+          "detail": "仪表板跟踪进度、成本、日志"
+        }
+      ]
+    },
+    {
+      "id": "how",
+      "index": "02",
+      "title": "四层架构解析",
+      "kicker": "调度·适配·成本·治理",
+      "summary": "Paperclip 由心跳调度、适配器架构、成本控制、治理机制四层构成，实现代理的周期性唤醒、多运行时兼容、预算节流和人工干预。",
+      "bullets": [
+        "心跳调度：周期性唤醒，避免资源浪费",
+        "适配器：支持 OpenClaw/Claude/Codex",
+        "成本控制：月度预算上限，自动节流",
+        "治理机制：审批流程，人工覆盖策略"
+      ],
+      "accent": "#2EC4B6",
+      "variant": "pipeline",
+      "steps": [
+        {
+          "title": "心跳调度层",
+          "detail": "30 秒/小时/天周期性唤醒代理"
+        },
+        {
+          "title": "适配器层",
+          "detail": "HTTP/WebSocket 连接外部代理"
+        },
+        {
+          "title": "成本控制层",
+          "detail": "Token 预算监控与自动节流"
+        },
+        {
+          "title": "治理机制层",
+          "detail": "审批、暂停、终止代理权限"
+        }
+      ]
+    },
+    {
+      "id": "paradigm",
+      "index": "03",
+      "title": "零人力公司范式",
+      "kicker": "从工具到组织",
+      "summary": "Paperclip 代表 AI 编排的第三阶段：2024 年 AI 助手、2025 年 AI 代理、2026 年 AI 组织。真正的力量在于多代理协同而非单代理能力。",
+      "bullets": [
+        "2024 助手→2025 代理→2026 组织",
+        "多代理协同优于单代理强化",
+        "工程师职责：设计组织非写代码"
+      ],
+      "accent": "#00A6FB",
+      "variant": "matrix",
+      "panels": [
+        {
+          "title": "旧范式",
+          "body": "工程师调用单个 AI 工具完成具体任务，需要实时监督和手动整合输出。效率瓶颈在于人的注意力。",
+          "footer": "AI 作为工具"
+        },
+        {
+          "title": "新范式",
+          "body": "工程师设计组织架构和治理规则，AI 代理团队自主协作完成业务运营。效率瓶颈在于环境质量。",
+          "footer": "AI 作为团队"
+        },
+        {
+          "title": "核心要求",
+          "body": "清晰的目标对齐、可靠的心跳调度、可审计的治理日志——三者缺一不可实现零人力运营。",
+          "footer": "零人力公司"
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "index": "04",
+      "title": "竞品对比分析",
+      "kicker": "LangGraph vs CrewAI",
+      "summary": "LangGraph 专注工作流编排适合确定性任务，CrewAI 角色驱动轻量级易上手，Paperclip 是唯一提供完整公司治理和审计日志的平台。",
+      "bullets": [
+        "LangGraph：工作流编排，缺企业特性",
+        "CrewAI：角色协作，无心跳成本管控",
+        "Paperclip：公司治理，审计多公司隔离"
+      ],
+      "accent": "#7BC043",
+      "variant": "insight",
+      "stats": [
+        {
+          "label": "LangGraph 定位",
+          "value": "确定性工作流"
+        },
+        {
+          "label": "CrewAI 定位",
+          "value": "轻量级原型"
+        },
+        {
+          "label": "Paperclip 定位",
+          "value": "生产级运营"
+        },
+        {
+          "label": "共同趋势",
+          "value": "人管理·AI 执行"
+        }
+      ]
+    },
+    {
+      "id": "strategy",
+      "index": "05",
+      "title": "五步实践策略",
+      "kicker": "从入门到生产",
+      "summary": "实践 Paperclip 分五步：理解核心概念、搭建本地环境、集成第一个代理、构建完整公司、优化扩展生产部署，每步 1-2 周可完成。",
+      "bullets": [
+        "第一步：理解心跳/组织/目标/治理概念",
+        "第二步：npx paperclipai onboard 一键安装",
+        "第三步：集成 OpenClaw 作为首个代理",
+        "第四步：设计多层级组织结构",
+        "第五步：性能调优与生产部署"
+      ],
+      "accent": "#F4D35E",
+      "variant": "flow",
+      "steps": [
+        {
+          "title": "理论学习",
+          "detail": "阅读官方文档，理解核心概念"
+        },
+        {
+          "title": "环境搭建",
+          "detail": "本地部署 Paperclip 实例"
+        },
+        {
+          "title": "代理集成",
+          "detail": "配置适配器接入第一个代理"
+        },
+        {
+          "title": "公司构建",
+          "detail": "设计组织结构与任务委派"
+        },
+        {
+          "title": "生产优化",
+          "detail": "性能调优、多公司、监控告警"
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "index": "06",
+      "title": "范式转变时刻",
+      "kicker": "零人力公司已来",
+      "summary": "Paperclip 代表从使用 AI 工具到运营 AI 公司的范式转变。真正稀缺的是能设计组织、构建治理的工程师，零人力公司不再是未来而是现在。",
+      "bullets": [
+        "从 AI 工具到 AI 公司的范式转变",
+        "稀缺能力：设计组织构建治理",
+        "零人力公司已是可实现的现实"
+      ],
+      "accent": "#A855F7",
+      "variant": "closing",
+      "closingLines": [
+        "从使用 AI 工具，",
+        "到运营 AI 公司。",
+        "零人力公司，",
+        "不再是未来，",
+        "而是现在。"
+      ]
+    }
+  ]
+}

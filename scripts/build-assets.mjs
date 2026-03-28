@@ -9,12 +9,48 @@ const cwd = process.cwd();
 const fps = 30;
 const doubaoEndpoint = 'https://openspeech.bytedance.com/api/v1/tts';
 
-const outputDirs = {
-  publicGenerated: path.join(cwd, 'public', 'generated'),
-  segmentCache: path.join(cwd, '.cache', 'tts-segments'),
-  generatedData: path.join(cwd, 'src', 'data', 'generated'),
-  outputs: path.join(cwd, 'outputs'),
+// ---------------------------------------------------------------------------
+// Workspace resolution
+//
+// Usage:
+//   node scripts/build-assets.mjs [workspace-slug]
+//   VIDEO_WORKSPACE=symphony node scripts/build-assets.mjs
+//
+// If no workspace is given the script falls back to the legacy paths so
+// existing workflows are not broken.
+// ---------------------------------------------------------------------------
+const resolveWorkspace = () => {
+  const slug = process.argv[2] ?? process.env.VIDEO_WORKSPACE ?? null;
+
+  if (slug) {
+    const wsRoot = path.join(cwd, 'workspaces', slug);
+    const publicWs = path.join(cwd, 'public', 'workspaces', slug);
+    return {
+      slug,
+      scriptPath: path.join(wsRoot, 'narration-script.json'),
+      generatedData: path.join(wsRoot, 'generated'),
+      // publicGenerated = where narration.m4a lands (served as static asset)
+      publicGenerated: publicWs,
+      // publicGeneratedData = where mirrored JSON lands for Remotion fetch
+      publicGeneratedData: path.join(publicWs, 'generated'),
+      segmentCache: path.join(cwd, '.cache', 'tts-segments', slug),
+      outputs: path.join(cwd, 'outputs', slug),
+    };
+  }
+
+  // Legacy fallback (no workspace slug)
+  return {
+    slug: null,
+    scriptPath: path.join(cwd, 'src', 'data', 'narration-script.json'),
+    generatedData: path.join(cwd, 'src', 'data', 'generated'),
+    publicGenerated: path.join(cwd, 'public', 'generated'),
+    publicGeneratedData: null,
+    segmentCache: path.join(cwd, '.cache', 'tts-segments'),
+    outputs: path.join(cwd, 'outputs'),
+  };
 };
+
+const ws = resolveWorkspace();
 
 const parseEnvFile = async (filePath) => {
   const raw = await readFile(filePath, 'utf8');
@@ -53,7 +89,14 @@ const formatSrtTimestamp = (ms) => {
 };
 
 const ensureDirectories = async () => {
-  await Promise.all(Object.values(outputDirs).map((dir) => mkdir(dir, {recursive: true})));
+  const dirs = [
+    ws.publicGenerated,
+    ws.segmentCache,
+    ws.generatedData,
+    ws.outputs,
+  ];
+  if (ws.publicGeneratedData) dirs.push(ws.publicGeneratedData);
+  await Promise.all(dirs.map((dir) => mkdir(dir, {recursive: true})));
 };
 
 const getAudioDurationMs = async (filePath) => {
@@ -74,7 +117,7 @@ const createSilenceFile = async (durationMs) => {
   // Use WAV (PCM) for all intermediate files to avoid MP3/AAC encoder delay
   // accumulation across segments. Each MP3 carries ~576 samples of gapless
   // padding that shifts the timeline when ffmpeg concats them.
-  const silencePath = path.join(outputDirs.segmentCache, `silence-${durationMs}.wav`);
+  const silencePath = path.join(ws.segmentCache, `silence-${durationMs}.wav`);
   await execFileAsync('ffmpeg', [
     '-y',
     '-f',
@@ -401,16 +444,23 @@ const concatAudio = async (concatPath, narrationPath) => {
 };
 
 const main = async () => {
-  const raw = await readFile(path.join(cwd, 'src', 'data', 'narration-script.json'), 'utf8');
+  const raw = await readFile(ws.scriptPath, 'utf8');
   const script = JSON.parse(raw);
   const env = await parseEnvFile(path.join(cwd, '.env'));
   // gapMs: silence inserted BETWEEN segments by the concat list (single source of truth)
   const gapMs = script.tts?.gapMs ?? script.say?.gapMs ?? 180;
   const endPadMs = script.tts?.endPadMs ?? script.say?.endPadMs ?? 900;
 
+  if (ws.slug) {
+    console.log(`[workspace] ${ws.slug}`);
+    console.log(`  script  : ${ws.scriptPath}`);
+    console.log(`  output  : ${ws.publicGenerated}`);
+    console.log(`  data    : ${ws.generatedData}`);
+  }
+
   await ensureDirectories();
-  await rm(outputDirs.segmentCache, {recursive: true, force: true});
-  await mkdir(outputDirs.segmentCache, {recursive: true});
+  await rm(ws.segmentCache, {recursive: true, force: true});
+  await mkdir(ws.segmentCache, {recursive: true});
 
   const silencePath = await createSilenceFile(gapMs);
   const endPadPath = await createSilenceFile(endPadMs);
@@ -426,13 +476,13 @@ const main = async () => {
             ttsConfig: script.tts,
             text: segment.text,
             index,
-            outputDir: outputDirs.segmentCache,
+            outputDir: ws.segmentCache,
           })
         : await synthesizeWithSay({
             sayConfig: script.say,
             text: segment.text,
             index,
-            outputDir: outputDirs.segmentCache,
+            outputDir: ws.segmentCache,
           });
 
     // --- Decode compressed audio to PCM WAV for drift-free concat ---
@@ -440,7 +490,7 @@ const main = async () => {
     // ≈ 24 ms per file). Across 42 segments this accumulates to ~1 second of
     // drift. Decoding to PCM WAV gives us sample-accurate duration and concat.
     const wavFilename = `${String(index + 1).padStart(3, '0')}.wav`;
-    const wavPath = path.join(outputDirs.segmentCache, wavFilename);
+    const wavPath = path.join(ws.segmentCache, wavFilename);
     const wavDurationMs = await decodeToPcmWav(synthesis.filePath, wavPath);
 
     // --- Accurate timing: anchor caption to ACTUAL audio file boundaries ---
@@ -487,8 +537,8 @@ const main = async () => {
   concatEntries.push(`file '${endPadPath.replace(/'/g, "'\\''")}'`);
   cursorMs += endPadMs;
 
-  const concatPath = path.join(outputDirs.segmentCache, 'concat.txt');
-  const narrationPath = path.join(outputDirs.publicGenerated, 'narration.m4a');
+  const concatPath = path.join(ws.segmentCache, 'concat.txt');
+  const narrationPath = path.join(ws.publicGenerated, 'narration.m4a');
   await writeFile(concatPath, concatEntries.join('\n'));
   await concatAudio(concatPath, narrationPath);
 
@@ -512,11 +562,13 @@ const main = async () => {
     totalDurationMs: renderedDurationMs,
     durationInFrames: Math.ceil((renderedDurationMs / 1000) * fps),
     chapters: chapterTimings,
+    // Store workspace slug in video-meta so the Remotion root can read it
+    workspace: ws.slug,
   };
 
   await Promise.all([
     writeFile(
-      path.join(outputDirs.generatedData, 'captions.json'),
+      path.join(ws.generatedData, 'captions.json'),
       JSON.stringify(
         captions.map(({chapterId, ...caption}) => caption),
         null,
@@ -524,19 +576,45 @@ const main = async () => {
       ),
     ),
     writeFile(
-      path.join(outputDirs.generatedData, 'video-meta.json'),
+      path.join(ws.generatedData, 'video-meta.json'),
       JSON.stringify(videoMeta, null, 2),
     ),
-    writeFile(path.join(outputDirs.outputs, 'subtitles.srt'), buildSrt(captions)),
+    writeFile(path.join(ws.outputs, 'subtitles.srt'), buildSrt(captions)),
     writeFile(
-      path.join(outputDirs.outputs, 'transcript.md'),
+      path.join(ws.outputs, 'transcript.md'),
       buildTranscriptMarkdown(script.chapters, captions, script.title),
     ),
+    // -----------------------------------------------------------------------
+    // Mirror generated JSON + narration-script into public/workspaces/<slug>/
+    // so Remotion Studio / renderer can fetch them as static assets.
+    // Only written when running in workspace mode (slug is set).
+    // -----------------------------------------------------------------------
+    ...(ws.slug && ws.publicGeneratedData
+      ? [
+          writeFile(
+            path.join(ws.publicGenerated, 'narration-script.json'),
+            JSON.stringify(script, null, 2),
+          ),
+          writeFile(
+            path.join(ws.publicGeneratedData, 'captions.json'),
+            JSON.stringify(
+              captions.map(({chapterId, ...caption}) => caption),
+              null,
+              2,
+            ),
+          ),
+          writeFile(
+            path.join(ws.publicGeneratedData, 'video-meta.json'),
+            JSON.stringify(videoMeta, null, 2),
+          ),
+        ]
+      : []),
   ]);
 
   console.log(
     JSON.stringify(
       {
+        workspace: ws.slug ?? '(legacy)',
         narrationPath,
         computedTimelineMs: cursorMs,
         renderedDurationMs,

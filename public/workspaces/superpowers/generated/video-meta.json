@@ -1,0 +1,57 @@
+{
+  "fps": 30,
+  "totalDurationMs": 178151,
+  "durationInFrames": 5345,
+  "chapters": [
+    {
+      "id": "intro",
+      "startMs": 0,
+      "endMs": 19904,
+      "startFrame": 0,
+      "endFrame": 598
+    },
+    {
+      "id": "what",
+      "startMs": 20104,
+      "endMs": 45696,
+      "startFrame": 603,
+      "endFrame": 1371
+    },
+    {
+      "id": "how",
+      "startMs": 45896,
+      "endMs": 98552,
+      "startFrame": 1376,
+      "endFrame": 2957
+    },
+    {
+      "id": "paradigm",
+      "startMs": 98752,
+      "endMs": 123000,
+      "startFrame": 2962,
+      "endFrame": 3690
+    },
+    {
+      "id": "compare",
+      "startMs": 123200,
+      "endMs": 149656,
+      "startFrame": 3696,
+      "endFrame": 4490
+    },
+    {
+      "id": "strategy",
+      "startMs": 149856,
+      "endMs": 174896,
+      "startFrame": 4495,
+      "endFrame": 5247
+    },
+    {
+      "id": "closing",
+      "startMs": 175096,
+      "endMs": 177208,
+      "startFrame": 5252,
+      "endFrame": 5317
+    }
+  ],
+  "workspace": "superpowers"
+}

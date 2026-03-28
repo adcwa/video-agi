@@ -1,0 +1,465 @@
+/**
+ * studio-server.mjs
+ *
+ * Workspace management API server.
+ * Runs on port 4000 alongside Remotion Studio (port 3000).
+ *
+ * Usage:
+ *   node scripts/studio-server.mjs
+ *   npm run studio
+ *
+ * API:
+ *   GET  /api/workspaces            — list all workspaces + build status
+ *   GET  /api/workspaces/:slug      — single workspace detail
+ *   POST /api/workspaces            — create a new workspace { slug, title, subtitle }
+ *   POST /api/build/:slug           — trigger build:assets for a workspace
+ *   GET  /api/build/:slug/status    — stream build log (SSE)
+ *   POST /api/render/:slug          — trigger remotion render for a workspace
+ *   GET  /api/render/:slug/status   — stream render log (SSE)
+ *   GET  /api/remotion/status       — is remotion studio running?
+ *   POST /api/remotion/start        — start remotion studio
+ */
+
+import express from 'express';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {
+  mkdir, readFile, writeFile, readdir, access, rm,
+} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {resolveCompositionId, readWorkspacesRegistry} from './resolve-composition.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const cwd = path.join(__dirname, '..');
+const WORKSPACES_DIR = path.join(cwd, 'workspaces');
+const PORT = process.env.STUDIO_PORT ?? 4000;
+
+// In-memory job store: slug → { status, log[], startedAt, finishedAt }
+const buildJobs = new Map();
+const renderJobs = new Map();
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+const wsExists = (slug) => existsSync(path.join(WORKSPACES_DIR, slug));
+
+const readJson = async (filePath) => {
+  try {
+    return JSON.parse(await readFile(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+/** Derive the workspace status from what files exist on disk. */
+const getWorkspaceInfo = async (slug) => {
+  const wsRoot = path.join(WORKSPACES_DIR, slug);
+  const scriptPath = path.join(wsRoot, 'narration-script.json');
+  const metaPath = path.join(wsRoot, 'generated', 'video-meta.json');
+  const audioPath = path.join(cwd, 'public', 'workspaces', slug, 'narration.m4a');
+
+  const script = await readJson(scriptPath);
+  const meta = await readJson(metaPath);
+
+  const built = existsSync(audioPath) && meta !== null;
+  const buildJob = buildJobs.get(slug);
+  const renderJob = renderJobs.get(slug);
+
+  return {
+    slug,
+    compositionId: (await resolveCompositionId(slug)) ?? (slug.charAt(0).toUpperCase() + slug.slice(1)),
+    title: script?.title ?? slug,
+    subtitle: script?.subtitle ?? '',
+    segments: script?.segments?.length ?? 0,
+    chapters: script?.chapters?.length ?? 0,
+    built,
+    durationInFrames: meta?.durationInFrames ?? null,
+    totalDurationMs: meta?.totalDurationMs ?? null,
+    building: buildJob?.status === 'running',
+    rendering: renderJob?.status === 'running',
+    buildStatus: buildJob?.status ?? (built ? 'done' : 'idle'),
+    renderStatus: renderJob?.status ?? 'idle',
+    outputMp4: existsSync(path.join(cwd, 'out', `${slug}.mp4`))
+      ? `out/${slug}.mp4`
+      : null,
+  };
+};
+
+/** List all workspace slugs from the filesystem. */
+const listSlugs = async () => {
+  try {
+    const entries = await readdir(WORKSPACES_DIR, {withFileTypes: true});
+    return entries
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+  } catch {
+    return [];
+  }
+};
+
+/** Run a child process and stream output to an SSE job record. */
+const runJob = (jobs, slug, command, args, env = {}) => {
+  const existing = jobs.get(slug);
+  if (existing?.status === 'running') {
+    return {alreadyRunning: true};
+  }
+
+  const job = {
+    status: 'running',
+    log: [],
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    listeners: new Set(),
+  };
+  jobs.set(slug, job);
+
+  const proc = spawn(command, args, {
+    cwd,
+    env: {...process.env, ...env, FORCE_COLOR: '0'},
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  const emit = (line, stream = 'stdout') => {
+    const entry = {ts: Date.now(), stream, line};
+    job.log.push(entry);
+    for (const listener of job.listeners) {
+      listener(entry);
+    }
+  };
+
+  const onData = (stream) => (chunk) => {
+    chunk.toString().split('\n').filter(Boolean).forEach((line) => emit(line, stream));
+  };
+
+  proc.stdout.on('data', onData('stdout'));
+  proc.stderr.on('data', onData('stderr'));
+
+  proc.on('close', (code) => {
+    job.status = code === 0 ? 'done' : 'error';
+    job.finishedAt = new Date().toISOString();
+    emit(`[exit ${code}]`, 'system');
+    for (const listener of job.listeners) {
+      listener(null); // signal end
+    }
+    job.listeners.clear();
+  });
+
+  return {started: true};
+};
+
+// ─── Template for new workspace ─────────────────────────────────────────────
+
+const makeNarrationScript = (title, subtitle) => ({
+  title,
+  subtitle,
+  voiceProvider: 'doubao',
+  tts: {
+    encoding: 'mp3',
+    rate: 24000,
+    speedRatio: 1.08,
+    volumeRatio: 1,
+    pitchRatio: 1,
+    silenceDuration: 0,
+    language: 'cn',
+    emotion: '通用',
+    gapMs: 200,
+    endPadMs: 900,
+  },
+  segments: [
+    {chapterId: 'intro', text: '在这里写第一句话。'},
+    {chapterId: 'intro', text: '在这里写第二句话。'},
+  ],
+  chapters: [
+    {
+      id: 'intro',
+      index: '00',
+      title: '介绍',
+      kicker: '开篇',
+      summary: '视频开篇摘要。',
+      bullets: ['要点一', '要点二'],
+      accent: '#F25F4C',
+      variant: 'hero',
+      cards: [{title: '数据', value: '???', detail: '说明'}],
+    },
+  ],
+});
+
+// ─── Express app ────────────────────────────────────────────────────────────
+
+const app = express();
+app.use(express.json());
+
+// CORS — allow Remotion Studio (port 3000) and any local origin
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+// ── Serve the management UI ──────────────────────────────────────────────────
+app.use(express.static(path.join(cwd, 'public', 'studio')));
+
+// ── GET /api/workspaces ──────────────────────────────────────────────────────
+app.get('/api/workspaces', async (_req, res) => {
+  const slugs = await listSlugs();
+  const infos = await Promise.all(slugs.map(getWorkspaceInfo));
+  res.json(infos);
+});
+
+// ── GET /api/workspaces/:slug ────────────────────────────────────────────────
+app.get('/api/workspaces/:slug', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Not found'});
+  res.json(await getWorkspaceInfo(slug));
+});
+
+// ── GET /api/workspaces/:slug/script ────────────────────────────────────────
+app.get('/api/workspaces/:slug/script', async (req, res) => {
+  const {slug} = req.params;
+  const p = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+  if (!existsSync(p)) return res.status(404).json({error: 'Not found'});
+  res.json(await readJson(p));
+});
+
+// ── PUT /api/workspaces/:slug/script ─────────────────────────────────────────
+app.put('/api/workspaces/:slug/script', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Workspace not found'});
+
+  const body = req.body;
+  // Accept either { json: "<string>" } or the script object directly
+  let script;
+  if (typeof body?.json === 'string') {
+    try { script = JSON.parse(body.json); } catch (e) {
+      return res.status(400).json({error: `Invalid JSON: ${e.message}`});
+    }
+  } else if (body && typeof body === 'object' && !Array.isArray(body)) {
+    script = body;
+  } else {
+    return res.status(400).json({error: 'Body must be the script object or { json: "<string>" }'});
+  }
+
+  // Basic sanity check
+  if (!Array.isArray(script?.segments) || !Array.isArray(script?.chapters)) {
+    return res.status(400).json({error: 'Script must have "segments" and "chapters" arrays'});
+  }
+
+  const scriptPath = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+  await writeFile(scriptPath, JSON.stringify(script, null, 2));
+
+  res.json({saved: true, segments: script.segments.length, chapters: script.chapters.length});
+});
+
+// ── POST /api/workspaces ─────────────────────────────────────────────────────
+app.post('/api/workspaces', async (req, res) => {
+  const {slug, title = `New Video – ${slug}`, subtitle = ''} = req.body ?? {};
+
+  if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+    return res.status(400).json({error: 'slug must be lowercase alphanumeric with hyphens'});
+  }
+  if (wsExists(slug)) {
+    return res.status(409).json({error: `Workspace "${slug}" already exists`});
+  }
+
+  const wsRoot = path.join(WORKSPACES_DIR, slug);
+  await mkdir(path.join(wsRoot, 'generated'), {recursive: true});
+  await mkdir(path.join(cwd, 'public', 'workspaces', slug, 'generated'), {recursive: true});
+  await mkdir(path.join(cwd, 'outputs', slug), {recursive: true});
+
+  await writeFile(
+    path.join(wsRoot, 'narration-script.json'),
+    JSON.stringify(makeNarrationScript(title, subtitle), null, 2),
+  );
+
+  // Auto-register in Root.tsx
+  try {
+    const rootPath = path.join(cwd, 'src', 'Root.tsx');
+    const src = await readFile(rootPath, 'utf8');
+    const marker = '  // Add more workspaces here ↓';
+    const compositionId = slug.charAt(0).toUpperCase() + slug.slice(1);
+    if (src.includes(marker) && !src.includes(`slug: '${slug}'`)) {
+      const entry = `  {compositionId: '${compositionId}', slug: '${slug}', label: '${title}'},\n`;
+      await writeFile(rootPath, src.replace(marker, entry + marker));
+    }
+  } catch { /* non-fatal */ }
+
+  res.status(201).json(await getWorkspaceInfo(slug));
+});
+
+// ── DELETE /api/workspaces/:slug ─────────────────────────────────────────────
+app.delete('/api/workspaces/:slug', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Not found'});
+
+  await rm(path.join(WORKSPACES_DIR, slug), {recursive: true, force: true});
+  await rm(path.join(cwd, 'public', 'workspaces', slug), {recursive: true, force: true});
+  await rm(path.join(cwd, 'outputs', slug), {recursive: true, force: true});
+  // leave .cache for now — harmless
+
+  res.json({deleted: slug});
+});
+
+// ── POST /api/build/:slug ────────────────────────────────────────────────────
+app.post('/api/build/:slug', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Not found'});
+
+  const result = runJob(
+    buildJobs,
+    slug,
+    'node',
+    ['scripts/build-assets.mjs', slug],
+  );
+
+  if (result.alreadyRunning) {
+    return res.status(409).json({error: 'Build already running'});
+  }
+  res.json({started: true, slug});
+});
+
+// ── GET /api/build/:slug/status (SSE) ───────────────────────────────────────
+app.get('/api/build/:slug/status', (req, res) => {
+  const {slug} = req.params;
+  const job = buildJobs.get(slug);
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
+
+  if (!job) {
+    send({status: 'idle'});
+    return res.end();
+  }
+
+  // Replay existing log
+  for (const entry of job.log) send(entry);
+
+  if (job.status !== 'running') {
+    send({status: job.status, done: true});
+    return res.end();
+  }
+
+  // Subscribe to new lines
+  const listener = (entry) => {
+    if (entry === null) {
+      send({status: job.status, done: true});
+      res.end();
+    } else {
+      send(entry);
+    }
+  };
+  job.listeners.add(listener);
+  req.on('close', () => job.listeners.delete(listener));
+});
+
+// ── POST /api/render/:slug ───────────────────────────────────────────────────
+app.post('/api/render/:slug', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Not found'});
+
+  const metaPath = path.join(cwd, 'public', 'workspaces', slug, 'generated', 'video-meta.json');
+  const audioPath = path.join(cwd, 'public', 'workspaces', slug, 'narration.m4a');
+  if (!existsSync(metaPath) || !existsSync(audioPath)) {
+    return res.status(400).json({error: 'Workspace not built yet. Run build first.'});
+  }
+
+  await mkdir(path.join(cwd, 'out'), {recursive: true});
+  const compositionId = (await resolveCompositionId(slug)) ?? (slug.charAt(0).toUpperCase() + slug.slice(1));
+
+  const result = runJob(
+    renderJobs,
+    slug,
+    'npx',
+    ['remotion', 'render', 'src/index.ts', compositionId, `out/${slug}.mp4`],
+  );
+
+  if (result.alreadyRunning) {
+    return res.status(409).json({error: 'Render already running'});
+  }
+  res.json({started: true, slug});
+});
+
+// ── GET /api/reveal/:slug — reveal output MP4 in Finder ─────────────────────
+app.get('/api/reveal/:slug', async (req, res) => {
+  const {slug} = req.params;
+  const mp4 = path.join(cwd, 'out', `${slug}.mp4`);
+  if (!existsSync(mp4)) {
+    return res.status(404).json({error: 'MP4 not found. Render first.'});
+  }
+  // macOS: `open -R <file>` reveals the file in Finder
+  spawn('open', ['-R', mp4], {detached: true, stdio: 'ignore'}).unref();
+  res.json({ok: true});
+});
+
+// ── GET /api/render/:slug/status (SSE) ──────────────────────────────────────
+app.get('/api/render/:slug/status', (req, res) => {
+  const {slug} = req.params;
+  const job = renderJobs.get(slug);
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const send = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
+
+  if (!job) {
+    send({status: 'idle'});
+    return res.end();
+  }
+
+  for (const entry of job.log) send(entry);
+
+  if (job.status !== 'running') {
+    send({status: job.status, done: true});
+    return res.end();
+  }
+
+  const listener = (entry) => {
+    if (entry === null) {
+      send({status: job.status, done: true});
+      res.end();
+    } else {
+      send(entry);
+    }
+  };
+  job.listeners.add(listener);
+  req.on('close', () => job.listeners.delete(listener));
+});
+
+// ── GET /api/remotion/status ─────────────────────────────────────────────────
+app.get('/api/remotion/status', async (_req, res) => {
+  try {
+    const r = await fetch('http://localhost:3000', {signal: AbortSignal.timeout(1500)});
+    res.json({running: r.ok, port: 3000});
+  } catch {
+    res.json({running: false, port: 3000});
+  }
+});
+
+// ── POST /api/remotion/start ─────────────────────────────────────────────────
+let remotionProc = null;
+app.post('/api/remotion/start', (_req, res) => {
+  if (remotionProc && !remotionProc.killed) {
+    return res.json({alreadyRunning: true});
+  }
+  remotionProc = spawn('npx', ['remotion', 'studio', 'src/index.ts'], {
+    cwd,
+    stdio: 'ignore',
+    detached: false,
+  });
+  res.json({started: true});
+});
+
+// ─── Start ───────────────────────────────────────────────────────────────────
+const server = createServer(app);
+server.listen(PORT, () => {
+  console.log(`\n🎬  Workspace Studio  →  http://localhost:${PORT}/studio`);
+  console.log(`📡  API              →  http://localhost:${PORT}/api/workspaces`);
+  console.log(`\nTip: also run "npm run preview" to start Remotion Studio on :3000\n`);
+});
