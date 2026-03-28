@@ -1,56 +1,56 @@
 {
   "fps": 30,
-  "totalDurationMs": 204391,
-  "durationInFrames": 6132,
+  "totalDurationMs": 173223,
+  "durationInFrames": 5197,
   "chapters": [
     {
       "id": "intro",
       "startMs": 0,
-      "endMs": 24200,
+      "endMs": 27216,
       "startFrame": 0,
-      "endFrame": 726
+      "endFrame": 817
     },
     {
       "id": "what",
-      "startMs": 24400,
-      "endMs": 53424,
-      "startFrame": 732,
-      "endFrame": 1603
+      "startMs": 27416,
+      "endMs": 51512,
+      "startFrame": 822,
+      "endFrame": 1546
     },
     {
       "id": "how",
-      "startMs": 53624,
-      "endMs": 94392,
-      "startFrame": 1608,
-      "endFrame": 2832
+      "startMs": 51712,
+      "endMs": 82992,
+      "startFrame": 1551,
+      "endFrame": 2490
     },
     {
       "id": "paradigm",
-      "startMs": 94592,
-      "endMs": 123544,
-      "startFrame": 2837,
-      "endFrame": 3707
+      "startMs": 83192,
+      "endMs": 104744,
+      "startFrame": 2495,
+      "endFrame": 3143
     },
     {
       "id": "compare",
-      "startMs": 123744,
-      "endMs": 146832,
-      "startFrame": 3712,
-      "endFrame": 4405
+      "startMs": 104944,
+      "endMs": 129216,
+      "startFrame": 3148,
+      "endFrame": 3877
     },
     {
       "id": "strategy",
-      "startMs": 147032,
-      "endMs": 173792,
-      "startFrame": 4410,
-      "endFrame": 5214
+      "startMs": 129416,
+      "endMs": 156144,
+      "startFrame": 3882,
+      "endFrame": 4685
     },
     {
       "id": "closing",
-      "startMs": 173992,
-      "endMs": 203448,
-      "startFrame": 5219,
-      "endFrame": 6104
+      "startMs": 156344,
+      "endMs": 172280,
+      "startFrame": 4690,
+      "endFrame": 5169
     }
   ]
 }
