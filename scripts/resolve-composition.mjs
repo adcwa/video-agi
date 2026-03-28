@@ -1,37 +1,30 @@
 /**
  * resolve-composition.mjs
  *
- * Reads the WORKSPACES registry from src/Root.tsx and returns the
- * compositionId for a given workspace slug.
- *
- * This is the single source of truth so that render scripts and the
- * studio API server always use the same ID as Remotion itself.
+ * Reads the workspace registry from workspaces/registry.json — the single
+ * source of truth shared by Root.tsx, the studio server, and render scripts.
  */
 
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 
 const cwd = process.cwd();
-const ROOT_TSX = path.join(cwd, 'src', 'Root.tsx');
+export const REGISTRY_PATH = path.join(cwd, 'workspaces', 'registry.json');
 
 /**
- * Parse the WORKSPACES array literal from Root.tsx.
+ * Read and parse workspaces/registry.json.
  * Returns an array of { compositionId, slug, label } objects.
- *
- * Uses a simple regex — robust enough for the known format:
- *   {compositionId: 'Foo', slug: 'foo', label: 'Foo Label'},
  */
 export async function readWorkspacesRegistry() {
-  const src = await readFile(ROOT_TSX, 'utf8');
+  const raw = await readFile(REGISTRY_PATH, 'utf8');
+  return JSON.parse(raw);
+}
 
-  const entries = [];
-  // Match each object literal inside the WORKSPACES array
-  const entryRe = /\{\s*compositionId:\s*'([^']+)'\s*,\s*slug:\s*'([^']+)'\s*,\s*label:\s*'([^']*)'\s*\}/g;
-  let m;
-  while ((m = entryRe.exec(src)) !== null) {
-    entries.push({compositionId: m[1], slug: m[2], label: m[3]});
-  }
-  return entries;
+/**
+ * Persist the registry array back to workspaces/registry.json.
+ */
+export async function writeWorkspacesRegistry(entries) {
+  await writeFile(REGISTRY_PATH, JSON.stringify(entries, null, 2) + '\n');
 }
 
 /**

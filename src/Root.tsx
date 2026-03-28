@@ -4,13 +4,14 @@ import type {CalculateMetadataFunction} from 'remotion';
 import React from 'react';
 import {AIQualitySecurityVideo} from './Video';
 import type {VideoProps, ChapterTiming, Chapter, VideoMeta} from './Video';
+import REGISTRY from '../workspaces/registry.json';
 
 // ---------------------------------------------------------------------------
 // Workspace registry
 //
-// Each entry maps a Remotion composition ID to the generated data files for
-// that workspace.  Add a new entry here whenever you add a new workspace under
-// workspaces/<slug>/.
+// Defined in workspaces/registry.json — edit that file to add/remove
+// workspaces.  The studio server also reads and writes that file so you
+// never need to touch Root.tsx manually.
 // ---------------------------------------------------------------------------
 type WorkspaceEntry = {
   /** Remotion composition ID — must be unique and URL-safe */
@@ -21,16 +22,7 @@ type WorkspaceEntry = {
   label: string;
 };
 
-const WORKSPACES: WorkspaceEntry[] = [
-  {compositionId: 'Symphony',    slug: 'symphony',    label: 'Symphony'},
-  {compositionId: 'Paperclip',   slug: 'paperclip',   label: 'Paperclip'},
-  {compositionId: 'Harness',     slug: 'harness',     label: 'Harness Engineering'},
-  {compositionId: 'Ttt',         slug: 'ttt',         label: 'ttt'},
-  {compositionId: 'Superpowers', slug: 'superpowers', label: 'SuperPower'},
-  {compositionId: 'Testai-agi', slug: 'testai-agi', label: '测试 AI'},
-  {compositionId: 'Lglr', slug: 'lglr', label: 'New Video – lglr'},
-  // Add more workspaces here ↓
-];
+const WORKSPACES: WorkspaceEntry[] = REGISTRY;
 
 // ---------------------------------------------------------------------------
 // Placeholder default props — used before calculateMetadata resolves.

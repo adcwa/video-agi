@@ -29,7 +29,7 @@ import {
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {resolveCompositionId, readWorkspacesRegistry} from './resolve-composition.mjs';
+import {resolveCompositionId, readWorkspacesRegistry, writeWorkspacesRegistry} from './resolve-composition.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cwd = path.join(__dirname, '..');
@@ -275,15 +275,13 @@ app.post('/api/workspaces', async (req, res) => {
     JSON.stringify(makeNarrationScript(title, subtitle), null, 2),
   );
 
-  // Auto-register in Root.tsx
+  // Register in workspaces/registry.json (shared with Root.tsx via import)
   try {
-    const rootPath = path.join(cwd, 'src', 'Root.tsx');
-    const src = await readFile(rootPath, 'utf8');
-    const marker = '  // Add more workspaces here ↓';
-    const compositionId = slug.charAt(0).toUpperCase() + slug.slice(1);
-    if (src.includes(marker) && !src.includes(`slug: '${slug}'`)) {
-      const entry = `  {compositionId: '${compositionId}', slug: '${slug}', label: '${title}'},\n`;
-      await writeFile(rootPath, src.replace(marker, entry + marker));
+    const entries = await readWorkspacesRegistry();
+    if (!entries.find(e => e.slug === slug)) {
+      const compositionId = slug.charAt(0).toUpperCase() + slug.slice(1);
+      entries.push({compositionId, slug, label: title});
+      await writeWorkspacesRegistry(entries);
     }
   } catch { /* non-fatal */ }
 
@@ -299,6 +297,12 @@ app.delete('/api/workspaces/:slug', async (req, res) => {
   await rm(path.join(cwd, 'public', 'workspaces', slug), {recursive: true, force: true});
   await rm(path.join(cwd, 'outputs', slug), {recursive: true, force: true});
   // leave .cache for now — harmless
+
+  // Remove from registry
+  try {
+    const entries = await readWorkspacesRegistry();
+    await writeWorkspacesRegistry(entries.filter(e => e.slug !== slug));
+  } catch { /* non-fatal */ }
 
   res.json({deleted: slug});
 });
