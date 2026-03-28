@@ -89,23 +89,64 @@
     display: flex; flex-direction: column; overflow: hidden;
   }
   .sidebar-header {
-    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    padding: 10px 12px 8px; border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    gap: 6px;
   }
-  .sidebar-header span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .sidebar-header span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); white-space: nowrap; }
+  .sidebar-search-row {
+    padding: 7px 10px 6px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .sidebar-search {
+    width: 100%; background: #010409; border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 5px 10px 5px 28px; font-size: 12px; font-family: inherit;
+    outline: none; transition: border-color .15s; box-sizing: border-box;
+  }
+  .sidebar-search:focus { border-color: var(--accent); }
+  .sidebar-search-wrap { position: relative; }
+  .sidebar-search-icon {
+    position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none; line-height: 1;
+  }
+  .sidebar-search-clear {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px;
+    line-height: 1; padding: 0 2px; display: none;
+  }
+  .sidebar-search-clear:hover { color: var(--text); }
   .btn-icon {
     display: flex; align-items: center; gap: 5px;
     padding: 5px 10px; background: var(--accent); color: #fff;
     border: none; border-radius: var(--radius); font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: opacity .15s;
+    transition: opacity .15s; white-space: nowrap; flex-shrink: 0;
   }
   .btn-icon:hover { opacity: .85; }
 
-  .ws-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .ws-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+
+  /* ── Category group ── */
+  .ws-group { margin-bottom: 2px; }
+  .ws-group-header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px 5px 10px; cursor: pointer; user-select: none;
+    color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; transition: color .15s;
+  }
+  .ws-group-header:hover { color: var(--text); }
+  .ws-group-icon { font-size: 10px; transition: transform .2s; flex-shrink: 0; color: var(--muted); }
+  .ws-group-icon.open { transform: rotate(90deg); }
+  .ws-group-label { flex: 1; }
+  .ws-group-count {
+    background: #1f2937; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0px 5px; font-size: 10px;
+  }
+  .ws-group-body { padding: 0 4px 4px; }
+  .ws-group-body.hidden { display: none; }
+
   .ws-item {
-    padding: 9px 11px; border-radius: var(--radius); cursor: pointer;
+    padding: 8px 10px; border-radius: var(--radius); cursor: pointer;
     display: flex; flex-direction: column; gap: 2px;
-    transition: background .1s; margin-bottom: 2px; border: 1px solid transparent;
+    transition: background .1s; margin-bottom: 1px; border: 1px solid transparent;
   }
   .ws-item:hover { background: #1c2330; }
   .ws-item.active { background: #1c2a3a; border-color: #2d4a6e; }
@@ -120,6 +161,12 @@
   .pill.building { color: var(--purple); border-color: var(--purple); background: #160a22; animation: blink 1.2s infinite; }
   .pill.error    { color: var(--red);    border-color: var(--red);    background: #220a0a; }
   @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* search highlight */
+  .ws-name mark, .ws-sub mark { background: rgba(88,166,255,.25); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+  /* no-results */
+  .ws-no-results { padding: 20px 16px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7; }
 
   /* ── Main ── */
   main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -441,6 +488,14 @@
         New
       </button>
     </div>
+    <div class="sidebar-search-row">
+      <div class="sidebar-search-wrap">
+        <svg class="sidebar-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="sidebar-search" id="ws-search" type="text" placeholder="搜索工作区…" autocomplete="off"
+          oninput="onSearchInput(this.value)" />
+        <button class="sidebar-search-clear" id="ws-search-clear" onclick="clearSearch()" title="清空搜索">✕</button>
+      </div>
+    </div>
     <div class="ws-list" id="ws-list">
       <div style="padding:18px;text-align:center;color:var(--muted);font-size:12px">Loading…</div>
     </div>
@@ -486,6 +541,27 @@
     <div class="form-group">
       <label>Subtitle</label>
       <input id="new-subtitle" type="text" placeholder="A short description" />
+    </div>
+    <div class="form-group">
+      <label>分类 Category</label>
+      <div style="display:flex;gap:6px">
+        <select id="new-category-select" style="flex:1;background:#010409;border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:7px 10px;font-size:13px;font-family:inherit;outline:none"
+          onchange="onCategorySelectChange()">
+          <option value="未分类">未分类</option>
+          <option value="AI">AI</option>
+          <option value="技术">技术</option>
+          <option value="科技">科技</option>
+          <option value="历史">历史</option>
+          <option value="传记">传记</option>
+          <option value="产品">产品</option>
+          <option value="金融">金融</option>
+          <option value="教育">教育</option>
+          <option value="资讯">资讯</option>
+          <option value="演示">演示</option>
+          <option value="__custom__">自定义…</option>
+        </select>
+        <input id="new-category-custom" type="text" placeholder="自定义分类名" style="display:none;flex:1;background:#010409;border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:7px 10px;font-size:13px;font-family:inherit;outline:none" />
+      </div>
     </div>
     <div class="form-group">
       <label>配音音色</label>
@@ -658,6 +734,19 @@ async function bgRefresh() {
 }
 
 // ─── Workspace list ───────────────────────────────────────────────────────────
+let sidebarSearchQuery = '';
+
+// Collapse state per category, persisted in localStorage
+const COLLAPSE_KEY = 'studio:catCollapse';
+function getCollapseState() {
+  try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}'); } catch { return {}; }
+}
+function setCollapseState(cat, collapsed) {
+  const s = getCollapseState();
+  s[cat] = collapsed;
+  localStorage.setItem(COLLAPSE_KEY, JSON.stringify(s));
+}
+
 async function loadWorkspaces() {
   try {
     const res = await fetch(`${API}/workspaces`);
@@ -669,33 +758,123 @@ async function loadWorkspaces() {
   }
 }
 
+function onSearchInput(q) {
+  sidebarSearchQuery = q.trim();
+  const clearBtn = document.getElementById('ws-search-clear');
+  if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+  renderSidebar();
+}
+
+function clearSearch() {
+  sidebarSearchQuery = '';
+  const inp = document.getElementById('ws-search');
+  if (inp) inp.value = '';
+  const clearBtn = document.getElementById('ws-search-clear');
+  if (clearBtn) clearBtn.style.display = 'none';
+  renderSidebar();
+}
+
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return esc(text);
+  return esc(text.slice(0, idx)) + `<mark>${esc(text.slice(idx, idx + q.length))}</mark>` + esc(text.slice(idx + q.length));
+}
+
 function renderSidebar() {
   const list = document.getElementById('ws-list');
   if (!allWorkspaces.length) {
     list.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:12px">No workspaces.<br>Click <strong>New</strong> to create one.</div>`;
     return;
   }
-  list.innerHTML = allWorkspaces.map(wsItemHtml).join('');
+
+  const q = sidebarSearchQuery.toLowerCase();
+
+  // Filter workspaces by search query
+  const filtered = q
+    ? allWorkspaces.filter(ws =>
+        ws.title.toLowerCase().includes(q) ||
+        ws.slug.toLowerCase().includes(q) ||
+        (ws.subtitle || '').toLowerCase().includes(q) ||
+        (ws.category || '').toLowerCase().includes(q))
+    : allWorkspaces;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="ws-no-results">🔍 没有找到 "<strong>${esc(sidebarSearchQuery)}</strong>"<br><span style="font-size:11px;color:var(--muted)">尝试修改搜索词</span></div>`;
+    return;
+  }
+
+  // When searching: flat list without category groups
+  if (q) {
+    list.innerHTML = filtered.map(ws => wsItemHtml(ws, q)).join('');
+    return;
+  }
+
+  // Group by category
+  const collapseState = getCollapseState();
+  const groups = {};
+  for (const ws of filtered) {
+    const cat = ws.category || '未分类';
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(ws);
+  }
+
+  // Sort categories: built/active first, then alphabetical; "未分类" always last
+  const catNames = Object.keys(groups).sort((a, b) => {
+    if (a === '未分类') return 1;
+    if (b === '未分类') return -1;
+    return a.localeCompare(b, 'zh');
+  });
+
+  list.innerHTML = catNames.map(cat => {
+    const items = groups[cat];
+    const collapsed = collapseState[cat] === true;
+    const builtCount = items.filter(w => w.built).length;
+    const countBadge = `<span class="ws-group-count">${items.length}</span>`;
+    const builtBadge = builtCount > 0 ? `<span style="font-size:9px;color:var(--green);margin-left:2px">✓${builtCount}</span>` : '';
+    return `<div class="ws-group" data-cat="${esc(cat)}">
+  <div class="ws-group-header" onclick="toggleCategory('${esc(cat)}')">
+    <span class="ws-group-icon${collapsed ? '' : ' open'}">▶</span>
+    <span class="ws-group-label">${esc(cat)}</span>
+    ${countBadge}${builtBadge}
+  </div>
+  <div class="ws-group-body${collapsed ? ' hidden' : ''}">
+    ${items.map(ws => wsItemHtml(ws, '')).join('')}
+  </div>
+</div>`;
+  }).join('');
+}
+
+function toggleCategory(cat) {
+  const group = document.querySelector(`.ws-group[data-cat="${CSS.escape(cat)}"]`);
+  if (!group) return;
+  const body = group.querySelector('.ws-group-body');
+  const icon = group.querySelector('.ws-group-icon');
+  const collapsed = body.classList.toggle('hidden');
+  icon.classList.toggle('open', !collapsed);
+  setCollapseState(cat, collapsed);
 }
 
 function updateSidebarItem(ws) {
   const el = document.querySelector(`.ws-item[data-slug="${ws.slug}"]`);
   if (!el) return;
   const tmp = document.createElement('div');
-  tmp.innerHTML = wsItemHtml(ws);
+  tmp.innerHTML = wsItemHtml(ws, sidebarSearchQuery);
   el.replaceWith(tmp.firstElementChild);
 }
 
-function wsItemHtml(ws) {
+function wsItemHtml(ws, q = '') {
   const st = ws.building ? 'building'
            : ws.built    ? 'built'
            : ws.buildStatus === 'error' ? 'error'
            : 'unbuilt';
   const stLabel = {building:'building…', built:'built', error:'error', unbuilt:'not built'}[st];
   const dur = ws.totalDurationMs ? `${(ws.totalDurationMs/1000).toFixed(1)}s` : '';
+  const nameHtml = q ? highlight(ws.title, q) : esc(ws.title);
+  const subHtml  = q ? highlight(ws.subtitle || ws.slug, q) : esc(ws.subtitle || ws.slug);
   return `<div class="ws-item${ws.slug===activeSlug?' active':''}" data-slug="${ws.slug}" onclick="selectWorkspace('${ws.slug}')">
-    <div class="ws-name">${esc(ws.title)}</div>
-    <div class="ws-sub">${esc(ws.subtitle || ws.slug)}</div>
+    <div class="ws-name">${nameHtml}</div>
+    <div class="ws-sub">${subHtml}</div>
     <div class="ws-meta">
       <span class="pill ${st}">${stLabel}</span>
       ${dur?`<span style="font-size:10px;color:var(--muted)">${dur}</span>`:''}
@@ -772,6 +951,44 @@ function renderDetail(ws) {
     <!-- Overview -->
     <div class="tab-panel${st.activeTab==='overview'?' active':''}" id="tp-overview-${s}">
       <div class="stat-row" id="stat-row-${s}">${statCardsHtml(ws)}</div>
+      <!-- Meta editor: title / subtitle / category -->
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px">基本信息</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="display:flex;flex-direction:column;gap:3px">
+            <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">标题</label>
+            <input id="meta-title-${s}" type="text" value="${esc(ws.title)}"
+              style="background:#010409;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px 8px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s"
+              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px">
+            <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">副标题</label>
+            <input id="meta-subtitle-${s}" type="text" value="${esc(ws.subtitle||'')}"
+              style="background:#010409;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px 8px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s"
+              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px">
+          <div style="display:flex;flex-direction:column;gap:3px;flex:0 0 200px">
+            <label style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">分类 Category</label>
+            <div style="display:flex;gap:5px">
+              <select id="meta-cat-sel-${s}"
+                style="flex:1;background:#010409;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px 7px;font-size:12px;font-family:inherit;outline:none;cursor:pointer"
+                onchange="onMetaCatSelChange('${s}')">
+                ${['未分类','AI','技术','科技','历史','传记','产品','金融','教育','资讯','演示'].map(c =>
+                  `<option value="${esc(c)}"${(ws.category||'未分类')===c?' selected':''}>${esc(c)}</option>`
+                ).join('')}
+                <option value="__custom__"${!['未分类','AI','技术','科技','历史','传记','产品','金融','教育','资讯','演示'].includes(ws.category||'未分类')?' selected':''}>自定义…</option>
+              </select>
+              <input id="meta-cat-custom-${s}" type="text" placeholder="分类名"
+                value="${!['未分类','AI','技术','科技','历史','传记','产品','金融','教育','资讯','演示'].includes(ws.category||'未分类') ? esc(ws.category||'') : ''}"
+                style="display:${!['未分类','AI','技术','科技','历史','传记','产品','金融','教育','资讯','演示'].includes(ws.category||'未分类') ? 'block' : 'none'};flex:1;background:#010409;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;outline:none" />
+            </div>
+          </div>
+          <button class="btn primary" style="padding:6px 16px;font-size:12px" onclick="saveWorkspaceMeta('${s}')">保存</button>
+          <span id="meta-status-${s}" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+      </div>
     </div>
 
     <!-- Script editor -->
@@ -2157,6 +2374,53 @@ async function updateWorkspaceVoice(slug) {
   }
 }
 
+// ─── Workspace meta (title / subtitle / category) ─────────────────────────────
+function onMetaCatSelChange(slug) {
+  const sel = document.getElementById(`meta-cat-sel-${slug}`);
+  const custom = document.getElementById(`meta-cat-custom-${slug}`);
+  if (!sel || !custom) return;
+  custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+  if (sel.value === '__custom__') setTimeout(() => custom.focus(), 20);
+}
+
+async function saveWorkspaceMeta(slug) {
+  const title    = document.getElementById(`meta-title-${slug}`)?.value?.trim() || '';
+  const subtitle = document.getElementById(`meta-subtitle-${slug}`)?.value?.trim() || '';
+  const catSel   = document.getElementById(`meta-cat-sel-${slug}`);
+  const catCustom= document.getElementById(`meta-cat-custom-${slug}`);
+  let category = catSel?.value || '未分类';
+  if (category === '__custom__') category = catCustom?.value?.trim() || '未分类';
+
+  const statusEl = document.getElementById(`meta-status-${slug}`);
+  if (statusEl) statusEl.textContent = '保存中…';
+  try {
+    const res = await fetch(`${API}/workspaces/${slug}/meta`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title, subtitle, category}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (statusEl) { statusEl.textContent = '✓ 已保存'; setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 2500); }
+    // Update in-memory workspace list and sidebar
+    const ws = allWorkspaces.find(w => w.slug === slug);
+    if (ws) {
+      ws.title = data.title; ws.subtitle = data.subtitle; ws.category = data.category;
+      renderSidebar();
+      // Re-mark active item
+      document.querySelectorAll('.ws-item').forEach(el =>
+        el.classList.toggle('active', el.dataset.slug === slug));
+      // Update detail header
+      const titleEl = document.querySelector(`#detail-${slug} .detail-title`);
+      const subEl   = document.querySelector(`#detail-${slug} .detail-sub`);
+      if (titleEl) titleEl.textContent = data.title;
+      if (subEl)   subEl.innerHTML = `${esc(data.subtitle||'')} &nbsp;·&nbsp; <code style="font-size:11px;color:var(--muted)">${slug}</code>`;
+    }
+  } catch(e) {
+    if (statusEl) statusEl.textContent = `✗ ${e.message}`;
+  }
+}
+
 function startBuild(slug) {
   const btn = document.getElementById(`btn-build-${slug}`);
   if (btn) btn.disabled = true;
@@ -2276,6 +2540,11 @@ function showNewModal() {
 function hideNewModal() {
   document.getElementById('modal-backdrop').classList.add('hidden');
   ['new-slug','new-title','new-subtitle'].forEach(id => document.getElementById(id).value = '');
+  // Reset category selector
+  const catSel = document.getElementById('new-category-select');
+  if (catSel) catSel.value = '未分类';
+  const catCustom = document.getElementById('new-category-custom');
+  if (catCustom) { catCustom.value = ''; catCustom.style.display = 'none'; }
   // Restore voice selector to the .env default (set during loadEnvConfig)
   const voiceSel = document.getElementById('new-voice-type');
   if (voiceSel && voiceSel.dataset.envDefault) voiceSel.value = voiceSel.dataset.envDefault;
@@ -2283,19 +2552,35 @@ function hideNewModal() {
 function handleBackdropClick(e) {
   if (e.target === document.getElementById('modal-backdrop')) hideNewModal();
 }
+function onCategorySelectChange() {
+  const sel = document.getElementById('new-category-select');
+  const custom = document.getElementById('new-category-custom');
+  if (!sel || !custom) return;
+  custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+  if (sel.value === '__custom__') setTimeout(() => custom.focus(), 20);
+}
+function getNewCategoryValue() {
+  const sel = document.getElementById('new-category-select');
+  if (!sel) return '未分类';
+  if (sel.value === '__custom__') {
+    return (document.getElementById('new-category-custom')?.value?.trim() || '未分类');
+  }
+  return sel.value || '未分类';
+}
 
 async function createWorkspace() {
   const slug      = document.getElementById('new-slug').value.trim().toLowerCase();
   const title     = document.getElementById('new-title').value.trim() || `New Video – ${slug}`;
   const subtitle  = document.getElementById('new-subtitle').value.trim();
   const voiceType = document.getElementById('new-voice-type')?.value || 'BV012_streaming';
+  const category  = getNewCategoryValue();
   if (!slug) { alert('Slug is required'); return; }
   if (!/^[a-z0-9-]+$/.test(slug)) { alert('Slug: lowercase letters, numbers, hyphens only'); return; }
 
   const res  = await fetch(`${API}/workspaces`, {
     method:  'POST',
     headers: {'Content-Type':'application/json'},
-    body:    JSON.stringify({slug, title, subtitle, voiceType}),
+    body:    JSON.stringify({slug, title, subtitle, voiceType, category}),
   });
   const data = await res.json();
   if (!res.ok) { alert(data.error); return; }

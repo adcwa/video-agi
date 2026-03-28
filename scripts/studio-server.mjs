@@ -103,11 +103,21 @@ const getWorkspaceInfo = async (slug) => {
   const buildJob = buildJobs.get(slug);
   const renderJob = renderJobs.get(slug);
 
+  // Auto-derive category from slug prefix (e.g. "ai-xxx" → "AI", "tech-xxx" → "技术")
+  // or use explicit script.category field if set
+  const autoCategory = (() => {
+    if (script?.category) return script.category;
+    const prefix = slug.split('-')[0].toLowerCase();
+    const map = {ai:'AI',tech:'技术',science:'科技',history:'历史',bio:'传记',product:'产品',finance:'金融',edu:'教育',news:'资讯',demo:'演示'};
+    return map[prefix] ?? '未分类';
+  })();
+
   return {
     slug,
     compositionId: (await resolveCompositionId(slug)) ?? (slug.charAt(0).toUpperCase() + slug.slice(1)),
     title: script?.title ?? slug,
     subtitle: script?.subtitle ?? '',
+    category: autoCategory,
     segments: script?.segments?.length ?? 0,
     chapters: script?.chapters?.length ?? 0,
     built,
@@ -190,9 +200,10 @@ const runJob = (jobs, slug, command, args, env = {}) => {
 
 // ─── Template for new workspace ─────────────────────────────────────────────
 
-const makeNarrationScript = (title, subtitle, voiceType = 'BV012_streaming') => ({
+const makeNarrationScript = (title, subtitle, voiceType = 'BV012_streaming', category = '未分类') => ({
   title,
   subtitle,
+  category,
   voiceProvider: 'doubao',
   tts: {
     encoding: 'mp3',
@@ -320,6 +331,30 @@ app.patch('/api/workspaces/:slug/voice', async (req, res) => {
   res.json({ok: true, voiceType});
 });
 
+// ── PATCH /api/workspaces/:slug/meta ─────────────────────────────────────────
+// Update title, subtitle, and/or category in the narration-script.
+app.patch('/api/workspaces/:slug/meta', async (req, res) => {
+  const {slug} = req.params;
+  if (!wsExists(slug)) return res.status(404).json({error: 'Workspace not found'});
+  const {title, subtitle, category} = req.body ?? {};
+  const scriptPath = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+  const script = await readJson(scriptPath);
+  if (!script) return res.status(404).json({error: 'Script not found'});
+  if (title    !== undefined) script.title    = title;
+  if (subtitle !== undefined) script.subtitle = subtitle;
+  if (category !== undefined) script.category = category;
+  await writeFile(scriptPath, JSON.stringify(script, null, 2));
+  // Also update registry label if title changed
+  if (title !== undefined) {
+    try {
+      const entries = await readWorkspacesRegistry();
+      const entry = entries.find(e => e.slug === slug);
+      if (entry) { entry.label = title; await writeWorkspacesRegistry(entries); }
+    } catch { /* non-fatal */ }
+  }
+  res.json({ok: true, title: script.title, subtitle: script.subtitle, category: script.category});
+});
+
 // ── GET /api/workspaces/:slug/history/builds ──────────────────────────────────
 app.get('/api/workspaces/:slug/history/builds', async (req, res) => {
   const {slug} = req.params;
@@ -367,7 +402,7 @@ app.get('/api/workspaces/:slug/history/scripts/:file', async (req, res) => {
 
 // ── POST /api/workspaces ─────────────────────────────────────────────────────
 app.post('/api/workspaces', async (req, res) => {
-  const {slug, title = `New Video – ${slug}`, subtitle = '', voiceType = 'BV012_streaming'} = req.body ?? {};
+  const {slug, title = `New Video – ${slug}`, subtitle = '', voiceType = 'BV012_streaming', category = '未分类'} = req.body ?? {};
 
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
     return res.status(400).json({error: 'slug must be lowercase alphanumeric with hyphens'});
@@ -383,7 +418,7 @@ app.post('/api/workspaces', async (req, res) => {
 
   await writeFile(
     path.join(wsRoot, 'narration-script.json'),
-    JSON.stringify(makeNarrationScript(title, subtitle, voiceType), null, 2),
+    JSON.stringify(makeNarrationScript(title, subtitle, voiceType, category), null, 2),
   );
 
   // Register in workspaces/registry.json (shared with Root.tsx via import)
