@@ -32,7 +32,7 @@ const PLACEHOLDER_PROPS: VideoProps = {
   title: '',
   subtitle: '',
   workspace: '',
-  template: 'pixel',
+  template: 'default',
   captions: [],
   chapterTimings: [],
   chapters: [],
@@ -76,7 +76,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
       props: {
         title: script.title,
         subtitle: script.subtitle,
-        template: (script.template ?? 'pixel') as VideoTemplate,
+        template: (script.template ?? 'default') as VideoTemplate,
         workspace: slug,
         captions,
         chapterTimings: meta.chapters as ChapterTiming[],

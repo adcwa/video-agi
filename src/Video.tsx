@@ -62,7 +62,7 @@ export type VideoMeta = {
  * | history   | Archival historical narrative — parchment, newspaper grid |
  * | anime     | 二次元动漫 — speed lines, manga panels, halftone, pop-in  |
  */
-export type VideoTemplate = 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime';
+export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime';
 
 export type VideoProps = {
   title: string;
