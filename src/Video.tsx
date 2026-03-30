@@ -102,14 +102,18 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
     <AbsoluteFill>
       <Audio src={narrationFile} />
 
-      {chapterTimings.map((timing) => {
+      {chapterTimings.map((timing, i) => {
         const chapter = chapterMap.get(timing.id);
         if (!chapter) return null;
+        // Extend each chapter's sequence to the next chapter's start frame
+        // so there are no blank frames during the gap between chapters.
+        const nextStart = chapterTimings[i + 1]?.startFrame;
+        const effectiveEnd = nextStart ?? timing.endFrame;
         return (
           <Sequence
             key={timing.id}
             from={timing.startFrame}
-            durationInFrames={Math.max(1, timing.endFrame - timing.startFrame)}
+            durationInFrames={Math.max(1, effectiveEnd - timing.startFrame)}
           >
             {renderTemplate({template, chapter, title, subtitle, chapters, activeChapterId: activeChapter?.id ?? ''})}
           </Sequence>

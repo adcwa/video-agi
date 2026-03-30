@@ -7,3 +7,12 @@ outputs
 public/generated
 public/workspaces
 workspaces
+.DS_Store
+.idea
+.vscode
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*.swn
