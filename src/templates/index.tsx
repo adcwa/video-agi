@@ -21,6 +21,7 @@ import {BiographyTemplate}  from './BiographyTemplate';
 import {HistoryTemplate}    from './HistoryTemplate';
 import {AnimeTemplate}      from './AnimeTemplate';
 import {DefaultTemplate}    from './DefaultTemplate';
+import {SafetyTemplate}     from './SafetyTemplate';
 
 export type TemplateSceneProps = {
   template:        VideoTemplate;
@@ -40,6 +41,7 @@ export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
     case 'biography': return <BiographyTemplate {...props} />;
     case 'history':   return <HistoryTemplate   {...props} />;
     case 'anime':     return <AnimeTemplate     {...props} />;
+    case 'safety':    return <SafetyTemplate    {...props} />;
     case 'pixel':          return <PixelTemplate     {...props} />;
     case 'default':
     default:          return <DefaultTemplate   {...props} />;

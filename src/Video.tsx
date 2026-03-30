@@ -61,8 +61,9 @@ export type VideoMeta = {
  * | biography | Editorial documentary — warm sepia, serif, portrait layout|
  * | history   | Archival historical narrative — parchment, newspaper grid |
  * | anime     | 二次元动漫 — speed lines, manga panels, halftone, pop-in  |
+ * | safety    | 质量安全培训 — teal shield motifs, hex grid, amber accents |
  */
-export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime';
+export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime' | 'safety';
 
 export type VideoProps = {
   title: string;
