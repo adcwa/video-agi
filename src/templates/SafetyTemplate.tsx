@@ -5,6 +5,11 @@
  * Deep teal (#17665F) primary with amber warnings & precision engineering aesthetic.
  * Shield motifs, checkpoint lines, hexagonal grid, systematic layouts.
  *
+ * ★ Dynamic item spotlight: as narration progresses through a chapter,
+ *   each list/step/card item highlights in sequence — active items glow
+ *   with teal/amber borders, past items show a shield-check, future items
+ *   remain dimmed. A progress bar at the bottom tracks progress.
+ *
  * Designed for: 质量与安全宣传培训引导视频
  *
  * Supported variants: hero · list · spotlight · twoUp · flow ·
@@ -37,6 +42,121 @@ const TEXT_SECONDARY = 'rgba(232,240,239,0.55)';
 // ── Fonts ────────────────────────────────────────────────────────
 const SANS = `"Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
 const MONO = `"SF Mono", "Fira Code", "Courier New", monospace`;
+
+// ═════════════════════════════════════════════════════════════════
+// Dynamic spotlight hook — knows which item is "active" at the
+// current frame within a chapter.
+// ═════════════════════════════════════════════════════════════════
+type SpotlightState = 'future' | 'active' | 'past';
+type ItemAnim = {
+  /** 0-1 highlight strength (spring-smoothed) */
+  highlight: number;
+  /** Current state */
+  state: SpotlightState;
+  /** 0-1 entry animation progress */
+  entry: number;
+  /** active item's breathing pulse (0-1 sin wave) */
+  pulse: number;
+};
+
+/**
+ * Divides chapter duration into equal segments and returns per-item
+ * animation state.  First ~25% of the chapter is the "intro" phase
+ * where items stagger in; then each item spotlights in sequence.
+ */
+const useItemSpotlight = (count: number, introFrames = 30): {
+  activeIndex: number;
+  progress: number;
+  items: ItemAnim[];
+} => {
+  const frame = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+
+  if (count <= 0) return {activeIndex: 0, progress: 0, items: []};
+
+  // Reserve first introFrames for stagger entry, rest for spotlighting
+  const spotlightStart = Math.min(introFrames, durationInFrames * 0.25);
+  const spotlightDuration = durationInFrames - spotlightStart;
+  const segmentLen = spotlightDuration / count;
+
+  // Continuous active index (fractional)
+  const spotFrame = Math.max(0, frame - spotlightStart);
+  const rawIndex = spotFrame / segmentLen;
+  const activeIndex = Math.min(Math.floor(rawIndex), count - 1);
+  const progress = Math.min(rawIndex / count, 1);
+
+  const items: ItemAnim[] = Array.from({length: count}, (_, i) => {
+    // Entry stagger
+    const entryDelay = (spotlightStart / count) * i;
+    const entrySp = spring({frame: frame - entryDelay, fps, config: {damping: 22, stiffness: 100}});
+
+    // Highlight spring  — springs toward 1 when active, 0 otherwise
+    const isActive = i === activeIndex && frame >= spotlightStart;
+    const isPast = i < activeIndex && frame >= spotlightStart;
+    // Spring from the moment this item becomes active
+    const activateFrame = spotlightStart + segmentLen * i;
+    const hlSpring = spring({
+      frame: frame - activateFrame,
+      fps,
+      config: {damping: 16, stiffness: 120},
+    });
+    const highlight = isActive ? hlSpring : 0;
+
+    // Breathing pulse for active item
+    const pulse = isActive ? 0.5 + 0.5 * Math.sin((frame - activateFrame) / 8) : 0;
+
+    const state: SpotlightState = isPast ? 'past' : isActive ? 'active' : 'future';
+
+    return {highlight, state, entry: entrySp, pulse};
+  });
+
+  return {activeIndex, progress, items};
+};
+
+// ═════════════════════════════════════════════════════════════════
+// Progress bar — bottom of screen, shows spotlight progress
+// ═════════════════════════════════════════════════════════════════
+const ProgressBar: React.FC<{progress: number; count: number; activeIndex: number}> = ({
+  progress, count, activeIndex,
+}) => {
+  const frame = useCurrentFrame();
+  const pulse = 0.85 + 0.15 * Math.sin(frame / 10);
+  return (
+    <div style={{
+      position: 'absolute', bottom: 52, left: 140, right: 140, height: 4,
+      background: `${TEAL}20`, borderRadius: 2, overflow: 'hidden',
+    }}>
+      {/* Filled portion */}
+      <div style={{
+        height: '100%', borderRadius: 2,
+        width: `${Math.min(progress * 100, 100)}%`,
+        background: `linear-gradient(90deg, ${TEAL}, ${TEAL_LIGHT}, ${AMBER})`,
+        opacity: pulse,
+        transition: 'width 0.15s linear',
+      }} />
+      {/* Step dots */}
+      <div style={{
+        position: 'absolute', top: -6, left: 0, right: 0, height: 16,
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+      }}>
+        {Array.from({length: count}, (_, i) => {
+          const isPast = i < activeIndex;
+          const isActive = i === activeIndex;
+          return (
+            <div key={i} style={{
+              width: isActive ? 14 : 8,
+              height: isActive ? 14 : 8,
+              borderRadius: '50%',
+              background: isPast ? TEAL_LIGHT : isActive ? AMBER : `${TEAL}40`,
+              boxShadow: isActive ? `0 0 12px ${AMBER}80` : 'none',
+              transition: 'all 0.2s',
+            }} />
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 // ═════════════════════════════════════════════════════════════════
 // Background — hexagonal grid + scanlines + teal glow
@@ -103,10 +223,10 @@ const SafetyBG: React.FC<{accent?: string}> = ({accent = TEAL}) => {
 };
 
 // ═════════════════════════════════════════════════════════════════
-// Shield icon — inline SVG
+// Shield icon — inline SVG, with animated check for "past" items
 // ═════════════════════════════════════════════════════════════════
-const ShieldIcon: React.FC<{size?: number; color?: string; checkColor?: string}> = ({
-  size = 48, color = TEAL_LIGHT, checkColor = AMBER,
+const ShieldIcon: React.FC<{size?: number; color?: string; checkColor?: string; checked?: boolean}> = ({
+  size = 48, color = TEAL_LIGHT, checkColor = AMBER, checked = true,
 }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
     <path
@@ -115,7 +235,9 @@ const ShieldIcon: React.FC<{size?: number; color?: string; checkColor?: string}>
       stroke={color}
       strokeWidth="2.5"
     />
-    <path d="M17 24l5 5 10-10" stroke={checkColor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    {checked && (
+      <path d="M17 24l5 5 10-10" stroke={checkColor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    )}
   </svg>
 );
 
@@ -153,22 +275,6 @@ const TealBar: React.FC<{delay?: number; width?: number}> = ({delay = 0, width =
   return <div style={{width: w, height: 3, background: `linear-gradient(90deg, ${TEAL}, ${TEAL_LIGHT})`, borderRadius: 2, marginBottom: 24}} />;
 };
 
-// ── Card ─────────────────────────────────────────────────────────
-const SafetyCard: React.FC<{children: React.ReactNode; highlight?: boolean; style?: React.CSSProperties}> = ({
-  children, highlight, style,
-}) => (
-  <div style={{
-    background: highlight ? `${TEAL}14` : SURFACE,
-    border: `1px solid ${highlight ? `${TEAL}40` : BORDER}`,
-    borderRadius: 14,
-    padding: '26px 30px',
-    backdropFilter: 'blur(8px)',
-    ...style,
-  }}>
-    {children}
-  </div>
-);
-
 // ── Kicker label ─────────────────────────────────────────────────
 const Kicker: React.FC<{text: string; delay?: number}> = ({text, delay = 0}) => (
   <FadeIn delay={delay}>
@@ -201,18 +307,69 @@ const SectionHeader: React.FC<{kicker: string; title: string; summary: string}> 
   </div>
 );
 
-// ── Number badge ─────────────────────────────────────────────────
-const Badge: React.FC<{n: number; size?: number}> = ({n, size = 46}) => (
-  <div style={{
-    width: size, height: size, borderRadius: 12,
-    background: `linear-gradient(135deg, ${TEAL}, ${TEAL_DARK})`,
-    color: TEXT_PRIMARY, display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontSize: size * 0.38, fontWeight: 800, fontFamily: MONO, flexShrink: 0,
-    boxShadow: `0 2px 12px ${TEAL}40`,
-  }}>
-    {String(n).padStart(2, '0')}
-  </div>
-);
+// ── Number badge (now with active/past states) ───────────────────
+const Badge: React.FC<{n: number; size?: number; state?: SpotlightState; highlight?: number}> = ({
+  n, size = 46, state = 'future', highlight = 0,
+}) => {
+  const glow = state === 'active' ? `0 0 18px ${AMBER}60, 0 2px 12px ${TEAL}40` : `0 2px 12px ${TEAL}40`;
+  const bg = state === 'active'
+    ? `linear-gradient(135deg, ${TEAL_LIGHT}, ${AMBER_DIM})`
+    : state === 'past'
+      ? `linear-gradient(135deg, ${TEAL}, ${TEAL_DARK})`
+      : `linear-gradient(135deg, ${TEAL}, ${TEAL_DARK})`;
+  const scale = 1 + highlight * 0.12;
+
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: 12,
+      background: bg,
+      color: TEXT_PRIMARY, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: size * 0.38, fontWeight: 800, fontFamily: MONO, flexShrink: 0,
+      boxShadow: glow,
+      transform: `scale(${scale})`,
+    }}>
+      {state === 'past' ? '✓' : String(n).padStart(2, '0')}
+    </div>
+  );
+};
+
+// ── SafetyCard with dynamic highlight state ──────────────────────
+const SafetyCard: React.FC<{
+  children: React.ReactNode;
+  state?: SpotlightState;
+  highlight?: number;
+  style?: React.CSSProperties;
+}> = ({children, state = 'future', highlight = 0, style}) => {
+  const isActive = state === 'active';
+  const isPast = state === 'past';
+
+  const borderColor = isActive
+    ? `${AMBER}${Math.round(0x40 + highlight * 0x60).toString(16)}`
+    : isPast ? `${TEAL}50` : BORDER;
+  const bg = isActive
+    ? `${TEAL}${Math.round(0x14 + highlight * 0x1a).toString(16)}`
+    : isPast ? `${TEAL}10` : SURFACE;
+  const scale = 1 + highlight * 0.02;
+  const glowShadow = isActive
+    ? `0 0 24px ${TEAL}30, 0 0 48px ${AMBER}15, inset 0 0 20px ${TEAL}08`
+    : 'none';
+
+  return (
+    <div style={{
+      background: bg,
+      border: `${isActive ? 2 : 1}px solid ${borderColor}`,
+      borderRadius: 14,
+      padding: '26px 30px',
+      backdropFilter: 'blur(8px)',
+      transform: `scale(${scale})`,
+      boxShadow: glowShadow,
+      opacity: state === 'future' ? 0.45 : 1,
+      ...style,
+    }}>
+      {children}
+    </div>
+  );
+};
 
 // ═════════════════════════════════════════════════════════════════
 // SCENES
@@ -222,8 +379,9 @@ const Badge: React.FC<{n: number; size?: number}> = ({n, size = 46}) => (
 const HeroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const {kicker, summary, cards, bullets, accent} = chapter;
+  const {kicker, summary, cards, bullets} = chapter;
   const items = cards ?? bullets.map((b, i) => ({title: `#${i + 1}`, value: b}));
+  const spotlight = useItemSpotlight(items.length, 24);
 
   const shieldScale = spring({frame, fps, config: {damping: 18, stiffness: 80}});
   const shieldRotate = interpolate(shieldScale, [0, 1], [-8, 0]);
@@ -256,53 +414,85 @@ const HeroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => 
         </div>
       </FadeIn>
 
-      {/* Metric cards */}
+      {/* Metric cards — with spotlight */}
       <div style={{display: 'grid', gridTemplateColumns: `repeat(${Math.min(items.length, 3)}, 1fr)`, gap: 20}}>
-        {items.slice(0, 3).map((item, i) => (
-          <FadeIn key={i} delay={18 + i * 6}>
-            <SafetyCard highlight>
-              <div style={{fontSize: 12, letterSpacing: 3, color: TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO, marginBottom: 12}}>
-                {item.title}
-              </div>
-              <div style={{fontSize: 38, fontWeight: 700, lineHeight: 1.2, color: TEXT_PRIMARY}}>{item.value}</div>
-              {'detail' in item && item.detail ? (
-                <div style={{fontSize: 16, color: TEXT_SECONDARY, marginTop: 8}}>{String(item.detail)}</div>
-              ) : null}
-            </SafetyCard>
-          </FadeIn>
-        ))}
+        {items.slice(0, 3).map((item, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          return (
+            <div key={i} style={{
+              opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+              transform: `translateY(${interpolate(anim.entry, [0, 1], [30, 0])}px)`,
+            }}>
+              <SafetyCard state={anim.state} highlight={anim.highlight}>
+                <div style={{fontSize: 12, letterSpacing: 3, color: anim.state === 'active' ? AMBER : TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO, marginBottom: 12}}>
+                  {item.title}
+                </div>
+                <div style={{fontSize: 38, fontWeight: 700, lineHeight: 1.2, color: anim.state === 'active' ? TEXT_PRIMARY : TEXT_SECONDARY}}>{item.value}</div>
+                {'detail' in item && item.detail ? (
+                  <div style={{fontSize: 16, color: TEXT_SECONDARY, marginTop: 8}}>{String(item.detail)}</div>
+                ) : null}
+              </SafetyCard>
+            </div>
+          );
+        })}
       </div>
+
+      {items.length > 1 && <ProgressBar progress={spotlight.progress} count={Math.min(items.length, 3)} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
 
-// ── ListScene — checklist style ──────────────────────────────────
+// ── ListScene — checklist with dynamic spotlight ─────────────────
 const ListScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {title, summary, bullets, kicker} = chapter;
+  const spotlight = useItemSpotlight(bullets.length);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 140px 170px'}}>
       <SectionHeader kicker={kicker} title={title} summary={summary} />
 
       <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-        {bullets.map((b, i) => (
-          <FadeIn key={i} delay={14 + i * 7} direction="left" distance={18}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 22, padding: '18px 26px',
-              background: SURFACE, borderRadius: 12,
-              border: `1px solid ${BORDER}`,
-              borderLeft: `4px solid ${TEAL}`,
+        {bullets.map((b, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          const isActive = anim.state === 'active';
+          const isPast = anim.state === 'past';
+
+          return (
+            <div key={i} style={{
+              opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+              transform: `translateX(${interpolate(anim.entry, [0, 1], [-20, 0])}px)`,
             }}>
-              <Badge n={i + 1} />
-              <div style={{fontSize: 24, lineHeight: 1.5}}>{b}</div>
-              {/* Trailing check icon */}
-              <div style={{marginLeft: 'auto', flexShrink: 0, opacity: 0.4}}>
-                <ShieldIcon size={28} color={TEAL_LIGHT} checkColor={AMBER} />
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 22, padding: '18px 26px',
+                background: isActive ? `${TEAL}18` : SURFACE,
+                borderRadius: 12,
+                border: `${isActive ? 2 : 1}px solid ${isActive ? `${AMBER}60` : isPast ? `${TEAL}50` : BORDER}`,
+                borderLeft: `4px solid ${isActive ? AMBER : isPast ? TEAL_LIGHT : TEAL}`,
+                boxShadow: isActive ? `0 0 20px ${TEAL}25, 0 0 40px ${AMBER}10` : 'none',
+                transform: `scale(${1 + anim.highlight * 0.015})`,
+                opacity: anim.state === 'future' ? 0.45 : 1,
+              }}>
+                <Badge n={i + 1} state={anim.state} highlight={anim.highlight} />
+                <div style={{
+                  fontSize: 24, lineHeight: 1.5,
+                  color: isActive ? TEXT_PRIMARY : isPast ? TEXT_SECONDARY : `rgba(232,240,239,0.35)`,
+                  fontWeight: isActive ? 600 : 400,
+                }}>{b}</div>
+                {/* Trailing shield: checked for past, pulsing for active */}
+                <div style={{
+                  marginLeft: 'auto', flexShrink: 0,
+                  opacity: isPast ? 0.9 : isActive ? 0.4 + anim.pulse * 0.4 : 0.15,
+                  transform: `scale(${isPast ? 1.1 : 1 + anim.pulse * 0.15})`,
+                }}>
+                  <ShieldIcon size={28} color={isPast ? TEAL_LIGHT : isActive ? AMBER : TEAL_LIGHT} checkColor={isPast ? AMBER : `${AMBER}60`} checked={isPast} />
+                </div>
               </div>
             </div>
-          </FadeIn>
-        ))}
+          );
+        })}
       </div>
+
+      {bullets.length > 1 && <ProgressBar progress={spotlight.progress} count={bullets.length} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
@@ -317,6 +507,9 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const main = items[0];
   const pop = spring({frame, fps, config: {damping: 16, stiffness: 70}});
 
+  const subItems = items.slice(1, 4);
+  const subSpotlight = useItemSpotlight(subItems.length, 20);
+
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY}}>
       {/* Concentric hexagonal rings */}
@@ -324,7 +517,6 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         {[320, 240, 160].map((r, i) => {
           const scale = interpolate(pop, [0, 1], [0.3, 1]);
           const rr = r * scale;
-          // Regular hexagon points centered at 960,460
           const pts = Array.from({length: 6}, (_, k) => {
             const a = (Math.PI / 3) * k - Math.PI / 2;
             return `${960 + rr * Math.cos(a)},${460 + rr * Math.sin(a)}`;
@@ -368,177 +560,295 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
         </FadeIn>
       </div>
 
-      {/* Supporting stats */}
-      {items.slice(1, 4).length > 0 && (
+      {/* Supporting stats — with spotlight */}
+      {subItems.length > 0 && (
         <div style={{position: 'absolute', bottom: 150, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 100}}>
-          {items.slice(1, 4).map((stat, i) => (
-            <FadeIn key={i} delay={18 + i * 6}>
-              <div style={{textAlign: 'center'}}>
-                <div style={{fontSize: 44, fontWeight: 700, color: AMBER}}>{stat.value}</div>
-                <div style={{fontSize: 13, color: TEXT_SECONDARY, letterSpacing: 2, textTransform: 'uppercase', fontFamily: MONO}}>
+          {subItems.map((stat, i) => {
+            const anim = subSpotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+            const isActive = anim.state === 'active';
+            return (
+              <div key={i} style={{
+                textAlign: 'center',
+                opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+                transform: `scale(${1 + anim.highlight * 0.08})`,
+              }}>
+                <div style={{
+                  fontSize: 44, fontWeight: 700,
+                  color: isActive ? AMBER : anim.state === 'past' ? AMBER_DIM : `${AMBER}60`,
+                  textShadow: isActive ? `0 0 20px ${AMBER}40` : 'none',
+                }}>{stat.value}</div>
+                <div style={{fontSize: 13, color: isActive ? TEXT_PRIMARY : TEXT_SECONDARY, letterSpacing: 2, textTransform: 'uppercase', fontFamily: MONO}}>
                   {stat.label}
                 </div>
               </div>
-            </FadeIn>
-          ))}
+            );
+          })}
         </div>
       )}
     </AbsoluteFill>
   );
 };
 
-// ── TwoUpScene — two-column cards ────────────────────────────────
+// ── TwoUpScene — two-column cards with spotlight ─────────────────
 const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {title, summary, cards, bullets, kicker} = chapter;
   const items = cards ?? bullets.map((b, i) => ({title: `要点 ${i + 1}`, value: b, detail: undefined as string | undefined}));
+  const spotlight = useItemSpotlight(Math.min(items.length, 4));
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>
       <SectionHeader kicker={kicker} title={title} summary={summary} />
 
       <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, flex: 1}}>
-        {items.slice(0, 4).map((item, i) => (
-          <FadeIn key={i} delay={14 + i * 6}>
-            <SafetyCard highlight={i === 0} style={{height: '100%'}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14}}>
-                <Badge n={i + 1} size={36} />
-                <div style={{fontSize: 12, letterSpacing: 3, color: TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO}}>
-                  {item.title}
+        {items.slice(0, 4).map((item, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          const isActive = anim.state === 'active';
+
+          return (
+            <div key={i} style={{
+              opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+              transform: `translateY(${interpolate(anim.entry, [0, 1], [24, 0])}px)`,
+            }}>
+              <SafetyCard state={anim.state} highlight={anim.highlight} style={{height: '100%'}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14}}>
+                  <Badge n={i + 1} size={36} state={anim.state} highlight={anim.highlight} />
+                  <div style={{fontSize: 12, letterSpacing: 3, color: isActive ? AMBER : TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO}}>
+                    {item.title}
+                  </div>
                 </div>
-              </div>
-              <div style={{fontSize: 30, fontWeight: 700, lineHeight: 1.2, marginBottom: 8}}>{item.value}</div>
-              {item.detail ? (
-                <div style={{fontSize: 17, color: TEXT_SECONDARY, lineHeight: 1.6}}>{item.detail}</div>
-              ) : null}
-            </SafetyCard>
-          </FadeIn>
-        ))}
+                <div style={{
+                  fontSize: 30, fontWeight: 700, lineHeight: 1.2, marginBottom: 8,
+                  color: isActive ? TEXT_PRIMARY : anim.state === 'past' ? TEXT_SECONDARY : `rgba(232,240,239,0.4)`,
+                }}>{item.value}</div>
+                {item.detail ? (
+                  <div style={{fontSize: 17, color: TEXT_SECONDARY, lineHeight: 1.6}}>{item.detail}</div>
+                ) : null}
+              </SafetyCard>
+            </div>
+          );
+        })}
       </div>
+
+      {items.length > 1 && <ProgressBar progress={spotlight.progress} count={Math.min(items.length, 4)} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
 
-// ── FlowScene — vertical numbered steps ──────────────────────────
+// ── FlowScene — vertical numbered steps with spotlight ───────────
 const FlowScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {title, summary, steps, bullets, kicker} = chapter;
   const items = steps ?? bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
+  const n = Math.min(items.length, 5);
+  const spotlight = useItemSpotlight(n);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 140px 170px'}}>
       <SectionHeader kicker={kicker} title={title} summary={summary} />
 
-      <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-        {items.slice(0, 5).map((step, i) => (
-          <FadeIn key={i} delay={14 + i * 7}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 22, padding: '20px 26px',
-              background: SURFACE, borderRadius: 14, border: `1px solid ${BORDER}`,
+      <div style={{display: 'flex', flexDirection: 'column', gap: 14, position: 'relative'}}>
+        {/* Vertical connection line behind items */}
+        <div style={{
+          position: 'absolute', left: 25, top: 0, bottom: 0, width: 3,
+          background: `linear-gradient(to bottom, ${TEAL}50, ${TEAL}20)`,
+          borderRadius: 2,
+        }} />
+
+        {items.slice(0, n).map((step, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          const isActive = anim.state === 'active';
+          const isPast = anim.state === 'past';
+
+          return (
+            <div key={i} style={{
+              opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+              transform: `translateX(${interpolate(anim.entry, [0, 1], [-18, 0])}px) scale(${1 + anim.highlight * 0.01})`,
+              position: 'relative',
             }}>
-              <Badge n={i + 1} size={52} />
-              <div>
-                <div style={{fontSize: 25, fontWeight: 700, color: TEAL_LIGHT, marginBottom: 4}}>{step.title}</div>
-                <div style={{fontSize: 20, color: TEXT_SECONDARY, lineHeight: 1.55}}>{step.detail}</div>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 22, padding: '20px 26px',
+                background: isActive ? `${TEAL}18` : SURFACE,
+                borderRadius: 14,
+                border: `${isActive ? 2 : 1}px solid ${isActive ? `${AMBER}55` : isPast ? `${TEAL}50` : BORDER}`,
+                boxShadow: isActive ? `0 0 24px ${TEAL}20, 0 0 48px ${AMBER}08` : 'none',
+                opacity: anim.state === 'future' ? 0.4 : 1,
+              }}>
+                <Badge n={i + 1} size={52} state={anim.state} highlight={anim.highlight} />
+                <div>
+                  <div style={{
+                    fontSize: 25, fontWeight: 700, marginBottom: 4,
+                    color: isActive ? AMBER : isPast ? TEAL_LIGHT : `${TEAL_LIGHT}80`,
+                  }}>{step.title}</div>
+                  <div style={{
+                    fontSize: 20, lineHeight: 1.55,
+                    color: isActive ? TEXT_PRIMARY : TEXT_SECONDARY,
+                  }}>{step.detail}</div>
+                </div>
+                {/* Active pulse indicator */}
+                {isActive && (
+                  <div style={{
+                    marginLeft: 'auto', width: 12, height: 12, borderRadius: '50%',
+                    background: AMBER,
+                    boxShadow: `0 0 ${8 + anim.pulse * 12}px ${AMBER}${Math.round(0x40 + anim.pulse * 0x40).toString(16)}`,
+                  }} />
+                )}
+                {isPast && (
+                  <div style={{marginLeft: 'auto', opacity: 0.8}}>
+                    <ShieldIcon size={24} color={TEAL_LIGHT} checkColor={AMBER} />
+                  </div>
+                )}
               </div>
-              {/* Connection line indicator */}
-              {i < items.length - 1 && (
-                <div style={{
-                  position: 'absolute', left: 62, top: '100%', width: 3, height: 14,
-                  background: `linear-gradient(to bottom, ${TEAL}40, transparent)`,
-                }} />
-              )}
             </div>
-          </FadeIn>
-        ))}
+          );
+        })}
       </div>
+
+      {n > 1 && <ProgressBar progress={spotlight.progress} count={n} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
 
-// ── PipelineScene — horizontal pipeline ──────────────────────────
+// ── PipelineScene — horizontal pipeline with spotlight ───────────
 const PipelineScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
   const {title, summary, steps, bullets, kicker} = chapter;
   const items = steps ?? bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
   const n = Math.min(items.length, 5);
+  const spotlight = useItemSpotlight(n);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 100px 170px'}}>
       <SectionHeader kicker={kicker} title={title} summary={summary} />
 
       <div style={{display: 'flex', alignItems: 'stretch', gap: 0, flex: 1}}>
-        {items.slice(0, n).map((step, i) => (
-          <React.Fragment key={i}>
-            <FadeIn delay={14 + i * 7}>
-              <SafetyCard highlight={i === 0} style={{flex: 1, minHeight: 200, display: 'flex', flexDirection: 'column'}}>
-                <div style={{
-                  fontSize: 11, letterSpacing: 3, color: AMBER, fontFamily: MONO, marginBottom: 10,
-                }}>
-                  STEP {String(i + 1).padStart(2, '0')}
-                </div>
-                <div style={{width: '100%', height: 2, background: `linear-gradient(90deg, ${TEAL}, ${TEAL_LIGHT})`, borderRadius: 1, marginBottom: 14}} />
-                <div style={{fontSize: 22, fontWeight: 700, marginBottom: 8}}>{step.title}</div>
-                <div style={{fontSize: 16, color: TEXT_SECONDARY, lineHeight: 1.55, flex: 1}}>{step.detail}</div>
-              </SafetyCard>
-            </FadeIn>
-            {i < n - 1 && (
+        {items.slice(0, n).map((step, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          const isActive = anim.state === 'active';
+          const isPast = anim.state === 'past';
+
+          return (
+            <React.Fragment key={i}>
               <div style={{
-                display: 'flex', alignItems: 'center', padding: '0 6px',
-                opacity: interpolate(frame, [18 + i * 7, 30 + i * 7], [0, 1], {
-                  extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
-                }),
+                flex: 1,
+                opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+                transform: `translateY(${interpolate(anim.entry, [0, 1], [20, 0])}px)`,
               }}>
-                <svg width="30" height="30" viewBox="0 0 30 30">
-                  <path d="M7 15h14m0 0l-5-5m5 5l-5 5" stroke={TEAL_LIGHT} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <SafetyCard state={anim.state} highlight={anim.highlight} style={{
+                  minHeight: 200, display: 'flex', flexDirection: 'column', height: '100%',
+                }}>
+                  <div style={{
+                    fontSize: 11, letterSpacing: 3, fontFamily: MONO, marginBottom: 10,
+                    color: isActive ? AMBER : isPast ? AMBER_DIM : `${AMBER}60`,
+                  }}>
+                    STEP {String(i + 1).padStart(2, '0')}
+                    {isPast && ' ✓'}
+                  </div>
+                  <div style={{
+                    width: '100%', height: 2, borderRadius: 1, marginBottom: 14,
+                    background: isActive
+                      ? `linear-gradient(90deg, ${AMBER}, ${TEAL_LIGHT})`
+                      : `linear-gradient(90deg, ${TEAL}, ${TEAL_LIGHT})`,
+                    opacity: anim.state === 'future' ? 0.4 : 1,
+                  }} />
+                  <div style={{
+                    fontSize: 22, fontWeight: 700, marginBottom: 8,
+                    color: isActive ? TEXT_PRIMARY : isPast ? TEXT_SECONDARY : `rgba(232,240,239,0.4)`,
+                  }}>{step.title}</div>
+                  <div style={{
+                    fontSize: 16, lineHeight: 1.55, flex: 1,
+                    color: isActive ? TEXT_PRIMARY : TEXT_SECONDARY,
+                  }}>{step.detail}</div>
+                </SafetyCard>
               </div>
-            )}
-          </React.Fragment>
-        ))}
+              {i < n - 1 && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', padding: '0 6px',
+                  opacity: interpolate(
+                    spring({frame: frame - 18 - i * 7, fps, config: {damping: 20, stiffness: 100}}),
+                    [0, 1], [0, 1],
+                  ),
+                }}>
+                  <svg width="30" height="30" viewBox="0 0 30 30">
+                    <path d="M7 15h14m0 0l-5-5m5 5l-5 5"
+                      stroke={isPast || isActive ? TEAL_LIGHT : `${TEAL_LIGHT}50`}
+                      strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              )}
+            </React.Fragment>
+          );
+        })}
       </div>
+
+      {n > 1 && <ProgressBar progress={spotlight.progress} count={n} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
 
-// ── MatrixScene — panel grid ─────────────────────────────────────
+// ── MatrixScene — panel grid with spotlight ──────────────────────
 const MatrixScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {title, summary, panels, bullets, kicker} = chapter;
   const items = panels ?? bullets.map((b, i) => ({title: `模块 ${i + 1}`, body: b, footer: undefined as string | undefined}));
-  const cols = items.length <= 2 ? 2 : items.length <= 4 ? 2 : 3;
+  const n = Math.min(items.length, 6);
+  const cols = n <= 2 ? 2 : n <= 4 ? 2 : 3;
+  const spotlight = useItemSpotlight(n);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>
       <SectionHeader kicker={kicker} title={title} summary={summary} />
 
       <div style={{display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 20, flex: 1}}>
-        {items.slice(0, 6).map((panel, i) => (
-          <FadeIn key={i} delay={14 + i * 5}>
-            <SafetyCard style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14}}>
-                <ShieldIcon size={24} color={TEAL_LIGHT} checkColor={AMBER} />
-                <div style={{fontSize: 12, letterSpacing: 3, color: TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO}}>
-                  {panel.title}
+        {items.slice(0, n).map((panel, i) => {
+          const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+          const isActive = anim.state === 'active';
+
+          return (
+            <div key={i} style={{
+              opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+              transform: `translateY(${interpolate(anim.entry, [0, 1], [20, 0])}px)`,
+            }}>
+              <SafetyCard state={anim.state} highlight={anim.highlight} style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14}}>
+                  <ShieldIcon size={24}
+                    color={isActive ? AMBER : TEAL_LIGHT}
+                    checkColor={anim.state === 'past' ? AMBER : `${AMBER}60`}
+                    checked={anim.state === 'past'}
+                  />
+                  <div style={{fontSize: 12, letterSpacing: 3, color: isActive ? AMBER : TEAL_LIGHT, textTransform: 'uppercase', fontFamily: MONO}}>
+                    {panel.title}
+                  </div>
                 </div>
-              </div>
-              <div style={{fontSize: 26, fontWeight: 700, lineHeight: 1.2, marginBottom: 12}}>{panel.title}</div>
-              <div style={{fontSize: 18, color: TEXT_SECONDARY, lineHeight: 1.65, flex: 1}}>{panel.body}</div>
-              {panel.footer ? (
-                <>
-                  <div style={{height: 1, background: BORDER, margin: '14px 0'}} />
-                  <div style={{fontSize: 14, color: AMBER, fontFamily: MONO}}>{panel.footer}</div>
-                </>
-              ) : null}
-            </SafetyCard>
-          </FadeIn>
-        ))}
+                <div style={{
+                  fontSize: 26, fontWeight: 700, lineHeight: 1.2, marginBottom: 12,
+                  color: isActive ? TEXT_PRIMARY : anim.state === 'past' ? TEXT_SECONDARY : `rgba(232,240,239,0.4)`,
+                }}>{panel.title}</div>
+                <div style={{
+                  fontSize: 18, lineHeight: 1.65, flex: 1,
+                  color: isActive ? TEXT_PRIMARY : TEXT_SECONDARY,
+                }}>{panel.body}</div>
+                {panel.footer ? (
+                  <>
+                    <div style={{height: 1, background: BORDER, margin: '14px 0'}} />
+                    <div style={{fontSize: 14, color: isActive ? AMBER : `${AMBER}80`, fontFamily: MONO}}>{panel.footer}</div>
+                  </>
+                ) : null}
+              </SafetyCard>
+            </div>
+          );
+        })}
       </div>
+
+      {n > 1 && <ProgressBar progress={spotlight.progress} count={n} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
 
-// ── InsightScene — stats left + bullets right ────────────────────
+// ── InsightScene — stats left + bullets right, with spotlight ────
 const InsightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const {title, summary, stats, bullets, kicker} = chapter;
   const statItems = stats ?? [];
+  const totalItems = statItems.length + bullets.length;
+  const spotlight = useItemSpotlight(totalItems);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>
@@ -547,33 +857,65 @@ const InsightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
       <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22, flex: 1}}>
         {/* Stats */}
         <div style={{display: 'flex', flexDirection: 'column', gap: 14}}>
-          {statItems.slice(0, 4).map((stat, i) => (
-            <FadeIn key={i} delay={14 + i * 6} direction="left" distance={22}>
-              <SafetyCard highlight>
-                <div style={{fontSize: 12, letterSpacing: 3, color: TEXT_SECONDARY, fontFamily: MONO, marginBottom: 8}}>
-                  {stat.label.toUpperCase()}
-                </div>
-                <div style={{fontSize: 44, fontWeight: 800, color: AMBER}}>{stat.value}</div>
-                {stat.detail ? <div style={{fontSize: 15, color: TEXT_SECONDARY, marginTop: 6}}>{stat.detail}</div> : null}
-              </SafetyCard>
-            </FadeIn>
-          ))}
+          {statItems.slice(0, 4).map((stat, i) => {
+            const anim = spotlight.items[i] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+            const isActive = anim.state === 'active';
+
+            return (
+              <div key={i} style={{
+                opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+                transform: `translateX(${interpolate(anim.entry, [0, 1], [-22, 0])}px)`,
+              }}>
+                <SafetyCard state={anim.state} highlight={anim.highlight}>
+                  <div style={{fontSize: 12, letterSpacing: 3, color: TEXT_SECONDARY, fontFamily: MONO, marginBottom: 8}}>
+                    {stat.label.toUpperCase()}
+                  </div>
+                  <div style={{
+                    fontSize: 44, fontWeight: 800,
+                    color: isActive ? AMBER : anim.state === 'past' ? AMBER_DIM : `${AMBER}50`,
+                    textShadow: isActive ? `0 0 16px ${AMBER}30` : 'none',
+                  }}>{stat.value}</div>
+                  {stat.detail ? <div style={{fontSize: 15, color: TEXT_SECONDARY, marginTop: 6}}>{stat.detail}</div> : null}
+                </SafetyCard>
+              </div>
+            );
+          })}
         </div>
         {/* Bullets */}
         <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
-          {bullets.slice(0, 5).map((b, i) => (
-            <FadeIn key={i} delay={16 + i * 6} direction="right" distance={22}>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 18, padding: '16px 22px',
-                background: SURFACE, borderRadius: 12, border: `1px solid ${BORDER}`,
+          {bullets.slice(0, 5).map((b, i) => {
+            const globalIdx = statItems.length + i;
+            const anim = spotlight.items[globalIdx] ?? {highlight: 0, state: 'future' as SpotlightState, entry: 0, pulse: 0};
+            const isActive = anim.state === 'active';
+            const isPast = anim.state === 'past';
+
+            return (
+              <div key={i} style={{
+                opacity: interpolate(anim.entry, [0, 1], [0, 1]),
+                transform: `translateX(${interpolate(anim.entry, [0, 1], [22, 0])}px)`,
               }}>
-                <Badge n={i + 1} size={38} />
-                <div style={{fontSize: 22, lineHeight: 1.45}}>{b}</div>
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 18, padding: '16px 22px',
+                  background: isActive ? `${TEAL}18` : SURFACE,
+                  borderRadius: 12,
+                  border: `${isActive ? 2 : 1}px solid ${isActive ? `${AMBER}55` : isPast ? `${TEAL}50` : BORDER}`,
+                  boxShadow: isActive ? `0 0 16px ${TEAL}20` : 'none',
+                  opacity: anim.state === 'future' ? 0.45 : 1,
+                }}>
+                  <Badge n={i + 1} size={38} state={anim.state} highlight={anim.highlight} />
+                  <div style={{
+                    fontSize: 22, lineHeight: 1.45,
+                    color: isActive ? TEXT_PRIMARY : isPast ? TEXT_SECONDARY : `rgba(232,240,239,0.35)`,
+                    fontWeight: isActive ? 600 : 400,
+                  }}>{b}</div>
+                </div>
               </div>
-            </FadeIn>
-          ))}
+            );
+          })}
         </div>
       </div>
+
+      {totalItems > 1 && <ProgressBar progress={spotlight.progress} count={totalItems} activeIndex={spotlight.activeIndex} />}
     </AbsoluteFill>
   );
 };
@@ -590,6 +932,7 @@ const OutroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) =>
   });
 
   const shieldPop = spring({frame: frame - 4, fps, config: {damping: 20, stiffness: 90}});
+  const shieldPulse = 1 + 0.03 * Math.sin(frame / 15);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, opacity: fadeOut}}>
@@ -597,9 +940,9 @@ const OutroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) =>
         position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 200px',
       }}>
-        {/* Animated shield */}
+        {/* Animated shield with breathing */}
         <div style={{
-          transform: `scale(${interpolate(shieldPop, [0, 1], [0.3, 1])})`,
+          transform: `scale(${interpolate(shieldPop, [0, 1], [0.3, 1]) * shieldPulse})`,
           marginBottom: 32,
         }}>
           <ShieldIcon size={80} color={TEAL_LIGHT} checkColor={AMBER} />
