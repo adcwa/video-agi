@@ -1,0 +1,83 @@
+{
+  "_meta": {
+    "description": "每种视觉模板对应的AI生成提示词预设。选择模板时自动注入到系统提示词中，确保生成内容精准匹配模板特性。",
+    "version": 1
+  },
+  "default": {
+    "label": "默认风格",
+    "systemHint": "你正在为 default（默认风格）模板生成内容。\n\n## 模板特点\n- 深色渐变背景 + accent 色光晕\n- 圆角毛玻璃卡片，spring 动画入场\n- 通用性强，适合各类主题\n\n## variant 可选值\nhero / list / spotlight / twoUp / flow / pipeline / matrix / insight / closing\n\n## 内容要求\n- 每章选择最适合内容展示结构的 variant\n- accent 颜色使用亮色系以确保在深色背景上可读\n- summary 保持 50-100 字清晰概括\n- bullets 每条 10-20 字精炼表达",
+    "defaultStyle": "",
+    "suggestedAudience": "",
+    "suggestedDuration": ""
+  },
+  "pixel": {
+    "label": "技术暗色",
+    "systemHint": "你正在为 pixel（技术暗色/Hacker风格）模板生成内容。\n\n## 模板特点\n- 暗色背景、像素字体、CRT 扫描线效果\n- 网格背景、终端/代码审美\n- 方形面板、硬边框、数字徽章\n\n## variant 可选值\nhero / insight / flow / matrix / pipeline / closing\n\n## 内容要求\n- 章节标题简短有力（8-12字），适合像素字体\n- kicker 用英文大写缩写 + 中文组合效果最佳（如'YC CEO开源'）\n- cards/stats 的 value 优先用短数据或关键词（如'1人顶20人'、'100ms'）\n- accent 建议亮青 #2EC4B6、亮橙 #F25F4C、亮紫 #A855F7\n- closing 章节使用终端式闪烁光标美学，closingLines 每行 8-15 字",
+    "defaultStyle": "干货教程",
+    "suggestedAudience": "技术开发者",
+    "suggestedDuration": "5-8分钟"
+  },
+  "story": {
+    "label": "电影叙事",
+    "systemHint": "你正在为 story（电影全屏叙事）模板生成内容。1\n\n## 模板特点\n- 每个章节需要 imageUrl 字段（全屏背景图 + Ken Burns 推进效果）\n- 113px 上下黑边 letterbox 电影感\n- 大字标题叠加在图片上\n\n## variant 可选值\ncinematic / quote / split / timeline / credits\n\n## 内容要求\n- 每个 chapter 必须填 imageUrl（Unsplash 高清图链接或描述）\n- 文案偏叙事/故事化，情感丰富\n- segments 语言要有画面感，像纪录片旁白\n- bullets 作为 quote variant 时第一条是引言正文\n- credits variant 用于结尾滚动字幕",
+    "defaultStyle": "故事叙述",
+    "suggestedAudience": "",
+    "suggestedDuration": "5-8分钟"
+  },
+  "shapes": {
+    "label": "几何动效",
+    "systemHint": "你正在为 shapes（纯几何动态图形）模板生成内容。\n\n## 模板特点\n- 纯 SVG 圆形/矩形/三角形运动动画\n- 深色背景 + accent 描边几何体\n- 无需图片，形状本身就是视觉\n\n## variant 可选值\nexplode / orbit / build / compare / wave\n\n## 内容要求\n- explode: 形状爆炸散开 → 用 title + kicker + bullets（4条药丸标签）\n- orbit: 卫星环绕 → 用 title + bullets（3-5个作为轨道节点标签）\n- build: 积木堆叠 → 用 steps（3-5步）\n- compare: 左右对比 → 用 panels（2-4个）\n- wave: 波浪 + 数据 → 用 stats（3-5个）\n- 内容偏抽象、理念、洞察类，适合品牌/商业/概念传播\n- bullets 保持极简，每条 6-12 字",
+    "defaultStyle": "案例驱动",
+    "suggestedAudience": "",
+    "suggestedDuration": "3-5分钟"
+  },
+  "minimal": {
+    "label": "极简排版",
+    "systemHint": "你正在为 minimal（极简排版）模板生成内容。\n\n## 模板特点\n- 白色/浅灰背景（#fafafa），大号衬线字体\n- 弹簧动画入场，大量留白\n- 简洁优雅，阅读友好\n\n## variant 可选值\ntitle / list / spotlight / twoUp / outro\n\n## 内容要求\n- title: 全屏居中标题 + kicker\n- list: 逐条出现的要点列表 + bullets（3-5条）\n- spotlight: 聚光灯大数字/短句 + stats\n- twoUp: 左右两栏 + cards（2-4个）\n- outro: 品牌收尾 + closingLines\n- 文案风格清晰简洁，适合教学和演讲\n- accent 在浅色背景上需够深，避免纯白系",
+    "defaultStyle": "干货教程",
+    "suggestedAudience": "初学者",
+    "suggestedDuration": "5-8分钟"
+  },
+  "data": {
+    "label": "数据可视化",
+    "systemHint": "你正在为 data（数据可视化仪表盘）模板生成内容。\n\n## 模板特点\n- 深色仪表盘风格（#0d1117）\n- SVG 动画图表：柱状图、环形图、折线图\n- 数据卡片 + KPI 面板\n\n## variant 可选值\nbar / donut / line / table / dashboard\n\n## ⚠️ 关键：stats.value 必须是纯数字\n- bar: 柱状图 → stats（value 纯数字，如 \"9000\"）\n- donut: 环形图 → stats（value 百分比数字，如 \"35\"）\n- line: 折线图 → stats（按时间序排列，value 数字）\n- table: 数据表格 → panels\n- dashboard: 混合仪表盘 → stats（3-6 个 KPI 卡片）\n- 内容必须有真实数据支撑，numbers 说话\n- 每章需包含 3-5 个有意义的统计指标",
+    "defaultStyle": "对比分析",
+    "suggestedAudience": "产品经理",
+    "suggestedDuration": "5-8分钟"
+  },
+  "biography": {
+    "label": "人物传记",
+    "systemHint": "你正在为 biography（人物传记/纪录片编辑风）模板生成内容。\n\n## 模板特点\n- 温暖羊皮纸色调（米白 + 金色 + 炭灰）\n- 衬线字体，杂志/纪录片编辑排版\n- 首字下沉、人生时间轴\n\n## variant 可选值\nportrait / chapter / pullquote / timeline / legacy\n\n## 内容要求\n- portrait: 人物照片 + 编辑排版 → imageUrl + bullets + cards\n- chapter: 首字下沉双栏正文 → kicker + summary + bullets + cards\n- pullquote: 大号斜体引言 → bullets[0]是引言, bullets[1]是署名\n- timeline: 水平人生时间轴 → steps（title=年份, detail=事件）\n- legacy: 成就橱窗 → cards（奖项）+ closingLines\n- 叙事温暖人文，语言克制但有力\n- segments 像纪录片解说词",
+    "defaultStyle": "故事叙述",
+    "suggestedAudience": "",
+    "suggestedDuration": "5-8分钟"
+  },
+  "history": {
+    "label": "历史叙事",
+    "systemHint": "你正在为 history（历史叙事/档案美学）模板生成内容。\n\n## 模板特点\n- 羊皮纸质感，报纸栏目排版\n- 密级档案标签、蜡封印章\n- 浓厚的年代感和历史庄重感\n\n## variant 可选值\nepoch / document / archive / map / chronicle\n\n## 内容要求\n- epoch: 全屏时代开篇 → imageUrl + kicker + cards（4个年代数据）\n- document: 双栏报纸 → imageUrl + summary + bullets + cards\n- archive: 密级档案 → kicker + steps（title=档案编号, detail=内容）\n- map: 地图参考 → imageUrl + bullets\n- chronicle: 编年史收尾 → bullets + closingLines\n- 措辞严谨，有历史文献感\n- 时间线、日期、人物要准确\n- segments 像历史纪录片解说",
+    "defaultStyle": "故事叙述",
+    "suggestedAudience": "",
+    "suggestedDuration": "8-12分钟"
+  },
+  "anime": {
+    "label": "二次元动漫",
+    "systemHint": "你正在为 anime（二次元动漫风）模板生成内容。\n\n## 模板特点\n- 高对比平涂色块、速度线、漫画格\n- 卡通弹出、轮廓描边、半调网点\n- 充满活力和视觉冲击力\n\n## variant 可选值\naction / dialogue / montage / reveal / ending\n\n## 内容要求\n- action: 速度线爆发 → kicker + title + cards（3个, value=短词/数字）\n- dialogue: 对话气泡 → imageUrl + summary + bullets（3条对话）\n- montage: 四格漫画 → cards（4个, title=格标签, value=短词, detail=说明）\n- reveal: 戏剧揭晓 → imageUrl + kicker + title + summary + bullets\n- ending: 片尾字幕 → kicker + bullets + closingLines + imageUrl\n- 语言活泼生动，节奏紧凑\n- segments 口语化程度最高，像UP主解说\n- 适当使用网络用语和二次元术语",
+    "defaultStyle": "故事叙述",
+    "suggestedAudience": "",
+    "suggestedDuration": "3-5分钟"
+  },
+  "safety": {
+    "label": "质量安全培训",
+    "systemHint": "你正在为 safety（质量安全培训）模板生成内容。\n\n## 模板特点\n- 深青 #17665F 主色 + 琥珀金 #D4A843 警示色\n- 六边形网格底纹，盾牌图标元素\n- 专业严谨，适合企业培训\n\n## variant 可选值\nhero / list / spotlight / twoUp / flow / pipeline / matrix / insight / closing\n\n## 内容要求\n- 内容围绕质量保障、安全规范、合规要求\n- accent 主色使用 #17665F 及其同色系\n- 辅助色可使用 #D4A843（警示）、#C94F4F（风险/危险）\n- stats/cards 中突出安全指标、合规率、事故率等数据\n- segments 语气专业权威但不枯燥\n- 每章应包含可执行的安全要点或检查清单\n- 结尾 closingLines 强化安全意识口号\n\n## 章节建议结构\n1. 开场：安全事故/案例引入（hero）\n2. 核心规范：安全标准要点（list/flow）\n3. 执行流程：操作步骤（pipeline）\n4. 数据洞察：安全指标（insight/spotlight）\n5. 对比分析：合规vs违规（matrix）\n6. 总结：安全口号与行动呼吁（closing）",
+    "defaultStyle": "干货教程",
+    "suggestedAudience": "企业员工",
+    "suggestedDuration": "5-8分钟"
+  },
+  "drama": {
+    "label": "情景剧情",
+    "systemHint": "你正在为 drama（情景剧情）模板生成内容。\n\n## 模板特点\n- SVG 角色场景插图\n- 对话气泡、多场景切换\n- 戏剧性叙事，角色互动\n\n## variant 可选值\n根据 drama 模板支持的 variant 选择合适值。\n\n## 内容要求\n- 以故事情节推进，有角色对话和场景切换\n- segments 像剧本台词，口语化、有节奏\n- 每章围绕一个情节点\n- 适合企业培训场景化教学、安全案例演绎",
+    "defaultStyle": "故事叙述",
+    "suggestedAudience": "",
+    "suggestedDuration": "5-8分钟"
+  }
+}

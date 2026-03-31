@@ -1207,6 +1207,29 @@ function renderDetail(ws) {
                   </span>
                 </label>
               </div>
+              <!-- Template prompt hint editor -->
+              <div class="ai-field" style="padding:2px 0 4px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <label style="font-size:13px;font-weight:500;cursor:pointer;user-select:none"
+                    onclick="togglePromptEditor('${s}')">
+                    📝 模板提示词预设
+                  </label>
+                  <span style="font-size:11px;color:var(--muted)">— 点击展开查看/编辑当前模板的 AI 生成指引</span>
+                </div>
+                <div id="ai-prompt-editor-${s}" style="display:none">
+                  <textarea id="ai-prompt-hint-${s}"
+                    style="width:100%;min-height:120px;max-height:280px;font-size:12px;line-height:1.6;padding:10px 12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;resize:vertical;font-family:monospace"
+                    placeholder="模板专用提示词（按模板自动加载）…"
+                    spellcheck="false"></textarea>
+                  <div style="display:flex;gap:8px;margin-top:6px">
+                    <button class="btn" style="font-size:12px;padding:4px 12px"
+                      onclick="saveTemplatePrompt('${s}')">💾 保存提示词</button>
+                    <button class="btn" style="font-size:12px;padding:4px 12px"
+                      onclick="resetTemplatePrompt('${s}')">↺ 重置</button>
+                    <span id="ai-prompt-status-${s}" style="font-size:11px;color:var(--muted);line-height:28px"></span>
+                  </div>
+                </div>
+              </div>
               <div class="ai-form-actions">
                 <button class="btn primary" id="btn-ai-gen-${s}" onclick="generateAiScript('${s}')">
                   <span id="ai-gen-icon-${s}">⚡</span> 生成脚本
@@ -1362,11 +1385,95 @@ function renderDetail(ws) {
     if (st.scriptText === null) loadScript(s);
     else restoreScriptEditor(s);
   }
+
+  // Hook template dropdown → auto-refresh prompt hint
+  hookTemplateChange(s);
 }
 
 // ─── AI Generate ──────────────────────────────────────────────────────────────
 // Stores the last raw text received from the AI stream, per slug
 const _aiRaw = {};
+
+// ─── Template Prompt Management ───────────────────────────────────────────────
+// In-memory cache of template prompts loaded from server
+let _templatePromptsCache = null;
+
+async function loadTemplatePrompts() {
+  if (_templatePromptsCache) return _templatePromptsCache;
+  try {
+    const res = await fetch('/api/ai/template-prompts');
+    if (res.ok) _templatePromptsCache = await res.json();
+    else _templatePromptsCache = {};
+  } catch { _templatePromptsCache = {}; }
+  return _templatePromptsCache;
+}
+
+function togglePromptEditor(slug) {
+  const editor = document.getElementById(`ai-prompt-editor-${slug}`);
+  if (!editor) return;
+  const visible = editor.style.display !== 'none';
+  editor.style.display = visible ? 'none' : 'block';
+  if (!visible) refreshPromptHint(slug);
+}
+
+async function refreshPromptHint(slug) {
+  const templateSel = document.getElementById(`ai-template-${slug}`);
+  const textarea = document.getElementById(`ai-prompt-hint-${slug}`);
+  if (!templateSel || !textarea) return;
+  const tpl = templateSel.value || 'default';
+  const prompts = await loadTemplatePrompts();
+  const preset = prompts[tpl];
+  textarea.value = preset?.systemHint ?? '';
+  textarea.placeholder = `${tpl} 模板暂无预设提示词，可在此自定义…`;
+  const status = document.getElementById(`ai-prompt-status-${slug}`);
+  if (status) status.textContent = `当前: ${tpl}`;
+}
+
+async function saveTemplatePrompt(slug) {
+  const templateSel = document.getElementById(`ai-template-${slug}`);
+  const textarea = document.getElementById(`ai-prompt-hint-${slug}`);
+  const status = document.getElementById(`ai-prompt-status-${slug}`);
+  if (!templateSel || !textarea) return;
+  const tpl = templateSel.value || 'default';
+  const systemHint = textarea.value.trim();
+  if (status) status.textContent = '保存中…';
+  try {
+    const res = await fetch(`/api/ai/template-prompts/${encodeURIComponent(tpl)}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({systemHint}),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    // Update cache
+    if (_templatePromptsCache) {
+      if (!_templatePromptsCache[tpl]) _templatePromptsCache[tpl] = {};
+      _templatePromptsCache[tpl].systemHint = systemHint;
+    }
+    if (status) status.textContent = `✓ 已保存 ${tpl} 提示词`;
+    setTimeout(() => { if (status) status.textContent = `当前: ${tpl}`; }, 2000);
+  } catch (err) {
+    if (status) status.textContent = `❌ 保存失败: ${err.message}`;
+  }
+}
+
+async function resetTemplatePrompt(slug) {
+  // Invalidate cache so next load fetches fresh from disk
+  _templatePromptsCache = null;
+  await refreshPromptHint(slug);
+  const status = document.getElementById(`ai-prompt-status-${slug}`);
+  if (status) status.textContent = '↺ 已重新加载';
+  setTimeout(() => { if (status) status.textContent = ''; }, 1500);
+}
+
+// Auto-refresh prompt hint when template dropdown changes
+function hookTemplateChange(slug) {
+  const sel = document.getElementById(`ai-template-${slug}`);
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    const editor = document.getElementById(`ai-prompt-editor-${slug}`);
+    if (editor && editor.style.display !== 'none') refreshPromptHint(slug);
+  });
+}
 
 function clearAiForm(slug) {
   ['topic','subtitle','bullets','must','avoid','content'].forEach(f => {
@@ -1379,6 +1486,9 @@ function clearAiForm(slug) {
   });
   const dr = document.getElementById(`ai-deep-research-${slug}`);
   if (dr) dr.checked = false;
+  // Close prompt editor
+  const pe = document.getElementById(`ai-prompt-editor-${slug}`);
+  if (pe) pe.style.display = 'none';
 }
 
 function buildUserInput(slug) {
@@ -1401,7 +1511,11 @@ function buildUserInput(slug) {
   const avoid    = g('avoid');
   if (!topic && !content) return null;
 
-  let out = topic ? `视频主题：${topic}` : `（主题从背景资料中提取）`;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}年${String(now.getMonth()+1).padStart(2,'0')}月${String(now.getDate()).padStart(2,'0')}日`;
+
+  let out = `当前日期：${dateStr}\n`;
+  out += topic ? `视频主题：${topic}` : `（主题从背景资料中提取）`;
   if (subtitle)  out += `\n副标题：${subtitle}`;
   if (bullets)   out += `\n核心要点：\n${bullets}`;
   if (audience)  out += `\n目标受众：${audience}`;
@@ -1424,6 +1538,8 @@ async function generateAiScript(slug) {
   }
 
   const deepResearch = document.getElementById(`ai-deep-research-${slug}`)?.checked ?? false;
+  const templateSel = document.getElementById(`ai-template-${slug}`);
+  const template = templateSel?.value || 'default';
 
   const genBtn  = document.getElementById(`btn-ai-gen-${slug}`);
   const icon    = document.getElementById(`ai-gen-icon-${slug}`);
@@ -1461,7 +1577,7 @@ async function generateAiScript(slug) {
     const res = await fetch('/api/ai/generate-script', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({userInput, researchContext: researchContext || undefined}),
+      body: JSON.stringify({userInput, researchContext: researchContext || undefined, template}),
     });
 
     if (!res.ok) {

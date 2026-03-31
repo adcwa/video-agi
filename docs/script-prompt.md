@@ -180,6 +180,11 @@
 | `biography` | 人物传记 | 人物专题、名人故事、企业家传记 | `portrait` `chapter` `pullquote` `timeline` `legacy` |
 | `history` | 历史叙事 | 历史事件、纪录片风格、档案解密 | `epoch` `document` `archive` `map` `chronicle` |
 | `anime` | 二次元动漫 | 动漫解说、二次元话题、青年文化 | `action` `dialogue` `montage` `reveal` `ending` |
+| `default` | 通用深色渐变 | 各类主题通用，毛玻璃卡片 | `hero` `list` `spotlight` `twoUp` `flow` `pipeline` `matrix` `insight` `closing` |
+| `safety` | 质量安全培训 | 企业安全培训、合规宣贯 | `hero` `list` `spotlight` `twoUp` `flow` `pipeline` `matrix` `insight` `closing` |
+| `drama` | 情景剧情 | 场景化教学、案例演绎 | 根据模板定义选择 |
+
+**重要：系统会根据用户选择的模板，自动注入模板专用的 AI 生成指引。请严格遵循当前模板的 variant 可选值和字段要求。**
 
 ---
 
@@ -310,6 +315,9 @@
 人物传记/纪录专题   → biography
 历史事件/档案解密   → history
 动漫解说/二次元     → anime
+质量安全/企业培训   → safety
+情景化教学/案例演绎 → drama
+通用/未确定风格     → default
 ```
 
 ## 6. 章节结构模板（标准 7 章结构）
@@ -422,7 +430,7 @@
 预期时长：[3-4分钟 / 5-7分钟 / 8-10分钟]
 发布平台：[B 站/视频号/内部培训/会议开场]
 风格偏好：[专业严谨 / 轻松幽默 / 激励鼓舞 / 前沿前瞻]
-视觉模板：[pixel（技术暗色）/ story（电影叙事）/ shapes（几何动效）/ minimal（极简排版）/ data（数据可视化）]
+视觉模板：[pixel（技术暗色）/ story（电影叙事）/ shapes（几何动效）/ minimal（极简排版）/ data（数据可视化）/ biography（人物传记）/ history（历史叙事）/ anime（二次元动漫）/ safety（质量安全培训）/ drama（情景剧情）/ default（通用风格）]
 
 【特殊要求】
 必含内容：[必须出现的关键信息/数据/案例]

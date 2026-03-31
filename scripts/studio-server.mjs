@@ -662,6 +662,23 @@ app.post('/api/remotion/start', (_req, res) => {
     try { return await readFile(promptPath, 'utf8'); } catch { return ''; }
   };
 
+  // Load template-specific prompt hints from docs/template-prompts.json
+  const TEMPLATE_PROMPTS_PATH = path.join(cwd, 'docs', 'template-prompts.json');
+  const loadTemplatePrompts = async () => {
+    try {
+      return JSON.parse(await readFile(TEMPLATE_PROMPTS_PATH, 'utf8'));
+    } catch { return {}; }
+  };
+
+  // Build date context string
+  const buildDateContext = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `当前日期：${y}年${m}月${d}日。请确保生成内容中的时间引用准确、不过时。如引用最新事件，请基于此日期判断时效性。`;
+  };
+
   // Shared helper: call Doubao chat API (non-streaming), return full text
   const callDoubaoSync = async ({apiKey, modelId, systemPrompt, userContent}) => {
     const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
@@ -707,7 +724,7 @@ app.post('/api/remotion/start', (_req, res) => {
     try {
       const research = await callDoubaoSync({
         apiKey, modelId, systemPrompt,
-        userContent: `请对以下主题进行全面深入的研究分析：\n\n${userInput.trim()}`,
+        userContent: `${buildDateContext()}\n\n请对以下主题进行全面深入的研究分析：\n\n${userInput.trim()}`,
       });
       res.json({research});
     } catch (err) {
@@ -716,7 +733,7 @@ app.post('/api/remotion/start', (_req, res) => {
   });
 
   app.post('/api/ai/generate-script', async (req, res) => {
-    const {userInput, researchContext} = req.body;
+    const {userInput, researchContext, template} = req.body;
     if (!userInput?.trim()) {
       return res.status(400).json({error: '请输入内容主题和要点'});
     }
@@ -729,6 +746,22 @@ app.post('/api/remotion/start', (_req, res) => {
     }
 
     const systemPrompt = await loadSystemPrompt();
+
+    // Build enhanced system prompt: base + date + template hint
+    const dateCtx = buildDateContext();
+    let templateHint = '';
+    if (template) {
+      const prompts = await loadTemplatePrompts();
+      const preset = prompts[template];
+      if (preset?.systemHint) {
+        templateHint = `\n\n# 当前模板专用指引（${template}）\n${preset.systemHint}`;
+      }
+    }
+
+    const enhancedSystemPrompt = systemPrompt
+      + `\n\n# 时间上下文\n${dateCtx}`
+      + templateHint
+      + '\n\n# 输出要求\n只输出合法 JSON，不要任何解释文字、markdown 代码块标记、注释。直接以 { 开头，以 } 结尾。';
 
     // If research context was provided (deep research mode), prepend it to userInput
     const finalUserContent = researchContext?.trim()
@@ -743,8 +776,7 @@ app.post('/api/remotion/start', (_req, res) => {
       messages: [
         {
           role: 'system',
-          content: systemPrompt +
-            '\n\n# 输出要求\n只输出合法 JSON，不要任何解释文字、markdown 代码块标记、注释。直接以 { 开头，以 } 结尾。',
+          content: enhancedSystemPrompt,
         },
         {
           role: 'user',
@@ -808,6 +840,35 @@ app.post('/api/remotion/start', (_req, res) => {
     } catch (err) {
       send({error: err.message});
       res.end();
+    }
+  });
+
+  // ── GET /api/ai/template-prompts ──────────────────────────────────────────
+  // Returns the full template prompts config.
+  app.get('/api/ai/template-prompts', async (_req, res) => {
+    try {
+      const data = await loadTemplatePrompts();
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({error: err.message});
+    }
+  });
+
+  // ── PUT /api/ai/template-prompts/:template ────────────────────────────────
+  // Update a single template's prompt preset. Body: { systemHint, label, ... }
+  app.put('/api/ai/template-prompts/:template', async (req, res) => {
+    const tpl = req.params.template;
+    const update = req.body;
+    if (!update || typeof update !== 'object') {
+      return res.status(400).json({error: '请提供要更新的字段'});
+    }
+    try {
+      const data = await loadTemplatePrompts();
+      data[tpl] = {...(data[tpl] ?? {}), ...update};
+      await writeFile(TEMPLATE_PROMPTS_PATH, JSON.stringify(data, null, 2));
+      res.json({ok: true, template: tpl, data: data[tpl]});
+    } catch (err) {
+      res.status(500).json({error: err.message});
     }
   });
 }
