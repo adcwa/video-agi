@@ -3,11 +3,44 @@ import {promisify} from 'node:util';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import ffmpegStatic from 'ffmpeg-static';
+import ffprobeStaticPkg from 'ffprobe-static';
 
 const execFileAsync = promisify(execFile);
 const cwd = process.cwd();
 const fps = 30;
 const doubaoEndpoint = 'https://openspeech.bytedance.com/api/v1/tts';
+const ffprobeStatic =
+  typeof ffprobeStaticPkg === 'string' ? ffprobeStaticPkg : ffprobeStaticPkg?.path;
+const ffmpegBinary = process.env.FFMPEG_PATH ?? process.env.FFMPEG_BIN ?? ffmpegStatic ?? 'ffmpeg';
+const ffprobeBinary = process.env.FFPROBE_PATH ?? process.env.FFPROBE_BIN ?? ffprobeStatic ?? 'ffprobe';
+
+const buildMissingBinaryError = (bin, originalError) => {
+  const error = new Error(
+    [
+      `[setup] Missing required binary: ${bin}`,
+      '[setup] This project needs ffmpeg/ffprobe to generate narration audio assets.',
+      '[setup] macOS install: brew install ffmpeg',
+      '[setup] Or set explicit paths via env vars: FFMPEG_PATH and FFPROBE_PATH',
+    ].join('\n'),
+  );
+  error.cause = originalError;
+  return error;
+};
+
+const runBinary = async (bin, args) => {
+  try {
+    return await execFileAsync(bin, args);
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      throw buildMissingBinaryError(bin, error);
+    }
+    throw error;
+  }
+};
+
+const runFfmpeg = async (args) => runBinary(ffmpegBinary, args);
+const runFfprobe = async (args) => runBinary(ffprobeBinary, args);
 
 // ---------------------------------------------------------------------------
 // Workspace resolution
@@ -100,7 +133,7 @@ const ensureDirectories = async () => {
 };
 
 const getAudioDurationMs = async (filePath) => {
-  const {stdout} = await execFileAsync('ffprobe', [
+  const {stdout} = await runFfprobe([
     '-v',
     'error',
     '-show_entries',
@@ -118,7 +151,7 @@ const createSilenceFile = async (durationMs) => {
   // accumulation across segments. Each MP3 carries ~576 samples of gapless
   // padding that shifts the timeline when ffmpeg concats them.
   const silencePath = path.join(ws.segmentCache, `silence-${durationMs}.wav`);
-  await execFileAsync('ffmpeg', [
+  await runFfmpeg([
     '-y',
     '-f',
     'lavfi',
@@ -361,7 +394,7 @@ const synthesizeWithDoubao = async ({env, ttsConfig, text, index, outputDir}) =>
  * Returns the path to the decoded WAV file and its exact duration in ms.
  */
 const decodeToPcmWav = async (srcPath, destPath) => {
-  await execFileAsync('ffmpeg', [
+  await runFfmpeg([
     '-y',
     '-i', srcPath,
     '-acodec', 'pcm_s16le',
@@ -428,7 +461,7 @@ const buildSrt = (captions) => {
 };
 
 const concatAudio = async (concatPath, narrationPath) => {
-  await execFileAsync('ffmpeg', [
+  await runFfmpeg([
     '-y',
     '-f',
     'concat',
