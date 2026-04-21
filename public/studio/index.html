@@ -1108,6 +1108,7 @@ function renderDetail(ws) {
                 <div class="ai-field" style="flex:1">
                   <label>视觉模板</label>
                   <select id="ai-template-${s}">
+                    <option value="universal">🧩 universal — 万能元素模板</option>
                     <option value="default">🌐 default — 默认风格</option>
                     <option value="pixel">🎮 pixel — 技术暗色</option>
                     <option value="story">🎬 story — 电影叙事</option>
@@ -1853,6 +1854,22 @@ const ACCENT_PRESETS = ['#F25F4C','#2EC4B6','#00A6FB','#7BC043','#F4D35E','#A855
 const CHAPTER_VARIANTS = ['hero','flow','pipeline','matrix','insight','closing'];
 const VOICE_EMOTIONS = ['通用','开心','悲伤','愤怒','恐惧','厌恶','惊讶','平静'];
 const VOICE_PROVIDERS = ['doubao','openai','azure'];
+const CAPTION_SIGNATURE_COOKIE = 'video_caption_signature';
+
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+  if (!match) return '';
+  try { return decodeURIComponent(match[1]); } catch { return match[1]; }
+}
+
+function setCookie(name, value, days=365) {
+  const expires = new Date(Date.now() + days * 86400000).toUTCString();
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+function getDefaultCaptionSignature() {
+  return getCookie(CAPTION_SIGNATURE_COOKIE) || '> AI_之一';
+}
 
 // editor mode per slug
 const editorMode = {};  // slug → 'visual'|'json'|'ai'
@@ -1913,6 +1930,7 @@ async function loadScript(slug) {
     const res = await fetch(`${API}/workspaces/${slug}/script`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const obj = await res.json();
+    if (!obj.captionSignature) obj.captionSignature = getDefaultCaptionSignature();
     const st  = getState(slug);
     st._scriptObj  = obj;
     st.scriptText  = JSON.stringify(obj, null, 2);
@@ -2130,11 +2148,20 @@ function renderMeta(slug, obj) {
     <div class="ve-label">Subtitle</div>
     ${veInput(`vem-subtitle-${s}`, obj.subtitle, 'Subtitle shown below title', `veMeta('${s}','subtitle',this.value)`)}
   </div>
+</div>
+<div class="ve-row">
+  <div class="ve-field ve-w2">
+    <div class="ve-label">Caption Signature</div>
+    ${veInput(`vem-caption-signature-${s}`, obj.captionSignature ?? getDefaultCaptionSignature(), 'Shown at caption bottom-left', `veMeta('${s}','captionSignature',this.value)`)}
+  </div>
 </div>`;
 }
 
 function veMeta(slug, key, val) {
   getState(slug)._scriptObj[key] = val;
+  if (key === 'captionSignature') {
+    setCookie(CAPTION_SIGNATURE_COOKIE, (val || '').trim());
+  }
   markDirty(slug);
 }
 

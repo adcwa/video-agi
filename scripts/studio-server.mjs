@@ -204,6 +204,7 @@ const makeNarrationScript = (title, subtitle, voiceType = 'BV002_streaming', cat
   title,
   subtitle,
   category,
+  template: 'universal',
   voiceProvider: 'doubao',
   tts: {
     encoding: 'mp3',
@@ -232,6 +233,14 @@ const makeNarrationScript = (title, subtitle, voiceType = 'BV002_streaming', cat
       bullets: ['要点一', '要点二'],
       accent: '#F25F4C',
       variant: 'hero',
+      layout: 'hero',
+      backgroundStyle: 'mesh',
+      elements: [
+        {type: 'badge', text: '开篇', region: 'hero'},
+        {type: 'headline', title: '介绍', text: '视频开篇摘要。', region: 'hero'},
+        {type: 'bullet-list', region: 'left', items: [{label: '要点一'}, {label: '要点二'}]},
+        {type: 'cards', region: 'right', items: [{title: '数据', value: '???', detail: '说明'}]},
+      ],
       cards: [{title: '数据', value: '???', detail: '说明'}],
     },
   ],
@@ -670,6 +679,13 @@ app.post('/api/remotion/start', (_req, res) => {
     } catch { return {}; }
   };
 
+  const ELEMENT_CATALOG_PATH = path.join(cwd, 'docs', 'scene-elements.json');
+  const loadElementCatalog = async () => {
+    try {
+      return JSON.parse(await readFile(ELEMENT_CATALOG_PATH, 'utf8'));
+    } catch { return {}; }
+  };
+
   // Build date context string
   const buildDateContext = () => {
     const now = new Date();
@@ -750,17 +766,28 @@ app.post('/api/remotion/start', (_req, res) => {
     // Build enhanced system prompt: base + date + template hint
     const dateCtx = buildDateContext();
     let templateHint = '';
+    let elementHint = '';
     if (template) {
       const prompts = await loadTemplatePrompts();
       const preset = prompts[template];
       if (preset?.systemHint) {
         templateHint = `\n\n# 当前模板专用指引（${template}）\n${preset.systemHint}`;
       }
+
+      const catalog = await loadElementCatalog();
+      const elementSpec = catalog[template];
+      if (elementSpec) {
+        elementHint =
+          `\n\n# 当前模板可用元素目录（${template}）\n`
+          + '在生成内容前，先理解下面这份元素白名单；只能从中选择 layout、backgroundStyle、elements.type 和 region。\n'
+          + `${JSON.stringify(elementSpec, null, 2)}`;
+      }
     }
 
     const enhancedSystemPrompt = systemPrompt
       + `\n\n# 时间上下文\n${dateCtx}`
       + templateHint
+      + elementHint
       + '\n\n# 输出要求\n只输出合法 JSON，不要任何解释文字、markdown 代码块标记、注释。直接以 { 开头，以 } 结尾。';
 
     // If research context was provided (deep research mode), prepend it to userInput

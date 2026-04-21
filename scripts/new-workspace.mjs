@@ -40,6 +40,7 @@ await mkdir(path.join(cwd, 'outputs', slug), {recursive: true});
 const template = {
   title,
   subtitle,
+  template: 'universal',
   voiceProvider: 'doubao',
   tts: {
     encoding: 'mp3',
@@ -67,6 +68,14 @@ const template = {
       bullets: ['要点一', '要点二'],
       accent: '#F25F4C',
       variant: 'hero',
+      layout: 'hero',
+      backgroundStyle: 'mesh',
+      elements: [
+        {type: 'badge', text: '开篇', region: 'hero'},
+        {type: 'headline', title: '介绍', text: '视频开篇摘要。', region: 'hero'},
+        {type: 'bullet-list', region: 'left', items: [{label: '要点一'}, {label: '要点二'}]},
+        {type: 'cards', region: 'right', items: [{title: '数据一', value: '???', detail: '说明'}]},
+      ],
       cards: [
         {title: '数据一', value: '???', detail: '说明'},
       ],

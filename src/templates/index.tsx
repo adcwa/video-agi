@@ -23,6 +23,7 @@ import {AnimeTemplate}      from './AnimeTemplate';
 import {DefaultTemplate}    from './DefaultTemplate';
 import {SafetyTemplate}     from './SafetyTemplate';
 import {DramaTemplate}      from './DramaTemplate';
+import {UniversalTemplate}  from './UniversalTemplate';
 
 export type TemplateSceneProps = {
   template:        VideoTemplate;
@@ -31,6 +32,14 @@ export type TemplateSceneProps = {
   subtitle:        string;
   chapters:        Chapter[];
   activeChapterId: string;
+  captionSync: {
+    chapterProgress: number;
+    chapterCaptionCount: number;
+    activeCaptionIndex: number;
+    activeCaptionProgress: number;
+    focusProgress: number;
+    currentCaptionText: string | null;
+  };
 };
 
 export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
@@ -44,6 +53,7 @@ export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
     case 'anime':     return <AnimeTemplate     {...props} />;
     case 'drama':     return <DramaTemplate     {...props} />;
     case 'safety':    return <SafetyTemplate    {...props} />;
+    case 'universal': return <UniversalTemplate {...props} />;
     case 'pixel':          return <PixelTemplate     {...props} />;
     case 'default':
     default:          return <DefaultTemplate   {...props} />;

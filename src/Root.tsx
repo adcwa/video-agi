@@ -31,6 +31,7 @@ const WORKSPACES: WorkspaceEntry[] = REGISTRY;
 const PLACEHOLDER_PROPS: VideoProps = {
   title: '',
   subtitle: '',
+  captionSignature: '',
   workspace: '',
   template: 'default',
   captions: [],
@@ -63,7 +64,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
     }
 
     const [script, meta, captions]: [
-      {title: string; subtitle: string; template?: string; chapters: Chapter[]},
+      {title: string; subtitle: string; captionSignature?: string; template?: string; chapters: Chapter[]},
       VideoMeta,
       Caption[],
     ] = await Promise.all([scriptRes.json(), metaRes.json(), captionsRes.json()]);
@@ -76,6 +77,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
       props: {
         title: script.title,
         subtitle: script.subtitle,
+        captionSignature: script.captionSignature ?? '',
         template: (script.template ?? 'default') as VideoTemplate,
         workspace: slug,
         captions,
@@ -113,4 +115,3 @@ export const RemotionRoot: React.FC = () => {
     </>
   );
 };
-

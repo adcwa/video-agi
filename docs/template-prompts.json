@@ -1,7 +1,14 @@
 {
   "_meta": {
     "description": "每种视觉模板对应的AI生成提示词预设。选择模板时自动注入到系统提示词中，确保生成内容精准匹配模板特性。",
-    "version": 1
+    "version": 2
+  },
+  "universal": {
+    "label": "万能元素模板",
+    "systemHint": "你正在为 universal（万能元素模板）生成内容。\n\n## 模板目标\n- 用统一的元素 DSL 组合任意主题的视频场景\n- AI 在生成前会获得可用 layout / backgroundStyle / elements 目录\n- 每章优先输出 elements，而不是只依赖 bullets/cards/stats 等旧字段\n\n## 章节核心规则\n- 每个 chapter 都必须选择合适的 layout\n- 每个 chapter 都建议填 backgroundStyle\n- 每个 chapter 的 elements 建议 3-6 个，避免堆砌\n- elements.region 只使用 hero / left / right / bottom / floating\n- headline 通常只保留 1 个，负责主标题与摘要\n- 同一章不要同时堆叠太多结构型元素：bullet-list / steps / comparison / timeline 选最合适的 1-2 个即可\n\n## 推荐布局策略\n- 开场：hero 或 focus\n- 解释类：split 或 stack\n- 数据类：dashboard\n- 对比类：compare\n- 流程类：timeline\n- 收尾类：closing\n\n## 输出要求\n- 保留标准顶层字段、segments、chapters\n- chapters 中除了 title/summary/bullets 等基础字段外，优先补充 layout、backgroundStyle、elements\n- elements 中的字段尽量精炼，适合 Remotion 画面直接渲染\n- 文案仍需口语化、适合 TTS 朗读",
+    "defaultStyle": "干货教程",
+    "suggestedAudience": "",
+    "suggestedDuration": "3-8分钟"
   },
   "default": {
     "label": "默认风格",

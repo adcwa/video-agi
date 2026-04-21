@@ -43,6 +43,34 @@ const TEXT_SECONDARY = 'rgba(232,240,239,0.55)';
 const SANS = `"Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
 const MONO = `"SF Mono", "Fira Code", "Courier New", monospace`;
 
+// ── Caption sync helpers ─────────────────────────────────────────
+const normalizeText = (text?: string | null) =>
+  (text ?? '').toLowerCase().replace(/[\s"'`~!@#$%^&*()_\-+=[\]{}|\\;:,.<>/?，。：；、！""''（）【】《》]/g, '');
+
+const scoreTextAgainstCaption = (phrase: string, captionText: string): number => {
+  const p = normalizeText(phrase);
+  const c = normalizeText(captionText);
+  if (!p || !c) return 0;
+  if (c.includes(p)) return p.length * 8;
+  // bigram overlap
+  let score = 0;
+  for (let i = 0; i < p.length - 1; i++) {
+    if (c.includes(p.slice(i, i + 2))) score += 2;
+  }
+  return score;
+};
+
+/** Returns the index of the item whose text best matches captionText, or -1. */
+const resolveActiveIndexFromCaption = (texts: string[], captionText: string): number => {
+  let bestIndex = -1;
+  let bestScore = 0;
+  for (let i = 0; i < texts.length; i++) {
+    const score = scoreTextAgainstCaption(texts[i], captionText);
+    if (score > bestScore) { bestScore = score; bestIndex = i; }
+  }
+  return bestScore > 0 ? bestIndex : -1;
+};
+
 // ═════════════════════════════════════════════════════════════════
 // Dynamic spotlight hook — knows which item is "active" at the
 // current frame within a chapter.
@@ -59,12 +87,26 @@ type ItemAnim = {
   pulse: number;
 };
 
+type CaptionSync = {
+  focusProgress: number;
+  currentCaptionText: string | null;
+};
+
 /**
  * Divides chapter duration into equal segments and returns per-item
  * animation state.  First ~25% of the chapter is the "intro" phase
  * where items stagger in; then each item spotlights in sequence.
+ *
+ * When captionSync + itemTexts are provided, the active index is driven
+ * by caption text matching (bigram score) with focusProgress as fallback,
+ * keeping content and subtitles in sync.
  */
-const useItemSpotlight = (count: number, introFrames = 30): {
+const useItemSpotlight = (
+  count: number,
+  introFrames = 30,
+  captionSync?: CaptionSync,
+  itemTexts?: string[],
+): {
   activeIndex: number;
   progress: number;
   items: ItemAnim[];
@@ -74,38 +116,57 @@ const useItemSpotlight = (count: number, introFrames = 30): {
 
   if (count <= 0) return {activeIndex: 0, progress: 0, items: []};
 
-  // Reserve first introFrames for stagger entry, rest for spotlighting
   const spotlightStart = Math.min(introFrames, durationInFrames * 0.25);
-  const spotlightDuration = durationInFrames - spotlightStart;
-  const segmentLen = spotlightDuration / count;
 
-  // Continuous active index (fractional)
-  const spotFrame = Math.max(0, frame - spotlightStart);
-  const rawIndex = spotFrame / segmentLen;
-  const activeIndex = Math.min(Math.floor(rawIndex), count - 1);
-  const progress = Math.min(rawIndex / count, 1);
+  // ── Active index & progress ──────────────────────────────────────
+  let activeIndex: number;
+  let progress: number;
+  let segmentLen: number;
+
+  if (captionSync) {
+    // Caption-driven: prefer text match, fall back to focusProgress
+    const captionMatch =
+      captionSync.currentCaptionText && itemTexts?.length
+        ? resolveActiveIndexFromCaption(itemTexts, captionSync.currentCaptionText)
+        : -1;
+    activeIndex =
+      captionMatch >= 0
+        ? captionMatch
+        : Math.min(Math.floor(captionSync.focusProgress * count), count - 1);
+    progress = captionSync.focusProgress;
+    segmentLen = (durationInFrames - spotlightStart) / count;
+  } else {
+    // Original frame-based logic
+    const spotlightDuration = durationInFrames - spotlightStart;
+    segmentLen = spotlightDuration / count;
+    const spotFrame = Math.max(0, frame - spotlightStart);
+    const rawIndex = spotFrame / segmentLen;
+    activeIndex = Math.min(Math.floor(rawIndex), count - 1);
+    progress = Math.min(rawIndex / count, 1);
+  }
 
   const items: ItemAnim[] = Array.from({length: count}, (_, i) => {
-    // Entry stagger
+    // Entry stagger — always frame-based
     const entryDelay = (spotlightStart / count) * i;
     const entrySp = spring({frame: frame - entryDelay, fps, config: {damping: 22, stiffness: 100}});
 
-    // Highlight spring  — springs toward 1 when active, 0 otherwise
-    const isActive = i === activeIndex && frame >= spotlightStart;
-    const isPast = i < activeIndex && frame >= spotlightStart;
-    // Spring from the moment this item becomes active
-    const activateFrame = spotlightStart + segmentLen * i;
-    const hlSpring = spring({
-      frame: frame - activateFrame,
-      fps,
-      config: {damping: 16, stiffness: 120},
-    });
-    const highlight = isActive ? hlSpring : 0;
-
-    // Breathing pulse for active item
-    const pulse = isActive ? 0.5 + 0.5 * Math.sin((frame - activateFrame) / 8) : 0;
-
+    const spotlightLive = captionSync ? frame >= Math.min(introFrames / 2, 15) : frame >= spotlightStart;
+    const isActive = i === activeIndex && spotlightLive;
+    const isPast   = i < activeIndex  && spotlightLive;
     const state: SpotlightState = isPast ? 'past' : isActive ? 'active' : 'future';
+
+    // Highlight: caption-sync mode uses instant value; frame-based uses spring
+    let highlight: number;
+    if (captionSync) {
+      highlight = isActive ? 1 : 0;
+    } else {
+      const activateFrame = spotlightStart + segmentLen * i;
+      highlight = isActive
+        ? spring({frame: frame - activateFrame, fps, config: {damping: 16, stiffness: 120}})
+        : 0;
+    }
+
+    const pulse = isActive ? 0.5 + 0.5 * Math.sin(frame / 8) : 0;
 
     return {highlight, state, entry: entrySp, pulse};
   });
@@ -376,12 +437,13 @@ const SafetyCard: React.FC<{
 // ═════════════════════════════════════════════════════════════════
 
 // ── HeroScene — shield-centered opening card ─────────────────────
-const HeroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => {
+const HeroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, captionSync}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {kicker, summary, cards, bullets} = chapter;
   const items = cards ?? bullets.map((b, i) => ({title: `#${i + 1}`, value: b}));
-  const spotlight = useItemSpotlight(items.length, 24);
+  const itemTexts = items.slice(0, 3).map((item) => [item.title, item.value].filter(Boolean).join(' '));
+  const spotlight = useItemSpotlight(items.length, 24, captionSync, itemTexts);
 
   const shieldScale = spring({frame, fps, config: {damping: 18, stiffness: 80}});
   const shieldRotate = interpolate(shieldScale, [0, 1], [-8, 0]);
@@ -443,9 +505,9 @@ const HeroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => 
 };
 
 // ── ListScene — checklist with dynamic spotlight ─────────────────
-const ListScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const ListScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const {title, summary, bullets, kicker} = chapter;
-  const spotlight = useItemSpotlight(bullets.length);
+  const spotlight = useItemSpotlight(bullets.length, 30, captionSync, bullets);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 140px 170px'}}>
@@ -498,7 +560,7 @@ const ListScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── SpotlightScene — big stat with rings ─────────────────────────
-const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {title, summary, stats, bullets, kicker} = chapter;
@@ -508,7 +570,8 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
   const pop = spring({frame, fps, config: {damping: 16, stiffness: 70}});
 
   const subItems = items.slice(1, 4);
-  const subSpotlight = useItemSpotlight(subItems.length, 20);
+  const subTexts = subItems.map((s) => [s.label, s.value].filter(Boolean).join(' '));
+  const subSpotlight = useItemSpotlight(subItems.length, 20, captionSync, subTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY}}>
@@ -590,10 +653,11 @@ const SpotlightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── TwoUpScene — two-column cards with spotlight ─────────────────
-const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const {title, summary, cards, bullets, kicker} = chapter;
   const items = cards ?? bullets.map((b, i) => ({title: `要点 ${i + 1}`, value: b, detail: undefined as string | undefined}));
-  const spotlight = useItemSpotlight(Math.min(items.length, 4));
+  const itemTexts = items.slice(0, 4).map((item) => [item.title, item.value, item.detail].filter(Boolean).join(' '));
+  const spotlight = useItemSpotlight(Math.min(items.length, 4), 30, captionSync, itemTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>
@@ -635,11 +699,12 @@ const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── FlowScene — vertical numbered steps with spotlight ───────────
-const FlowScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const FlowScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const {title, summary, steps, bullets, kicker} = chapter;
   const items = steps ?? bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
   const n = Math.min(items.length, 5);
-  const spotlight = useItemSpotlight(n);
+  const itemTexts = items.slice(0, n).map((s) => [s.title, s.detail].filter(Boolean).join(' '));
+  const spotlight = useItemSpotlight(n, 30, captionSync, itemTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 140px 170px'}}>
@@ -708,13 +773,14 @@ const FlowScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── PipelineScene — horizontal pipeline with spotlight ───────────
-const PipelineScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const PipelineScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {title, summary, steps, bullets, kicker} = chapter;
   const items = steps ?? bullets.map((b, i) => ({title: `步骤 ${i + 1}`, detail: b}));
   const n = Math.min(items.length, 5);
-  const spotlight = useItemSpotlight(n);
+  const itemTexts = items.slice(0, n).map((s) => [s.title, s.detail].filter(Boolean).join(' '));
+  const spotlight = useItemSpotlight(n, 30, captionSync, itemTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 100px 170px'}}>
@@ -786,12 +852,13 @@ const PipelineScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── MatrixScene — panel grid with spotlight ──────────────────────
-const MatrixScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const MatrixScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const {title, summary, panels, bullets, kicker} = chapter;
   const items = panels ?? bullets.map((b, i) => ({title: `模块 ${i + 1}`, body: b, footer: undefined as string | undefined}));
   const n = Math.min(items.length, 6);
   const cols = n <= 2 ? 2 : n <= 4 ? 2 : 3;
-  const spotlight = useItemSpotlight(n);
+  const itemTexts = items.slice(0, n).map((p) => [p.title, p.body].filter(Boolean).join(' '));
+  const spotlight = useItemSpotlight(n, 30, captionSync, itemTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>
@@ -844,11 +911,15 @@ const MatrixScene: React.FC<TemplateSceneProps> = ({chapter}) => {
 };
 
 // ── InsightScene — stats left + bullets right, with spotlight ────
-const InsightScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+const InsightScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
   const {title, summary, stats, bullets, kicker} = chapter;
   const statItems = stats ?? [];
   const totalItems = statItems.length + bullets.length;
-  const spotlight = useItemSpotlight(totalItems);
+  const allTexts = [
+    ...statItems.slice(0, 4).map((s) => [s.label, s.value].filter(Boolean).join(' ')),
+    ...bullets.slice(0, 5),
+  ];
+  const spotlight = useItemSpotlight(totalItems, 30, captionSync, allTexts);
 
   return (
     <AbsoluteFill style={{fontFamily: SANS, color: TEXT_PRIMARY, padding: '110px 120px 170px'}}>

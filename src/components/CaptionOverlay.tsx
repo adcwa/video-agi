@@ -16,6 +16,18 @@ type CaptionOverlayProps = {
 // Pixel font stack — loaded via @remotion/google-fonts in src/fonts.ts
 const pixelFont = `"${FONT_PIXEL_EN}", "Courier New", monospace`;
 const pixelFontCJK = `"${FONT_PIXEL_CJK}", "Courier New", monospace`;
+const DEFAULT_SIGNATURE = '> AI_之一';
+
+const getCookieSignature = () => {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(?:^|;\s*)video_caption_signature=([^;]*)/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+};
 
 const splitCaption = (text: string): string[] => {
   if (text.length <= 36) {
@@ -71,6 +83,7 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
   // Caption block height: up to 2 lines × 50px (32px font + line-height) + decoration 24px
   // We anchor the BOTTOM of the caption block at bottomOffset
   const captionBottom = bottomOffset;
+  const resolvedSignature = signature?.trim() || getCookieSignature() || DEFAULT_SIGNATURE;
 
   return (
     <AbsoluteFill style={{imageRendering: 'pixelated'}}>
@@ -101,7 +114,7 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
           zIndex: 10,
         }}
       >
-        {signature}
+        {resolvedSignature}
       </div>
 
       {/* Caption — bottom-center with semi-opaque background pill for legibility */}

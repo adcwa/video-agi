@@ -1,0 +1,182 @@
+{
+  "_meta": {
+    "description": "AI 脚本生成前可读取的可用场景元素目录。Universal 模板会根据这些元素自动编排 Remotion 场景。",
+    "version": 1
+  },
+  "universal": {
+    "templateGoal": "为任意主题生成可组合的 Remotion 章节。AI 先选择 layout 和 backgroundStyle，再按内容把元素分配到 hero / left / right / bottom / floating 区域。",
+    "layouts": [
+      {
+        "value": "hero",
+        "use": "开场、核心观点、大标题引入",
+        "recommendedRegions": ["hero", "left", "right", "bottom"]
+      },
+      {
+        "value": "split",
+        "use": "左右分栏讲解，两部分并列信息",
+        "recommendedRegions": ["left", "right", "bottom"]
+      },
+      {
+        "value": "dashboard",
+        "use": "标题 + 数据卡片 / 图表信息 / KPI",
+        "recommendedRegions": ["hero", "left", "right", "bottom"]
+      },
+      {
+        "value": "focus",
+        "use": "单一核心观点、金句、情绪强化",
+        "recommendedRegions": ["hero", "bottom"]
+      },
+      {
+        "value": "compare",
+        "use": "新旧方案、正反对比、AB 方案",
+        "recommendedRegions": ["left", "right", "bottom"]
+      },
+      {
+        "value": "timeline",
+        "use": "流程、步骤、里程碑、时间线",
+        "recommendedRegions": ["hero", "left", "right", "bottom"]
+      },
+      {
+        "value": "stack",
+        "use": "纯纵向叙述，信息层级较单一",
+        "recommendedRegions": ["hero", "bottom"]
+      },
+      {
+        "value": "closing",
+        "use": "收尾升华、行动号召、总结页",
+        "recommendedRegions": ["hero", "bottom", "floating"]
+      }
+    ],
+    "backgroundStyles": [
+      {
+        "value": "mesh",
+        "use": "通用、科技、品牌、内容密度中等"
+      },
+      {
+        "value": "grid",
+        "use": "产品、技术、数据、分析类"
+      },
+      {
+        "value": "spotlight",
+        "use": "聚焦单一观点、口号、金句"
+      },
+      {
+        "value": "aurora",
+        "use": "抽象、品牌、愿景表达"
+      },
+      {
+        "value": "wave",
+        "use": "流程、趋势、里程碑、叙事推进"
+      }
+    ],
+    "elements": [
+      {
+        "type": "badge",
+        "purpose": "小型标签、阶段标识、开场钩子",
+        "requiredFields": ["text"],
+        "optionalFields": ["tone", "region", "align"]
+      },
+      {
+        "type": "headline",
+        "purpose": "主标题 + 摘要，是每个章节的核心信息块",
+        "requiredFields": ["title"],
+        "optionalFields": ["text", "value", "region", "align"]
+      },
+      {
+        "type": "paragraph",
+        "purpose": "连续说明、背景解释、定义",
+        "requiredFields": ["text"],
+        "optionalFields": ["title", "tone", "region"]
+      },
+      {
+        "type": "bullet-list",
+        "purpose": "3-5 条重点说明",
+        "requiredFields": ["items"],
+        "itemShape": {"label": "要点标题", "detail": "补充说明，可选"},
+        "optionalFields": ["title", "region"]
+      },
+      {
+        "type": "chips",
+        "purpose": "短标签、关键词、术语组",
+        "requiredFields": ["items"],
+        "itemShape": {"label": "单个标签文字"},
+        "optionalFields": ["region"]
+      },
+      {
+        "type": "stat-grid",
+        "purpose": "数据卡片、指标、结论摘要",
+        "requiredFields": ["items"],
+        "itemShape": {"label": "指标名", "value": "指标值", "detail": "说明，可选"},
+        "optionalFields": ["region", "tone"]
+      },
+      {
+        "type": "cards",
+        "purpose": "概念卡片、案例卡片、模块卡片",
+        "requiredFields": ["items"],
+        "itemShape": {"title": "卡片标题", "value": "短值，可选", "text": "正文，可选", "detail": "补充说明，可选", "footer": "脚注，可选"},
+        "optionalFields": ["region", "tone"]
+      },
+      {
+        "type": "steps",
+        "purpose": "编号步骤、标准流程、方法论",
+        "requiredFields": ["items"],
+        "itemShape": {"title": "步骤标题", "detail": "步骤说明"},
+        "optionalFields": ["title", "region"]
+      },
+      {
+        "type": "checklist",
+        "purpose": "检查清单、执行状态、完成项",
+        "requiredFields": ["items"],
+        "itemShape": {"label": "检查项", "detail": "说明，可选", "state": "done | active | pending | warning"},
+        "optionalFields": ["title", "region"]
+      },
+      {
+        "type": "comparison",
+        "purpose": "并列对比、正反分析、优劣对照",
+        "requiredFields": ["items"],
+        "itemShape": {"title": "对比项标题", "text": "正文说明", "footer": "结论，可选"},
+        "optionalFields": ["region"]
+      },
+      {
+        "type": "timeline",
+        "purpose": "时间线、里程碑、管线阶段",
+        "requiredFields": ["items"],
+        "itemShape": {"title": "节点标题", "detail": "节点说明"},
+        "optionalFields": ["title", "region"]
+      },
+      {
+        "type": "quote",
+        "purpose": "引言、金句、观点强调",
+        "requiredFields": ["text"],
+        "optionalFields": ["footer", "region", "align"]
+      },
+      {
+        "type": "callout",
+        "purpose": "高亮提示、总结、行动号召",
+        "requiredFields": ["text"],
+        "optionalFields": ["title", "tone", "region", "align"]
+      },
+      {
+        "type": "code-window",
+        "purpose": "命令、代码片段、DSL 示例、伪代码",
+        "requiredFields": ["text"],
+        "optionalFields": ["title", "items", "region"]
+      },
+      {
+        "type": "progress-bars",
+        "purpose": "成熟度、完成度、占比、能力对比",
+        "requiredFields": ["items"],
+        "itemShape": {"label": "维度名称", "value": "建议填写百分比或数字", "detail": "说明，可选"},
+        "optionalFields": ["title", "region", "tone"]
+      }
+    ],
+    "rules": [
+      "每章建议 3-6 个 elements，不要堆满所有类型。",
+      "headline 通常每章只出现 1 个。",
+      "同一章只保留一个主叙事结构：列表、步骤、对比、时间线四者不要全部同时出现。",
+      "如果章节以数据为主，优先使用 stat-grid 或 progress-bars。",
+      "如果章节以观点为主，优先使用 quote / callout / paragraph。",
+      "如果需要兼容旧脚本，可继续填写 bullets/cards/stats/steps/panels，渲染层会自动回退，但 AI 生成时优先使用 elements。"
+    ]
+  }
+}
