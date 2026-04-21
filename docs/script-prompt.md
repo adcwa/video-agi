@@ -68,7 +68,95 @@
 - 避免过长从句
 - 避免括号注释、emoji、特殊符号堆砌
 - 重点内容可以自然重复一次
-- 每个 chapter 建议对应 1-3 条 segments
+
+## ⚠️ 关键规则：Segments 必须覆盖所有内容项
+
+**核心原则**：每个章节的 segments 数量必须 ≥ 该章节的可视化内容项数量。
+
+### 内容项计数规则（按 variant）
+
+| variant      | 内容项来源          | 计数方式                              |
+| ------------ | ------------------- | ------------------------------------- |
+| `hero`       | `cards` 或 `bullets` | max(cards数量, bullets数量)           |
+| `list`       | `bullets`           | bullets数量                           |
+| `spotlight`  | `stats` 或 `bullets` | max(stats数量, bullets数量)           |
+| `twoUp`/`matrix` | `panels` 或 `bullets` | max(panels数量, bullets数量)       |
+| `flow`/`pipeline` | `steps` 或 `bullets` | max(steps数量, bullets数量)        |
+| `insight`    | `stats` + `bullets` | stats数量 + bullets数量               |
+
+### 必须遵守的数量约束
+
+**❌ 错误示例**：
+```json
+{
+  "variant": "flow",
+  "steps": [
+    {"title": "步骤1", "detail": "..."},
+    {"title": "步骤2", "detail": "..."},
+    {"title": "步骤3", "detail": "..."},
+    {"title": "步骤4", "detail": "..."}
+  ]
+}
+// ❌ 该章节有 4 个 steps，但只有 3 条 segments
+// 结果：第 4 个步骤没有语音介绍，内容被跳过
+```
+
+**✅ 正确示例**：
+```json
+{
+  "variant": "flow",
+  "steps": [
+    {"title": "步骤1", "detail": "..."},
+    {"title": "步骤2", "detail": "..."},
+    {"title": "步骤3", "detail": "..."},
+    {"title": "步骤4", "detail": "..."}
+  ]
+}
+// ✅ 该章节有 4 个 steps，segments 也必须有 ≥ 4 条
+// 每条 segment 对应一个步骤的介绍
+```
+
+### Segments 与内容项的对应关系
+
+每个内容项至少需要 1 条 segment 进行介绍：
+
+- **步骤/流程类**：每个 `step` 需要 1 条 segment 解释该步骤
+- **数据指标类**：每个 `stat` / `card` 需要 1 条 segment 说明含义
+- **要点列表类**：每个 `bullet` 可以多条合并，但总数要覆盖
+- **对比面板类**：每个 `panel` 需要 1 条 segment 对比说明
+
+### 生成流程（强制顺序）
+
+1. **先确定章节内容项数量**
+   - 根据 variant 确定 `steps/cards/stats/panels` 数量
+   - 计算该章节需要的最少 segments 数量
+
+2. **按内容项逐条生成 segments**
+   - 第 1 条 segment → 介绍第 1 个内容项
+   - 第 2 条 segment → 介绍第 2 个内容项
+   - ...
+   - 第 N 条 segment → 介绍第 N 个内容项
+
+3. **可以补充额外的 segments**
+   - 开场白（chapterId 对应，位置在前）
+   - 总结语（chapterId 对应，位置在后）
+   - 过渡语（章节间衔接）
+
+### 自检清单（生成后必查）
+
+对每个章节验证：
+
+```bash
+# 检查公式
+segments数量 ≥ 内容项数量
+
+# 错误案例
+variant: "flow", steps: 4, segments: 3 → ❌ 缺少 1 条
+
+# 正确案例
+variant: "flow", steps: 4, segments: 4 → ✅
+variant: "flow", steps: 4, segments: 5 → ✅（多了 1 条开场/总结）
+```
 
 # Chapter Base Shape
 每个 `chapter` 至少包含：

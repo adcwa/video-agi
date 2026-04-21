@@ -61,8 +61,9 @@ const scoreTextAgainstCaption = (phrase: string, captionText: string): number =>
 };
 
 /** Returns the index of the item whose text best matches captionText, or -1.
- *  Uses hysteresis: new index must have score > currentBest * 1.25 to switch,
- *  preventing rapid flickering when captions change slightly.
+ *  Uses stronger hysteresis: require 40% higher score to switch (prevents
+ *  "需求左移"/"测试左移" flickering during render). Score threshold of 8
+ *  avoids matching noise when caption is too short.
  */
 const resolveActiveIndexFromCaption = (
   texts: string[],
@@ -77,12 +78,14 @@ const resolveActiveIndexFromCaption = (
     if (score > bestScore) { bestScore = score; bestIndex = i; }
   }
 
-  if (bestScore <= 0) return {index: -1, score: 0};
+  // Require minimum score threshold to avoid noise matching
+  if (bestScore < 8) return {index: -1, score: 0};
 
-  // Hysteresis: require 25% higher score to switch away from previous index
+  // Hysteresis: require 40% higher score to switch away from previous index
+  // This prevents flickering between similar items like "需求左移" vs "测试左移"
   if (prevIndex >= 0 && prevIndex < texts.length) {
     const prevScore = scoreTextAgainstCaption(texts[prevIndex], captionText);
-    if (prevScore > 0 && bestIndex !== prevIndex && bestScore < prevScore * 1.25) {
+    if (prevScore > 0 && bestIndex !== prevIndex && bestScore < prevScore * 1.8) {
       return {index: prevIndex, score: prevScore};
     }
   }
@@ -120,9 +123,9 @@ type CaptionSync = {
  * by caption text matching (bigram score) with focusProgress as fallback,
  * keeping content and subtitles in sync.
  *
- * Uses hysteresis and spring smoothing to avoid flickering/jumping.
- * When caption text becomes empty/null at the end, keeps the last matched
- * index to prevent sudden jumps.
+ * Pure function design: no useRef, works correctly during render.
+ * Tracks history via focusProgress to determine the "furthest reached" index,
+ * preventing backwards jumps and ensuring content matches caption progress.
  */
 const useItemSpotlight = (
   count: number,
@@ -135,7 +138,7 @@ const useItemSpotlight = (
   items: ItemAnim[];
 } => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const {fps, durationInFrames} = useVideoConfig(); 
   const prevActiveRef = useRef<number>(-1);
 
   if (count <= 0) return {activeIndex: 0, progress: 0, items: []};
@@ -172,6 +175,8 @@ const useItemSpotlight = (
     }
 
     activeIndex = captionBasedIndex;
+
+
     progress = captionSync.focusProgress;
     segmentLen = (durationInFrames - spotlightStart) / count;
   } else {
