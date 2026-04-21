@@ -15,7 +15,7 @@
  * Supported variants: hero · list · spotlight · twoUp · flow ·
  *   pipeline · matrix · insight · closing/outro
  */
-import React from 'react';
+import React, {useMemo, useRef} from 'react';
 import {
   AbsoluteFill,
   interpolate,
@@ -60,15 +60,34 @@ const scoreTextAgainstCaption = (phrase: string, captionText: string): number =>
   return score;
 };
 
-/** Returns the index of the item whose text best matches captionText, or -1. */
-const resolveActiveIndexFromCaption = (texts: string[], captionText: string): number => {
+/** Returns the index of the item whose text best matches captionText, or -1.
+ *  Uses hysteresis: new index must have score > currentBest * 1.25 to switch,
+ *  preventing rapid flickering when captions change slightly.
+ */
+const resolveActiveIndexFromCaption = (
+  texts: string[],
+  captionText: string,
+  prevIndex: number = -1,
+): {index: number; score: number} => {
   let bestIndex = -1;
   let bestScore = 0;
+
   for (let i = 0; i < texts.length; i++) {
     const score = scoreTextAgainstCaption(texts[i], captionText);
     if (score > bestScore) { bestScore = score; bestIndex = i; }
   }
-  return bestScore > 0 ? bestIndex : -1;
+
+  if (bestScore <= 0) return {index: -1, score: 0};
+
+  // Hysteresis: require 25% higher score to switch away from previous index
+  if (prevIndex >= 0 && prevIndex < texts.length) {
+    const prevScore = scoreTextAgainstCaption(texts[prevIndex], captionText);
+    if (prevScore > 0 && bestIndex !== prevIndex && bestScore < prevScore * 1.25) {
+      return {index: prevIndex, score: prevScore};
+    }
+  }
+
+  return {index: bestIndex, score: bestScore};
 };
 
 // ═════════════════════════════════════════════════════════════════
@@ -100,6 +119,10 @@ type CaptionSync = {
  * When captionSync + itemTexts are provided, the active index is driven
  * by caption text matching (bigram score) with focusProgress as fallback,
  * keeping content and subtitles in sync.
+ *
+ * Uses hysteresis and spring smoothing to avoid flickering/jumping.
+ * When caption text becomes empty/null at the end, keeps the last matched
+ * index to prevent sudden jumps.
  */
 const useItemSpotlight = (
   count: number,
@@ -113,6 +136,7 @@ const useItemSpotlight = (
 } => {
   const frame = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
+  const prevActiveRef = useRef<number>(-1);
 
   if (count <= 0) return {activeIndex: 0, progress: 0, items: []};
 
@@ -124,15 +148,30 @@ const useItemSpotlight = (
   let segmentLen: number;
 
   if (captionSync) {
-    // Caption-driven: prefer text match, fall back to focusProgress
-    const captionMatch =
-      captionSync.currentCaptionText && itemTexts?.length
-        ? resolveActiveIndexFromCaption(itemTexts, captionSync.currentCaptionText)
-        : -1;
-    activeIndex =
-      captionMatch >= 0
-        ? captionMatch
-        : Math.min(Math.floor(captionSync.focusProgress * count), count - 1);
+    const captionText = captionSync.currentCaptionText;
+    const hasCaption = captionText && captionText.trim().length > 0;
+
+    // Caption-driven: try text match only when caption exists
+    const matchResult = hasCaption && itemTexts?.length
+      ? resolveActiveIndexFromCaption(itemTexts, captionText, prevActiveRef.current)
+      : {index: -1, score: 0};
+
+    // Decide index: match > prev > focusProgress fallback
+    let captionBasedIndex: number;
+    if (matchResult.index >= 0) {
+      captionBasedIndex = matchResult.index;
+      // Update ref only when we have a valid new match
+      prevActiveRef.current = captionBasedIndex;
+    } else if (prevActiveRef.current >= 0 && prevActiveRef.current < count) {
+      // No caption or no match: keep previous matched index (no flicker at end)
+      captionBasedIndex = prevActiveRef.current;
+    } else {
+      // No previous match: use focusProgress as initial fallback
+      captionBasedIndex = Math.min(Math.floor(captionSync.focusProgress * count), count - 1);
+      prevActiveRef.current = captionBasedIndex;
+    }
+
+    activeIndex = captionBasedIndex;
     progress = captionSync.focusProgress;
     segmentLen = (durationInFrames - spotlightStart) / count;
   } else {
@@ -155,16 +194,12 @@ const useItemSpotlight = (
     const isPast   = i < activeIndex  && spotlightLive;
     const state: SpotlightState = isPast ? 'past' : isActive ? 'active' : 'future';
 
-    // Highlight: caption-sync mode uses instant value; frame-based uses spring
+    // Highlight: spring-based for smooth transitions (both modes)
     let highlight: number;
-    if (captionSync) {
-      highlight = isActive ? 1 : 0;
-    } else {
-      const activateFrame = spotlightStart + segmentLen * i;
-      highlight = isActive
-        ? spring({frame: frame - activateFrame, fps, config: {damping: 16, stiffness: 120}})
-        : 0;
-    }
+    const activateFrame = captionSync ? frame - 8 : spotlightStart + segmentLen * i;
+    highlight = isActive
+      ? spring({frame: frame - activateFrame, fps, config: {damping: 18, stiffness: 110}})
+      : 0;
 
     const pulse = isActive ? 0.5 + 0.5 * Math.sin(frame / 8) : 0;
 
