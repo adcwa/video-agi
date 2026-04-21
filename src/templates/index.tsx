@@ -39,6 +39,8 @@ export type TemplateSceneProps = {
     activeCaptionProgress: number;
     focusProgress: number;
     currentCaptionText: string | null;
+    /** Optional keyword hint from segment for precise matching */
+    matchHint?: string;
   };
 };
 

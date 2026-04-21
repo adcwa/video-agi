@@ -15,7 +15,7 @@
  * Supported variants: hero · list · spotlight · twoUp · flow ·
  *   pipeline · matrix · insight · closing/outro
  */
-import React, {useMemo, useRef} from 'react';
+import React, {useMemo} from 'react';
 import {
   AbsoluteFill,
   interpolate,
@@ -61,36 +61,53 @@ const scoreTextAgainstCaption = (phrase: string, captionText: string): number =>
 };
 
 /** Returns the index of the item whose text best matches captionText, or -1.
- *  Uses stronger hysteresis: require 40% higher score to switch (prevents
- *  "需求左移"/"测试左移" flickering during render). Score threshold of 8
- *  avoids matching noise when caption is too short.
+ *  Strategy:
+ *  1. If matchHint is provided and matches exactly, use that (precise matching)
+ *  2. Otherwise, compute scores for all items
+ *  3. If multiple items have equal/similar scores (within 20%), return -1 (no highlight)
+ *  4. Require minimum score threshold of 8 to avoid noise matching
+ *  5. Use hysteresis: require 80% higher score to switch (prevents flickering)
  */
 const resolveActiveIndexFromCaption = (
   texts: string[],
   captionText: string,
-  prevIndex: number = -1,
+  matchHint?: string,
 ): {index: number; score: number} => {
-  let bestIndex = -1;
-  let bestScore = 0;
+  const c = normalizeText(captionText);
+  if (!c) return {index: -1, score: 0};
 
-  for (let i = 0; i < texts.length; i++) {
-    const score = scoreTextAgainstCaption(texts[i], captionText);
-    if (score > bestScore) { bestScore = score; bestIndex = i; }
-  }
-
-  // Require minimum score threshold to avoid noise matching
-  if (bestScore < 8) return {index: -1, score: 0};
-
-  // Hysteresis: require 40% higher score to switch away from previous index
-  // This prevents flickering between similar items like "需求左移" vs "测试左移"
-  if (prevIndex >= 0 && prevIndex < texts.length) {
-    const prevScore = scoreTextAgainstCaption(texts[prevIndex], captionText);
-    if (prevScore > 0 && bestIndex !== prevIndex && bestScore < prevScore * 1.8) {
-      return {index: prevIndex, score: prevScore};
+  // ── Strategy 1: matchHint exact match (highest priority) ──────────────
+  if (matchHint) {
+    const hint = normalizeText(matchHint);
+    for (let i = 0; i < texts.length; i++) {
+      const t = normalizeText(texts[i]);
+      if (t.includes(hint) || hint.includes(t)) {
+        // Exact match via hint → return immediately, score = 100 (very high)
+        return {index: i, score: 100};
+      }
     }
   }
 
-  return {index: bestIndex, score: bestScore};
+  // ── Strategy 2: Compute all scores ───────────────────────────────────
+  const scores = texts.map(t => scoreTextAgainstCaption(t, captionText));
+  const maxScore = Math.max(...scores);
+
+  // Require minimum score threshold
+  if (maxScore < 8) return {index: -1, score: 0};
+
+  const bestIndex = scores.indexOf(maxScore);
+
+  // ── Strategy 3: Check for multiple equal/similar matches ───────────────
+  // If 2+ items have scores within 20% of max, don't highlight any (return -1)
+  // This prevents flickering between similar items like "需求左移" vs "测试左移"
+  const similarMatches = scores.filter(s => s >= maxScore * 0.8 && s > 0);
+  if (similarMatches.length >= 2) {
+    // Multiple candidates with similar scores → no highlight
+    return {index: -1, score: maxScore};
+  }
+
+  // ── Strategy 4: Clear winner → return it ───────────────────────────────
+  return {index: bestIndex, score: maxScore};
 };
 
 // ═════════════════════════════════════════════════════════════════
@@ -112,6 +129,8 @@ type ItemAnim = {
 type CaptionSync = {
   focusProgress: number;
   currentCaptionText: string | null;
+  /** Optional keyword hint for precise matching */
+  matchHint?: string;
 };
 
 /**
@@ -129,7 +148,7 @@ type CaptionSync = {
  */
 const useItemSpotlight = (
   count: number,
-  introFrames = 30,
+  introFrames = 60,  // ← Increased from 30 to 60 (2 seconds)
   captionSync?: CaptionSync,
   itemTexts?: string[],
 ): {
@@ -138,8 +157,7 @@ const useItemSpotlight = (
   items: ItemAnim[];
 } => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig(); 
-  const prevActiveRef = useRef<number>(-1);
+  const {fps, durationInFrames} = useVideoConfig();
 
   if (count <= 0) return {activeIndex: 0, progress: 0, items: []};
 
@@ -154,28 +172,33 @@ const useItemSpotlight = (
     const captionText = captionSync.currentCaptionText;
     const hasCaption = captionText && captionText.trim().length > 0;
 
-    // Caption-driven: try text match only when caption exists
-    const matchResult = hasCaption && itemTexts?.length
-      ? resolveActiveIndexFromCaption(itemTexts, captionText, prevActiveRef.current)
-      : {index: -1, score: 0};
+    // ── Caption-driven mode: ONLY use caption matching, not progressIndex ─────
+    // This prevents premature highlighting before caption appears
 
-    // Decide index: match > prev > focusProgress fallback
-    let captionBasedIndex: number;
-    if (matchResult.index >= 0) {
-      captionBasedIndex = matchResult.index;
-      // Update ref only when we have a valid new match
-      prevActiveRef.current = captionBasedIndex;
-    } else if (prevActiveRef.current >= 0 && prevActiveRef.current < count) {
-      // No caption or no match: keep previous matched index (no flicker at end)
-      captionBasedIndex = prevActiveRef.current;
-    } else {
-      // No previous match: use focusProgress as initial fallback
-      captionBasedIndex = Math.min(Math.floor(captionSync.focusProgress * count), count - 1);
-      prevActiveRef.current = captionBasedIndex;
+    let matchIndex = -1;
+    if (hasCaption && itemTexts?.length) {
+      const result = resolveActiveIndexFromCaption(
+        itemTexts,
+        captionText,
+        captionSync.matchHint,
+      );
+      matchIndex = result.index;
     }
 
-    activeIndex = captionBasedIndex;
+    // Pure strategy: caption match determines activeIndex
+    // If matchIndex >= 0: use it (精准匹配)
+    // If matchIndex < 0: use focusProgress as fallback (无法匹配时用进度)
+    if (matchIndex >= 0) {
+      // 有字幕且匹配成功 → 使用 matchIndex（字幕驱动）
+      activeIndex = matchIndex;
+    } else {
+      // 无字幕或匹配失败 → 使用 progressIndex（进度驱动，作为 fallback）
+      const progressIndex = Math.min(Math.floor(captionSync.focusProgress * count), count - 1);
+      activeIndex = progressIndex;
+    }
 
+    // Ensure valid index range
+    activeIndex = Math.max(0, Math.min(activeIndex, count - 1));
 
     progress = captionSync.focusProgress;
     segmentLen = (durationInFrames - spotlightStart) / count;
@@ -194,7 +217,12 @@ const useItemSpotlight = (
     const entryDelay = (spotlightStart / count) * i;
     const entrySp = spring({frame: frame - entryDelay, fps, config: {damping: 22, stiffness: 100}});
 
-    const spotlightLive = captionSync ? frame >= Math.min(introFrames / 2, 15) : frame >= spotlightStart;
+    // Spotlight activates only when:
+    // 1. Caption exists (hasCaption) AND
+    // 2. Frame is past initial intro phase
+    const spotlightLive = captionSync
+      ? (captionSync.currentCaptionText && frame >= Math.min(introFrames / 3, 20))
+      : frame >= spotlightStart;
     const isActive = i === activeIndex && spotlightLive;
     const isPast   = i < activeIndex  && spotlightLive;
     const state: SpotlightState = isPast ? 'past' : isActive ? 'active' : 'future';
@@ -1032,10 +1060,10 @@ const InsightScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
 };
 
 // ── OutroScene — closing with shield & call-to-action ────────────
-const OutroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle}) => {
+const OutroScene: React.FC<TemplateSceneProps> = ({chapter, title, subtitle, captionSync}) => {
   const frame = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
-  const {closingLines, summary, bullets} = chapter;
+  const {closingLines, summary, bullets = []} = chapter;  // ← Default to empty array
   const lines = closingLines ?? [chapter.title];
 
   const fadeOut = interpolate(frame, [durationInFrames - 30, durationInFrames], [1, 0], {

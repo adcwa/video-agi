@@ -1,5 +1,5 @@
-import {Audio, AbsoluteFill, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import type {Caption} from '@remotion/captions';
+import {Audio, AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
+import type {Caption as RemotionCaption} from '@remotion/captions';
 import {CaptionOverlay} from './components/CaptionOverlay';
 import {renderTemplate} from './templates';
 
@@ -12,6 +12,12 @@ export type ChapterTiming = {
   endMs: number;
   startFrame: number;
   endFrame: number;
+};
+
+// Extended Caption type with matchHint field for precise content matching
+export type Caption = RemotionCaption & {
+  /** Optional keyword hint from segment for precise matching */
+  matchHint?: string;
 };
 
 // A single data card / stat / step / panel — templates pick what they need
@@ -128,7 +134,7 @@ export type VideoProps = {
   /** Visual template — controls the entire look & feel of the video */
   template: VideoTemplate;
   /** Pre-resolved at composition level, passed as props for Remotion player */
-  captions: Caption[];
+  captions: RemotionCaption[];
   chapterTimings: ChapterTiming[];
   chapters: Chapter[];
   narrationFile: string;
@@ -144,6 +150,8 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
   chapters,
   narrationFile,
 }) => {
+  // Cast captions to extended Caption type (includes matchHint)
+  const extendedCaptions = captions as Caption[];
   const frame = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
   const currentTimeMs = (frame / fps) * 1000;
@@ -173,7 +181,7 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
         if (!chapter) return null;
         const durationMs = Math.max(1, timing.endMs - timing.startMs);
         const chapterProgress = clamp01((currentTimeMs - timing.startMs) / durationMs);
-        const chapterCaptions = captions.filter(
+        const chapterCaptions = extendedCaptions.filter(
           (caption) => caption.endMs > timing.startMs && caption.startMs < timing.endMs,
         );
         const activeCaptionIndex = chapterCaptions.findIndex(
@@ -221,6 +229,7 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
                 activeCaptionProgress,
                 focusProgress,
                 currentCaptionText: activeCaption?.text ?? null,
+                matchHint: activeCaption?.matchHint,
               },
             })}
           </Sequence>

@@ -553,6 +553,8 @@ const main = async () => {
       timestampMs: captionStartMs,
       confidence: 1,
       chapterId: segment.chapterId,
+      // Preserve matchHint from segment for precise content item matching
+      ...(segment.matchHint ? {matchHint: segment.matchHint} : {}),
     });
 
     concatEntries.push(`file '${wavPath.replace(/'/g, "'\\''")}'`);
