@@ -71,13 +71,16 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
 
     const narrationFile = staticFile(`${base}/narration.m4a`);
 
+    // Default caption signature if not provided in script
+    const defaultSignature = '> AI_之一';
+
     return {
       fps: meta.fps,
       durationInFrames: meta.durationInFrames,
       props: {
         title: script.title,
         subtitle: script.subtitle,
-        captionSignature: script.captionSignature ?? '',
+        captionSignature: script.captionSignature?.trim() || defaultSignature,  // ← Use default if empty
         template: (script.template ?? 'default') as VideoTemplate,
         workspace: slug,
         captions,

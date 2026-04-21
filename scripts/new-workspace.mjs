@@ -40,6 +40,7 @@ await mkdir(path.join(cwd, 'outputs', slug), {recursive: true});
 const template = {
   title,
   subtitle,
+  captionSignature: '> AI_之一',  // ← Default signature, can be customized
   template: 'universal',
   voiceProvider: 'doubao',
   tts: {

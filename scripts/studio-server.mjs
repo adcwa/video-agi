@@ -203,6 +203,7 @@ const runJob = (jobs, slug, command, args, env = {}) => {
 const makeNarrationScript = (title, subtitle, voiceType = 'BV002_streaming', category = '未分类') => ({
   title,
   subtitle,
+  captionSignature: '> AI_之一',  // ← Default signature, can be customized
   category,
   template: 'universal',
   voiceProvider: 'doubao',
@@ -297,6 +298,13 @@ app.put('/api/workspaces/:slug/script', async (req, res) => {
     try { script = JSON.parse(body.json); } catch (e) {
       return res.status(400).json({error: `Invalid JSON: ${e.message}`});
     }
+
+  // ── Archive script snapshot to .history before saving ─────
+  await archiveScript(slug, script);
+
+  const p = path.join(WORKSPACES_DIR, slug, 'narration-script.json');
+  await writeFile(p, JSON.stringify(script, null, 2));
+  res.json({ok: true, archived: true});
   } else if (body && typeof body === 'object' && !Array.isArray(body)) {
     script = body;
   } else {

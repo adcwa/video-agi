@@ -63,7 +63,7 @@ const BlinkCursor: React.FC = () => {
   );
 };
 
-export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signature = '> AI_之一', bottomOffset = 30}) => {
+export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signature, bottomOffset = 30}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const currentTimeMs = (frame / fps) * 1000;
@@ -83,6 +83,11 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
   // Caption block height: up to 2 lines × 50px (32px font + line-height) + decoration 24px
   // We anchor the BOTTOM of the caption block at bottomOffset
   const captionBottom = bottomOffset;
+
+  // Signature priority:
+  // 1. Explicit signature prop (from narration-script.json)
+  // 2. Cookie value (user preference)
+  // 3. Default fallback
   const resolvedSignature = signature?.trim() || getCookieSignature() || DEFAULT_SIGNATURE;
 
   return (
