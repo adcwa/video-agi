@@ -105,17 +105,18 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
         }}
       />
 
-      {/* Signature — bottom-left, pixel prompt style */}
+      {/* Signature — top-right, pixel prompt style */}
       <div
         style={{
           position: 'absolute',
-          bottom: captionBottom + 4,
-          left: 24,
+          top: 24,  // ← Changed from bottom-left to top-right
+          right: 60,
           fontFamily: pixelFont,
-          fontSize: 13,
+          fontSize: 16,
+          fontWeight: 500,
           letterSpacing: 1,
-          color: 'rgba(0,255,136,0.55)',
-          textShadow: '0 0 8px rgba(0,255,136,0.4)',
+          color: '#D6AB4B',
+          // textShadow: '0 0 10px rgba(0,255,136,0.5)',
           zIndex: 10,
         }}
       >
