@@ -1466,6 +1466,15 @@ function readFileAsDataUrl(file) {
   });
 }
 
+function readImageDimensions(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({width: img.naturalWidth || 0, height: img.naturalHeight || 0});
+    img.onerror = () => resolve({width: 0, height: 0});
+    img.src = dataUrl;
+  });
+}
+
 function renderAiUploads(slug) {
   const files = getAiUploads(slug);
   const list = document.getElementById(`ai-upload-list-${slug}`);
@@ -1506,12 +1515,16 @@ async function handleAiUploads(slug, event) {
     for (const file of files.slice(0, 50)) {
       const dataUrl = await readFileAsDataUrl(file);
       const relativePath = file.webkitRelativePath || file.name;
+      const isImage = (file.type || '').startsWith('image/');
+      const dims = isImage ? await readImageDimensions(dataUrl) : {width: 0, height: 0};
       merged.set(`${relativePath}::${file.size}`, {
         name: file.name,
         relativePath,
         type: file.type || '',
         size: file.size || 0,
         dataUrl,
+        width: dims.width || undefined,
+        height: dims.height || undefined,
       });
     }
     _aiUploads[slug] = Array.from(merged.values()).slice(0, 50);
@@ -1540,7 +1553,9 @@ async function prepareAiSources(slug) {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
       slug,
-      attachments: uploads.map(({name, relativePath, type, size, dataUrl}) => ({name, relativePath, type, size, dataUrl})),
+      attachments: uploads.map(({name, relativePath, type, size, dataUrl, width, height}) => ({
+        name, relativePath, type, size, dataUrl, width, height,
+      })),
     }),
   });
   const data = await res.json().catch(() => ({}));
@@ -1559,14 +1574,28 @@ function mergeUploadedImagesIntoScript(script, imageAssets, template) {
   const preferredVariants = new Set(['hero', 'twoUp', 'spotlight', 'insight', 'list', 'matrix']);
   let imageIndex = 0;
   const chapters = script.chapters.map((chapter, idx) => {
-    if (chapter?.imageUrl) return chapter;
+    if (chapter?.imageUrl) {
+      const matchedAsset = imageAssets.find(asset => asset.url === chapter.imageUrl);
+      return matchedAsset
+        ? {
+            ...chapter,
+            imageWidth: chapter.imageWidth || matchedAsset.width,
+            imageHeight: chapter.imageHeight || matchedAsset.height,
+          }
+        : chapter;
+    }
     const shouldAttach = effectiveTemplate === 'universal'
       || preferredVariants.has(chapter?.variant)
       || idx === 0;
     if (!shouldAttach) return chapter;
     const asset = imageAssets[imageIndex % imageAssets.length];
     imageIndex += 1;
-    return {...chapter, imageUrl: asset.url};
+    return {
+      ...chapter,
+      imageUrl: asset.url,
+      imageWidth: asset.width || chapter.imageWidth,
+      imageHeight: asset.height || chapter.imageHeight,
+    };
   });
   return {...script, template: effectiveTemplate, chapters};
 }

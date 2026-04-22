@@ -215,6 +215,8 @@ const prepareUploadedSources = async (slug, attachments = []) => {
           kind: 'image',
           mimeType,
           url: `workspaces/${slug}/uploads/${relativePath.split(path.sep).join('/')}`,
+          width: Number.isFinite(attachment.width) ? attachment.width : undefined,
+          height: Number.isFinite(attachment.height) ? attachment.height : undefined,
         });
         continue;
       }
@@ -234,7 +236,13 @@ const prepareUploadedSources = async (slug, attachments = []) => {
       sourceContext: buildSourceContext(processedFiles),
       imageAssets: processedFiles
         .filter((file) => file.kind === 'image' && file.url)
-        .map((file) => ({name: file.name, relativePath: file.relativePath, url: file.url})),
+        .map((file) => ({
+          name: file.name,
+          relativePath: file.relativePath,
+          url: file.url,
+          width: file.width,
+          height: file.height,
+        })),
     };
   } finally {
     await rm(tempRoot, {recursive: true, force: true});

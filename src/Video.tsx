@@ -89,6 +89,9 @@ export type Chapter = {
   closingLines?: string[];
   /** URL of a background image for 'story' / 'minimal' templates */
   imageUrl?:     string;
+  /** Optional image intrinsic size for layout decisions */
+  imageWidth?:   number;
+  imageHeight?:  number;
   /** Universal template scene layout */
   layout?:       SceneLayout;
   /** Universal template background style */

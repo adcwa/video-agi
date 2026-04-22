@@ -193,9 +193,50 @@ const TagRow: React.FC<{items: string[]}> = ({items}) => (
   </div>
 );
 
-const MediaPanel: React.FC<{imageUrl?: string; title?: string; subtitle?: string}> = ({imageUrl, title, subtitle}) => {
+const getImageProfile = (imageWidth?: number, imageHeight?: number) => {
+  const width = imageWidth && imageWidth > 0 ? imageWidth : 16;
+  const height = imageHeight && imageHeight > 0 ? imageHeight : 9;
+  const aspectRatio = width / height;
+  const isPortrait = aspectRatio < 0.95;
+  const isUltraPortrait = aspectRatio < 0.72;
+  const isUltraWide = aspectRatio > 1.85;
+  const frameInset = isUltraPortrait
+    ? '20px 72px 20px 72px'
+    : isPortrait
+      ? '18px 48px 18px 48px'
+      : isUltraWide
+        ? '52px 20px 52px 20px'
+        : '18px';
+  const sceneColumns = {
+    hero: isPortrait ? '1.02fr 1.02fr' : isUltraWide ? '1.28fr 0.82fr' : '1.2fr 0.9fr',
+    list: isPortrait ? '0.94fr 1.06fr' : isUltraWide ? '1.08fr 0.92fr' : '1fr 0.92fr',
+    twoUp: isPortrait ? '0.88fr 1.12fr' : isUltraWide ? '1.02fr 0.98fr' : '0.96fr 1.04fr',
+  };
+
+  return {
+    width,
+    height,
+    aspectRatio,
+    isPortrait,
+    isUltraPortrait,
+    isUltraWide,
+    frameInset,
+    sceneColumns,
+    label: `${width}×${height}`,
+  };
+};
+
+const MediaPanel: React.FC<{
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  title?: string;
+  subtitle?: string;
+}> = ({imageUrl, imageWidth, imageHeight, title, subtitle}) => {
   const frame = useCurrentFrame();
-  const scale = interpolate(Math.sin(frame / 50), [-1, 1], [1.02, 1.08]);
+  const profile = getImageProfile(imageWidth, imageHeight);
+  const bgScale = interpolate(Math.sin(frame / 50), [-1, 1], [1.04, 1.1]);
+  const imageScale = interpolate(Math.sin(frame / 55), [-1, 1], [1, profile.isPortrait ? 1.015 : 1.025]);
   return (
     <div
       style={{
@@ -209,18 +250,62 @@ const MediaPanel: React.FC<{imageUrl?: string; title?: string; subtitle?: string
       }}
     >
       {imageUrl ? (
-        <Img
-          src={imageUrl}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transform: `scale(${scale})`,
-            filter: 'saturate(0.9) contrast(1.05)',
-          }}
-        />
+        <>
+          <Img
+            src={imageUrl}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${bgScale})`,
+              filter: 'blur(28px) saturate(0.9) brightness(0.72)',
+              opacity: 0.8,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: profile.frameInset,
+              borderRadius: 24,
+              overflow: 'hidden',
+              border: `1px solid rgba(255,255,255,0.12)`,
+              background: 'rgba(3,12,14,0.72)',
+              boxShadow: '0 18px 50px rgba(0,0,0,0.28)',
+            }}
+          >
+            <Img
+              src={imageUrl}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                transform: `scale(${imageScale})`,
+                filter: 'saturate(0.98) contrast(1.02)',
+              }}
+            />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              top: 18,
+              right: 18,
+              padding: '7px 12px',
+              borderRadius: 999,
+              background: 'rgba(6,20,23,0.68)',
+              border: `1px solid ${BORDER}`,
+              color: AMBER,
+              fontSize: 14,
+              fontFamily: MONO,
+              letterSpacing: 0.8,
+            }}
+          >
+            {profile.label}
+          </div>
+        </>
       ) : (
         <AbsoluteFill
           style={{
@@ -360,10 +445,12 @@ const StatGrid: React.FC<{items: Array<{title: string; value: string; detail?: s
   </div>
 );
 
-const HeroScene: React.FC<TemplateSceneProps> = ({chapter}) => (
-  <AbsoluteFill style={{padding: '132px 92px 78px'}}>
-    <FrameChrome chapter={chapter} />
-    <div style={{display: 'grid', gridTemplateColumns: '1.2fr 0.9fr', gap: 28, flex: 1}}>
+const HeroScene: React.FC<TemplateSceneProps> = ({chapter}) => {
+  const profile = getImageProfile(chapter.imageWidth, chapter.imageHeight);
+  return (
+    <AbsoluteFill style={{padding: '132px 92px 78px'}}>
+      <FrameChrome chapter={chapter} />
+      <div style={{display: 'grid', gridTemplateColumns: profile.sceneColumns.hero, gap: 28, flex: 1}}>
       <div
         style={{
           borderRadius: 32,
@@ -384,21 +471,29 @@ const HeroScene: React.FC<TemplateSceneProps> = ({chapter}) => (
         <TagRow items={chapter.bullets || []} />
       </div>
       <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-        <MediaPanel imageUrl={chapter.imageUrl} title={chapter.title} subtitle={chapter.summary} />
+        <MediaPanel
+          imageUrl={chapter.imageUrl}
+          imageWidth={chapter.imageWidth}
+          imageHeight={chapter.imageHeight}
+          title={chapter.title}
+          subtitle={chapter.summary}
+        />
         {chapter.cards?.length ? (
           <StatGrid items={chapter.cards.map((card) => ({title: card.title, value: card.value, detail: card.detail}))} />
         ) : null}
       </div>
     </div>
-  </AbsoluteFill>
-);
+    </AbsoluteFill>
+  );
+};
 
 const ListScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
+  const profile = getImageProfile(chapter.imageWidth, chapter.imageHeight);
   const items = (chapter.bullets || []).map((bullet) => ({title: bullet, detail: chapter.summary}));
   return (
     <AbsoluteFill style={{padding: '132px 92px 78px'}}>
       <FrameChrome chapter={chapter} />
-      <div style={{display: 'grid', gridTemplateColumns: '1fr 0.92fr', gap: 28, flex: 1}}>
+      <div style={{display: 'grid', gridTemplateColumns: profile.sceneColumns.list, gap: 28, flex: 1}}>
         <div style={{display: 'flex', flexDirection: 'column', gap: 24}}>
           <div style={{padding: '8px 0 6px'}}>
             <div style={{fontSize: 54, fontWeight: 800, lineHeight: 1.12}}>{chapter.title}</div>
@@ -407,7 +502,13 @@ const ListScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
           <SpotlightList items={items} captionSync={captionSync} />
         </div>
         <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
-          <MediaPanel imageUrl={chapter.imageUrl} title="资料配图" subtitle="上传的截图或图片会优先放在这一栏，形成讲解中的证据位。" />
+          <MediaPanel
+            imageUrl={chapter.imageUrl}
+            imageWidth={chapter.imageWidth}
+            imageHeight={chapter.imageHeight}
+            title="资料配图"
+            subtitle="上传的截图或图片会优先放在这一栏，形成讲解中的证据位。"
+          />
           {chapter.cards?.length ? (
             <StatGrid items={chapter.cards.map((card) => ({title: card.title, value: card.value, detail: card.detail}))} />
           ) : null}
@@ -418,13 +519,14 @@ const ListScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
 };
 
 const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
+  const profile = getImageProfile(chapter.imageWidth, chapter.imageHeight);
   const leftItems = chapter.cards?.length
     ? chapter.cards.map((card) => ({title: card.title, detail: `${card.value}${card.detail ? ` · ${card.detail}` : ''}`}))
     : (chapter.bullets || []).map((bullet) => ({title: bullet, detail: chapter.summary}));
   return (
     <AbsoluteFill style={{padding: '132px 92px 78px'}}>
       <FrameChrome chapter={chapter} />
-      <div style={{display: 'grid', gridTemplateColumns: '0.96fr 1.04fr', gap: 28, flex: 1}}>
+      <div style={{display: 'grid', gridTemplateColumns: profile.sceneColumns.twoUp, gap: 28, flex: 1}}>
         <div
           style={{
             borderRadius: 30,
@@ -443,7 +545,13 @@ const TwoUpScene: React.FC<TemplateSceneProps> = ({chapter, captionSync}) => {
           </div>
           <SpotlightList items={leftItems} captionSync={captionSync} />
         </div>
-        <MediaPanel imageUrl={chapter.imageUrl} title="图像资料" subtitle="适合放上传的文档截图、现场照片、流程界面图。" />
+        <MediaPanel
+          imageUrl={chapter.imageUrl}
+          imageWidth={chapter.imageWidth}
+          imageHeight={chapter.imageHeight}
+          title="图像资料"
+          subtitle="适合放上传的文档截图、现场照片、流程界面图。"
+        />
       </div>
     </AbsoluteFill>
   );
