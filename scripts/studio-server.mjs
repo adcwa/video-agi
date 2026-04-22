@@ -24,9 +24,10 @@ import express from 'express';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {
-  mkdir, readFile, writeFile, readdir, access, rm,
+  mkdir, readFile, writeFile, readdir, access, rm, mkdtemp,
 } from 'node:fs/promises';
 import {existsSync} from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {resolveCompositionId, readWorkspacesRegistry, writeWorkspacesRegistry} from './resolve-composition.mjs';
@@ -35,6 +36,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cwd = path.join(__dirname, '..');
 const WORKSPACES_DIR = path.join(cwd, 'workspaces');
 const PORT = process.env.STUDIO_PORT ?? 4000;
+const MAX_UPLOAD_SOURCE_CHARS = 24000;
+const MAX_FILE_EXCERPT_CHARS = 3200;
+const TEXT_EXTENSIONS = new Set(['.txt', '.md', '.markdown', '.json', '.csv', '.tsv', '.html', '.htm', '.xml', '.yaml', '.yml', '.log', '.ini', '.conf']);
+const TEXTUTIL_EXTENSIONS = new Set(['.rtf', '.doc', '.docx', '.odt', '.html', '.htm']);
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']);
 
 // In-memory job store: slug → { status, log[], startedAt, finishedAt }
 const buildJobs = new Map();
@@ -86,6 +92,152 @@ const readJson = async (filePath) => {
     return JSON.parse(await readFile(filePath, 'utf8'));
   } catch {
     return null;
+  }
+};
+
+const clampText = (value, max = MAX_FILE_EXCERPT_CHARS) => {
+  const compact = (value ?? '').replace(/\u0000/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  if (compact.length <= max) return compact;
+  return `${compact.slice(0, max)}\n…`;
+};
+
+const safeSegment = (value, fallback = 'file') => {
+  const normalized = String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  return normalized || fallback;
+};
+
+const sanitizeRelativePath = (relativePath, fallbackName = 'file') => {
+  const rawParts = String(relativePath || fallbackName)
+    .split(/[\\/]+/)
+    .filter(Boolean)
+    .slice(-8);
+  const safeParts = rawParts.map((part, index) => safeSegment(part, index === rawParts.length - 1 ? fallbackName : 'dir'));
+  return safeParts.length ? safeParts.join('/') : safeSegment(fallbackName, 'file');
+};
+
+const decodeDataUrl = (dataUrl) => {
+  const match = /^data:([^;,]+)?;base64,(.+)$/s.exec(String(dataUrl ?? ''));
+  if (!match) {
+    throw new Error('上传内容缺少合法 data URL');
+  }
+  return {
+    mimeType: match[1] || 'application/octet-stream',
+    buffer: Buffer.from(match[2], 'base64'),
+  };
+};
+
+const runCommandCapture = (command, args) => new Promise((resolve, reject) => {
+  const proc = spawn(command, args, {cwd, stdio: ['ignore', 'pipe', 'pipe']});
+  let stdout = '';
+  let stderr = '';
+  proc.stdout.on('data', (chunk) => { stdout += chunk.toString(); });
+  proc.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+  proc.on('error', reject);
+  proc.on('close', (code) => {
+    if (code === 0) resolve({stdout, stderr});
+    else reject(new Error(stderr.trim() || `${command} exited with code ${code}`));
+  });
+});
+
+const maybeExtractPdfText = async (filePath) => {
+  try {
+    const {stdout} = await runCommandCapture('pdftotext', ['-layout', filePath, '-']);
+    return stdout;
+  } catch {
+    return '';
+  }
+};
+
+const maybeExtractTextutilText = async (filePath) => {
+  try {
+    const {stdout} = await runCommandCapture('textutil', ['-convert', 'txt', '-stdout', filePath]);
+    return stdout;
+  } catch {
+    return '';
+  }
+};
+
+const extractAttachmentText = async ({buffer, filePath, ext, mimeType}) => {
+  if (TEXT_EXTENSIONS.has(ext) || mimeType.startsWith('text/') || mimeType === 'application/json') {
+    return buffer.toString('utf8');
+  }
+  if (TEXTUTIL_EXTENSIONS.has(ext)) {
+    return maybeExtractTextutilText(filePath);
+  }
+  if (ext === '.pdf') {
+    return maybeExtractPdfText(filePath);
+  }
+  return '';
+};
+
+const buildSourceContext = (processedFiles) => {
+  const blocks = processedFiles.map((file) => {
+    const header = `文件: ${file.relativePath}\n类型: ${file.kind}${file.mimeType ? ` (${file.mimeType})` : ''}`;
+    if (file.url) {
+      return `${header}\n可用图片资源: ${file.url}`;
+    }
+    if (file.excerpt) {
+      return `${header}\n摘录:\n${file.excerpt}`;
+    }
+    return `${header}\n说明: 该文件已导入，但当前只能作为附件资源引用。`;
+  });
+  return clampText(blocks.join('\n\n---\n\n'), MAX_UPLOAD_SOURCE_CHARS);
+};
+
+const prepareUploadedSources = async (slug, attachments = []) => {
+  const publicUploadsDir = path.join(cwd, 'public', 'workspaces', slug, 'uploads');
+  await mkdir(publicUploadsDir, {recursive: true});
+
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'video-agi-upload-'));
+  try {
+    const processedFiles = [];
+    for (const attachment of attachments.slice(0, 40)) {
+      if (!attachment?.dataUrl || !attachment?.name) continue;
+      const {buffer, mimeType} = decodeDataUrl(attachment.dataUrl);
+      const ext = path.extname(attachment.name).toLowerCase();
+      const relativePath = sanitizeRelativePath(attachment.relativePath || attachment.name, attachment.name);
+      const tempPath = path.join(tempRoot, relativePath);
+      await mkdir(path.dirname(tempPath), {recursive: true});
+      await writeFile(tempPath, buffer);
+
+      if (mimeType.startsWith('image/') || IMAGE_EXTENSIONS.has(ext)) {
+        const publicPath = path.join(publicUploadsDir, relativePath);
+        await mkdir(path.dirname(publicPath), {recursive: true});
+        await writeFile(publicPath, buffer);
+        processedFiles.push({
+          name: attachment.name,
+          relativePath,
+          kind: 'image',
+          mimeType,
+          url: `workspaces/${slug}/uploads/${relativePath.split(path.sep).join('/')}`,
+        });
+        continue;
+      }
+
+      const extractedText = clampText(await extractAttachmentText({buffer, filePath: tempPath, ext, mimeType}));
+      processedFiles.push({
+        name: attachment.name,
+        relativePath,
+        kind: extractedText ? 'document' : 'asset',
+        mimeType,
+        excerpt: extractedText,
+      });
+    }
+
+    return {
+      files: processedFiles,
+      sourceContext: buildSourceContext(processedFiles),
+      imageAssets: processedFiles
+        .filter((file) => file.kind === 'image' && file.url)
+        .map((file) => ({name: file.name, relativePath: file.relativePath, url: file.url})),
+    };
+  } finally {
+    await rm(tempRoot, {recursive: true, force: true});
   }
 };
 
@@ -250,7 +402,7 @@ const makeNarrationScript = (title, subtitle, voiceType = 'BV002_streaming', cat
 // ─── Express app ────────────────────────────────────────────────────────────
 
 const app = express();
-app.use(express.json());
+app.use(express.json({limit: '80mb'}));
 
 // CORS — allow Remotion Studio (port 3000) and any local origin
 app.use((req, res, next) => {
@@ -609,6 +761,30 @@ app.get('/api/remotion/status', async (_req, res) => {
   }
 });
 
+// ── POST /api/ai/process-sources ────────────────────────────────────────────
+app.post('/api/ai/process-sources', async (req, res) => {
+  const {slug, attachments} = req.body ?? {};
+  if (!slug || typeof slug !== 'string') {
+    return res.status(400).json({error: 'slug is required'});
+  }
+  if (!Array.isArray(attachments) || attachments.length === 0) {
+    return res.status(400).json({error: 'attachments is required'});
+  }
+  try {
+    const prepared = await prepareUploadedSources(slug, attachments);
+    res.json({
+      ...prepared,
+      counts: {
+        files: prepared.files.length,
+        images: prepared.imageAssets.length,
+        documents: prepared.files.filter((file) => file.kind === 'document').length,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({error: err.message});
+  }
+});
+
 // ── POST /api/remotion/start ─────────────────────────────────────────────────
 let remotionProc = null;
 app.post('/api/remotion/start', (_req, res) => {
@@ -757,7 +933,7 @@ app.post('/api/remotion/start', (_req, res) => {
   });
 
   app.post('/api/ai/generate-script', async (req, res) => {
-    const {userInput, researchContext, template} = req.body;
+    const {userInput, researchContext, sourceContext, imageAssets, template} = req.body;
     if (!userInput?.trim()) {
       return res.status(400).json({error: '请输入内容主题和要点'});
     }
@@ -796,12 +972,29 @@ app.post('/api/remotion/start', (_req, res) => {
       + `\n\n# 时间上下文\n${dateCtx}`
       + templateHint
       + elementHint
+      + (
+        sourceContext?.trim()
+          ? '\n\n# 上传资料使用规则\n'
+            + '- 优先依据上传文档摘录生成脚本，不要虚构资料中没有的事实。\n'
+            + '- 如果有可用图片资源，只能使用提供的 URL，不能编造新的本地路径。\n'
+            + '- 资料不足时可以做结构化整理，但不能凭空补充细节。'
+          : ''
+      )
       + '\n\n# 输出要求\n只输出合法 JSON，不要任何解释文字、markdown 代码块标记、注释。直接以 { 开头，以 } 结尾。';
 
     // If research context was provided (deep research mode), prepend it to userInput
-    const finalUserContent = researchContext?.trim()
+    let finalUserContent = researchContext?.trim()
       ? `${userInput.trim()}\n\n---\n【深度研究参考资料】\n以下是对该主题的深入研究结果，请充分利用这些信息来生成高质量的视频脚本：\n\n${researchContext.trim()}`
       : userInput.trim();
+    if (sourceContext?.trim()) {
+      finalUserContent += `\n\n---\n【上传资料摘要】\n${sourceContext.trim()}`;
+    }
+    if (Array.isArray(imageAssets) && imageAssets.length > 0) {
+      finalUserContent += `\n\n【可用图片资源】\n${imageAssets
+        .slice(0, 12)
+        .map((asset, index) => `${index + 1}. ${asset.relativePath || asset.name} -> ${asset.url}`)
+        .join('\n')}`;
+    }
 
     // Doubao / ARK compatible OpenAI-style chat endpoint
     const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';

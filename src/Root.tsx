@@ -24,6 +24,22 @@ type WorkspaceEntry = {
 
 const WORKSPACES: WorkspaceEntry[] = REGISTRY;
 
+const resolveChapterImageUrl = (imageUrl?: string | null) => {
+  if (!imageUrl) return undefined;
+  if (/^(https?:)?\/\//.test(imageUrl) || imageUrl.startsWith('data:')) {
+    return imageUrl;
+  }
+  const normalized = imageUrl.replace(/^\/+/, '');
+  if (
+    normalized.startsWith('workspaces/')
+    || normalized.startsWith('assets/')
+    || normalized.startsWith('generated/')
+  ) {
+    return staticFile(normalized);
+  }
+  return imageUrl;
+};
+
 // ---------------------------------------------------------------------------
 // Placeholder default props — used before calculateMetadata resolves.
 // These values are overwritten by calculateMetadata at render/preview time.
@@ -69,6 +85,11 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
       Caption[],
     ] = await Promise.all([scriptRes.json(), metaRes.json(), captionsRes.json()]);
 
+    const chapters = (script.chapters as Chapter[]).map((chapter) => ({
+      ...chapter,
+      imageUrl: resolveChapterImageUrl(chapter.imageUrl),
+    }));
+
     const narrationFile = staticFile(`${base}/narration.m4a`);
 
     // Default caption signature if not provided in script
@@ -85,7 +106,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
         workspace: slug,
         captions,
         chapterTimings: meta.chapters as ChapterTiming[],
-        chapters: script.chapters as Chapter[],
+        chapters,
         narrationFile,
       },
     };

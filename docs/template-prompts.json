@@ -10,6 +10,13 @@
     "suggestedAudience": "",
     "suggestedDuration": "3-8分钟"
   },
+  "briefing": {
+    "label": "资料解读模板",
+    "systemHint": "你正在为 briefing（资料解读模板）生成内容。\n\n## 模板特点\n- 视觉风格参考 safety：深青 + 琥珀金，专业、克制、适合资料讲解\n- 适合基于上传的文档、截图、图片、目录索引来组织视频脚本\n- 章节可以展示证据图、文档摘要、流程清单、洞察指标\n\n## variant 可选值\nhero / list / spotlight / twoUp / flow / pipeline / matrix / insight / closing\n\n## 内容要求\n- 优先忠实使用用户上传资料，不要补写资料中没有的事实\n- 开场 hero 负责交代主题、资料范围和结论钩子\n- list / flow / pipeline 强调从资料中提炼的要点、步骤、检查项\n- twoUp / matrix 适合文档要点 + 图片证据、前后版本对比、问题与建议对照\n- spotlight / insight 适合关键数字、结论、风险等级、处置结果\n- 如果请求里提供了可用图片 URL，优先在合适章节填写 imageUrl\n- summary 要明确这章在“解读什么资料”，bullets 保持 8-18 字精炼表达\n- segments 语气应像专业讲解员，既能读文档，也能解释截图画面",
+    "defaultStyle": "案例驱动",
+    "suggestedAudience": "企业员工",
+    "suggestedDuration": "3-8分钟"
+  },
   "default": {
     "label": "默认风格",
     "systemHint": "你正在为 default（默认风格）模板生成内容。\n\n## 模板特点\n- 深色渐变背景 + accent 色光晕\n- 圆角毛玻璃卡片，spring 动画入场\n- 通用性强，适合各类主题\n\n## variant 可选值\nhero / list / spotlight / twoUp / flow / pipeline / matrix / insight / closing\n\n## 内容要求\n- 每章选择最适合内容展示结构的 variant\n- accent 颜色使用亮色系以确保在深色背景上可读\n- summary 保持 50-100 字清晰概括\n- bullets 每条 10-20 字精炼表达",

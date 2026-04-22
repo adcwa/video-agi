@@ -1082,6 +1082,36 @@ function renderDetail(ws) {
                 <label>背景资料 / 原文内容（不限长度，AI 将从中提炼脚本）</label>
                 <textarea class="content-body" id="ai-content-${s}" placeholder="粘贴文章、报告、产品文档、新闻稿等原始内容，AI 会忠实于此内容生成视频脚本…"></textarea>
               </div>
+              <div class="ai-field">
+                <label>资料上传（文档 / 图片 / 目录）</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                  <button class="btn" type="button" onclick="pickAiFiles('${s}')">上传文件</button>
+                  <button class="btn" type="button" onclick="pickAiFolder('${s}')">上传目录</button>
+                  <button class="btn" type="button" onclick="clearAiUploads('${s}')">清空资料</button>
+                  <span id="ai-upload-stats-${s}" style="font-size:11px;color:var(--muted);line-height:30px"></span>
+                </div>
+                <input
+                  id="ai-upload-files-${s}"
+                  type="file"
+                  multiple
+                  accept="image/*,.txt,.md,.markdown,.json,.csv,.tsv,.html,.htm,.xml,.yaml,.yml,.log,.rtf,.doc,.docx,.pdf"
+                  style="display:none"
+                  onchange="handleAiUploads('${s}', event)"
+                />
+                <input
+                  id="ai-upload-folder-${s}"
+                  type="file"
+                  multiple
+                  webkitdirectory
+                  directory
+                  style="display:none"
+                  onchange="handleAiUploads('${s}', event)"
+                />
+                <div
+                  id="ai-upload-list-${s}"
+                  style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;padding:10px 12px;border:1px dashed var(--border);border-radius:6px;background:rgba(255,255,255,.02);font-size:12px;color:var(--muted)"
+                >未上传资料。支持文档、图片和整个目录。</div>
+              </div>
               <div style="display:flex;gap:8px;">
                 <div class="ai-field" style="flex:1">
                   <label>目标受众</label>
@@ -1121,6 +1151,7 @@ function renderDetail(ws) {
                   <label>视觉模板</label>
                   <select id="ai-template-${s}">
                     <option value="universal">🧩 universal — 万能元素模板</option>
+                    <option value="briefing">📁 briefing — 资料解读模板</option>
                     <option value="default">🌐 default — 默认风格</option>
                     <option value="pixel">🎮 pixel — 技术暗色</option>
                     <option value="story">🎬 story — 电影叙事</option>
@@ -1401,11 +1432,144 @@ function renderDetail(ws) {
 
   // Hook template dropdown → auto-refresh prompt hint
   hookTemplateChange(s);
+  renderAiUploads(s);
 }
 
 // ─── AI Generate ──────────────────────────────────────────────────────────────
 // Stores the last raw text received from the AI stream, per slug
 const _aiRaw = {};
+const _aiUploads = {};
+
+function getAiUploads(slug) {
+  if (!_aiUploads[slug]) _aiUploads[slug] = [];
+  return _aiUploads[slug];
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let value = bytes;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value.toFixed(value >= 10 || index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('读取文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderAiUploads(slug) {
+  const files = getAiUploads(slug);
+  const list = document.getElementById(`ai-upload-list-${slug}`);
+  const stats = document.getElementById(`ai-upload-stats-${slug}`);
+  if (!list) return;
+  if (!files.length) {
+    list.innerHTML = '未上传资料。支持文档、图片和整个目录。';
+    if (stats) stats.textContent = '';
+    return;
+  }
+  const imageCount = files.filter(file => (file.type || '').startsWith('image/')).length;
+  const totalBytes = files.reduce((sum, file) => sum + (file.size || 0), 0);
+  if (stats) stats.textContent = `${files.length} 个文件 · ${imageCount} 张图片 · ${formatBytes(totalBytes)}`;
+  list.innerHTML = files.map((file) => `
+    <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04);border-radius:6px">
+      <div style="min-width:0">
+        <div style="color:var(--text);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(file.relativePath || file.name)}</div>
+        <div style="font-size:11px;color:var(--muted)">${esc(file.type || 'application/octet-stream')}</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);white-space:nowrap">${formatBytes(file.size || 0)}</div>
+    </div>
+  `).join('');
+}
+
+function pickAiFiles(slug) {
+  document.getElementById(`ai-upload-files-${slug}`)?.click();
+}
+
+function pickAiFolder(slug) {
+  document.getElementById(`ai-upload-folder-${slug}`)?.click();
+}
+
+async function handleAiUploads(slug, event) {
+  const files = Array.from(event.target?.files || []);
+  if (!files.length) return;
+  const merged = new Map(getAiUploads(slug).map(file => [`${file.relativePath}::${file.size}`, file]));
+  try {
+    for (const file of files.slice(0, 50)) {
+      const dataUrl = await readFileAsDataUrl(file);
+      const relativePath = file.webkitRelativePath || file.name;
+      merged.set(`${relativePath}::${file.size}`, {
+        name: file.name,
+        relativePath,
+        type: file.type || '',
+        size: file.size || 0,
+        dataUrl,
+      });
+    }
+    _aiUploads[slug] = Array.from(merged.values()).slice(0, 50);
+    renderAiUploads(slug);
+  } catch (err) {
+    alert(`上传资料读取失败: ${err.message}`);
+  } finally {
+    if (event.target) event.target.value = '';
+  }
+}
+
+function clearAiUploads(slug) {
+  _aiUploads[slug] = [];
+  const fileInput = document.getElementById(`ai-upload-files-${slug}`);
+  const folderInput = document.getElementById(`ai-upload-folder-${slug}`);
+  if (fileInput) fileInput.value = '';
+  if (folderInput) folderInput.value = '';
+  renderAiUploads(slug);
+}
+
+async function prepareAiSources(slug) {
+  const uploads = getAiUploads(slug);
+  if (!uploads.length) return {sourceContext: '', imageAssets: [], counts: {files: 0, images: 0, documents: 0}};
+  const res = await fetch('/api/ai/process-sources', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      slug,
+      attachments: uploads.map(({name, relativePath, type, size, dataUrl}) => ({name, relativePath, type, size, dataUrl})),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function mergeUploadedImagesIntoScript(script, imageAssets, template) {
+  if (!script || !Array.isArray(script.chapters) || !Array.isArray(imageAssets) || !imageAssets.length) {
+    return script;
+  }
+  const imageFriendlyTemplates = new Set(['briefing', 'story', 'biography', 'history', 'anime', 'universal']);
+  const effectiveTemplate = template || script.template;
+  if (!imageFriendlyTemplates.has(effectiveTemplate)) return script;
+
+  const preferredVariants = new Set(['hero', 'twoUp', 'spotlight', 'insight', 'list', 'matrix']);
+  let imageIndex = 0;
+  const chapters = script.chapters.map((chapter, idx) => {
+    if (chapter?.imageUrl) return chapter;
+    const shouldAttach = effectiveTemplate === 'universal'
+      || preferredVariants.has(chapter?.variant)
+      || idx === 0;
+    if (!shouldAttach) return chapter;
+    const asset = imageAssets[imageIndex % imageAssets.length];
+    imageIndex += 1;
+    return {...chapter, imageUrl: asset.url};
+  });
+  return {...script, template: effectiveTemplate, chapters};
+}
 
 // ─── Template Prompt Management ───────────────────────────────────────────────
 // In-memory cache of template prompts loaded from server
@@ -1502,6 +1666,7 @@ function clearAiForm(slug) {
   // Close prompt editor
   const pe = document.getElementById(`ai-prompt-editor-${slug}`);
   if (pe) pe.style.display = 'none';
+  clearAiUploads(slug);
 }
 
 function buildUserInput(slug) {
@@ -1522,13 +1687,14 @@ function buildUserInput(slug) {
   const voice    = gs('voice');
   const must     = g('must');
   const avoid    = g('avoid');
-  if (!topic && !content) return null;
+  const uploads  = getAiUploads(slug);
+  if (!topic && !content && uploads.length === 0) return null;
 
   const now = new Date();
   const dateStr = `${now.getFullYear()}年${String(now.getMonth()+1).padStart(2,'0')}月${String(now.getDate()).padStart(2,'0')}日`;
 
   let out = `当前日期：${dateStr}\n`;
-  out += topic ? `视频主题：${topic}` : `（主题从背景资料中提取）`;
+  out += topic ? `视频主题：${topic}` : `（主题从背景资料或上传内容中提取）`;
   if (subtitle)  out += `\n副标题：${subtitle}`;
   if (bullets)   out += `\n核心要点：\n${bullets}`;
   if (audience)  out += `\n目标受众：${audience}`;
@@ -1540,6 +1706,12 @@ function buildUserInput(slug) {
   if (must)      out += `\n必含内容：${must}`;
   if (avoid)     out += `\n避免内容：${avoid}`;
   if (content)   out += `\n\n【背景资料 / 原文】\n${content}`;
+  if (uploads.length) {
+    out += `\n\n【上传资料】\n共 ${uploads.length} 个文件`;
+    uploads.slice(0, 12).forEach((file, index) => {
+      out += `\n${index + 1}. ${file.relativePath || file.name}`;
+    });
+  }
   return out;
 }
 
@@ -1568,14 +1740,28 @@ async function generateAiScript(slug) {
   _aiRaw[slug] = '';
 
   try {
+    let sourceContext = '';
+    let imageAssets = [];
+    const uploads = getAiUploads(slug);
+    if (uploads.length) {
+      preview.textContent = '📁 正在解析上传资料，请稍候…';
+      const prepared = await prepareAiSources(slug);
+      sourceContext = prepared.sourceContext ?? '';
+      imageAssets = prepared.imageAssets ?? [];
+      preview.textContent = `✓ 已解析 ${prepared.counts?.files ?? uploads.length} 个资料文件\n\n⚡ 正在继续生成脚本…`;
+    }
+
     // ── Phase 1: Deep research (optional) ────────────────────────────────────
     let researchContext = '';
     if (deepResearch) {
+      const researchInput = sourceContext
+        ? `${userInput}\n\n【上传资料摘要】\n${sourceContext}`
+        : userInput;
       preview.textContent = '🔍 正在深入研究主题，请稍候…';
       const resRes = await fetch('/api/ai/research-topic', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({userInput}),
+        body: JSON.stringify({userInput: researchInput}),
       });
       if (!resRes.ok) {
         const err = await resRes.json().catch(() => ({error: resRes.statusText}));
@@ -1590,7 +1776,13 @@ async function generateAiScript(slug) {
     const res = await fetch('/api/ai/generate-script', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({userInput, researchContext: researchContext || undefined, template}),
+      body: JSON.stringify({
+        userInput,
+        researchContext: researchContext || undefined,
+        sourceContext: sourceContext || undefined,
+        imageAssets: imageAssets.length ? imageAssets : undefined,
+        template,
+      }),
     });
 
     if (!res.ok) {
@@ -1640,14 +1832,19 @@ async function generateAiScript(slug) {
     if (extracted) {
       try {
         const obj  = JSON.parse(extracted);
-        const pretty = JSON.stringify(obj, null, 2);
+        obj.template = template;
+        const hydrated = mergeUploadedImagesIntoScript(obj, imageAssets, template);
+        const pretty = JSON.stringify(hydrated, null, 2);
         _aiRaw[slug] = pretty;
         preview.textContent = pretty;
         // show apply actions
         if (actions) {
           actions.style.display = 'flex';
           const stats = document.getElementById(`ai-stats-${slug}`);
-          if (stats) stats.textContent = `${obj.segments?.length??0} segments · ${obj.chapters?.length??0} chapters`;
+          if (stats) {
+            const uploadNote = uploads.length ? ` · ${uploads.length} sources` : '';
+            stats.textContent = `${hydrated.segments?.length??0} segments · ${hydrated.chapters?.length??0} chapters${uploadNote}`;
+          }
         }
       } catch {
         preview.textContent = raw;

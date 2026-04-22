@@ -24,6 +24,7 @@ import {DefaultTemplate}    from './DefaultTemplate';
 import {SafetyTemplate}     from './SafetyTemplate';
 import {DramaTemplate}      from './DramaTemplate';
 import {UniversalTemplate}  from './UniversalTemplate';
+import {BriefingTemplate}   from './BriefingTemplate';
 
 export type TemplateSceneProps = {
   template:        VideoTemplate;
@@ -55,6 +56,7 @@ export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
     case 'anime':     return <AnimeTemplate     {...props} />;
     case 'drama':     return <DramaTemplate     {...props} />;
     case 'safety':    return <SafetyTemplate    {...props} />;
+    case 'briefing':  return <BriefingTemplate  {...props} />;
     case 'universal': return <UniversalTemplate {...props} />;
     case 'pixel':          return <PixelTemplate     {...props} />;
     case 'default':
