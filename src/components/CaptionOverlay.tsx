@@ -29,22 +29,6 @@ const getCookieSignature = () => {
   }
 };
 
-const splitCaption = (text: string): string[] => {
-  if (text.length <= 36) {
-    return [text];
-  }
-
-  const pivot = Math.ceil(text.length / 2);
-  const punctuationIndex = text.slice(pivot - 8, pivot + 8).search(/[，。：；、]/u);
-
-  if (punctuationIndex !== -1) {
-    const absoluteIndex = pivot - 8 + punctuationIndex + 1;
-    return [text.slice(0, absoluteIndex), text.slice(absoluteIndex)];
-  }
-
-  return [text.slice(0, pivot), text.slice(pivot)];
-};
-
 // Blinking cursor that flashes every ~16 frames
 const BlinkCursor: React.FC = () => {
   const frame = useCurrentFrame();
@@ -54,7 +38,7 @@ const BlinkCursor: React.FC = () => {
       style={{
         display: 'inline-block',
         width: 12,
-        height: 28,
+        height: 22,
         background: visible ? 'rgba(255,255,255,0.85)' : 'transparent',
         verticalAlign: 'middle',
         marginLeft: 4,
@@ -80,8 +64,9 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
       )
     : 0;
 
-  // Caption block height: up to 2 lines × 50px (32px font + line-height) + decoration 24px
-  // We anchor the BOTTOM of the caption block at bottomOffset
+  const captionText = activeCaption?.text.trim() ?? '';
+
+  // Keep captions compact and predictable: fixed size, natural wrap, at most two lines.
   const captionBottom = bottomOffset;
 
   // Signature priority:
@@ -129,41 +114,41 @@ export const CaptionOverlay: React.FC<CaptionOverlayProps> = ({captions, signatu
           style={{
             position: 'absolute',
             bottom: captionBottom,
-            left: '6%',
-            right: '6%',
+            left: '4%',
+            right: '4%',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 4,
+            justifyContent: 'center',
             opacity: fade,
             zIndex: 10,
           }}
         >
-          {splitCaption(activeCaption.text).map((line, i) => (
-            <div
-              key={line}
-              style={{
-                fontFamily: pixelFontCJK,
-                fontSize: 34,
-                lineHeight: 1.55,
-                fontWeight: 500,
-                textAlign: 'center',
-                letterSpacing: 2,
-                color: '#ffffff',
-                // Semi-transparent background pill for maximum legibility on any template
-                background: 'rgba(0,0,0,0.72)',
-                padding: '6px 24px 8px',
-                borderRadius: 4,
-                // Hard pixel drop-shadow
-                textShadow: '2px 2px 0px rgba(0,0,0,0.9)',
-                backdropFilter: 'blur(2px)',
-              }}
-            >
-              {line}
-              {/* Blinking cursor only on last line */}
-              {i === splitCaption(activeCaption.text).length - 1 && <BlinkCursor />}
-            </div>
-          ))}
+          <div
+            style={{
+              fontFamily: pixelFontCJK,
+              fontSize: 24,
+              lineHeight: 1.34,
+              fontWeight: 400,
+              textAlign: 'center',
+              letterSpacing: 0,
+              color: '#ffffff',
+              background: 'rgba(0,0,0,0.68)',
+              padding: '6px 18px 7px',
+              borderRadius: 4,
+              textShadow: '2px 2px 0px rgba(0,0,0,0.9)',
+              backdropFilter: 'blur(2px)',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              whiteSpace: 'normal',
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 2,
+            }}
+          >
+            {captionText}
+            <BlinkCursor />
+          </div>
         </div>
       )}
     </AbsoluteFill>
