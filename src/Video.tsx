@@ -122,12 +122,14 @@ export type VideoMeta = {
  * | history   | Archival historical narrative — parchment, newspaper grid |
  * | anime     | 二次元动漫 — speed lines, manga panels, halftone, pop-in  |
  * | safety    | 质量安全培训 — teal shield motifs, hex grid, amber accents |
+ * | coderisk  | AI代码风险审计台 — IDE panes, CI gates, license ledger      |
+ * | boundary  | AI Coding 边界雷达 — ability zones, handoff lanes          |
  * | briefing  | 资料解读模板 — 上传文档/图片驱动，证据面板 + 同步高亮     |
  * | drama     | 情景剧情 — SVG角色, 多动作, 对话气泡, 多场景背景        |
  * | universal | 通用元素模板 — AI 按元素 DSL 自动编排场景               |
 
  */
-export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime' | 'safety' | 'briefing' | 'drama' | 'universal';
+export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime' | 'safety' | 'coderisk' | 'boundary' | 'briefing' | 'drama' | 'universal';
 
 export type VideoProps = {
   title: string;

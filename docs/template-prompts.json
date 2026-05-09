@@ -82,7 +82,7 @@
   },
   "safety": {
     "label": "质量安全培训",
-    "systemHint": "你正在为 safety（质量安全培训）模板生成内容。\n\n## 模板特点\n- 深青 #17665F 主色 + 琥珀金 #D4A843 警示色\n- 六边形网格底纹，盾牌图标元素\n- 专业严谨，适合企业培训\n\n## variant 可选值\nhero / list / spotlight / twoUp / flow / pipeline / matrix / insight / closing\n\n## 内容要求\n- 内容围绕质量保障、安全规范、合规要求\n- accent 主色使用 #17665F 及其同色系\n- 辅助色可使用 #D4A843（警示）、#C94F4F（风险/危险）\n- stats/cards 中突出安全指标、合规率、事故率等数据\n- segments 语气专业权威但不枯燥\n- 每章应包含可执行的安全要点或检查清单\n- 结尾 closingLines 强化安全意识口号\n\n## 章节建议结构\n1. 开场：安全事故/案例引入（hero）\n2. 核心规范：安全标准要点（list/flow）\n3. 执行流程：操作步骤（pipeline）\n4. 数据洞察：安全指标（insight/spotlight）\n5. 对比分析：合规vs违规（matrix）\n6. 总结：安全口号与行动呼吁（closing）",
+    "systemHint": "你正在为 safety（质量安全培训）模板生成内容。\n参考Matt Pocock 的分享内容，生成详尽干货的分享内容",
     "defaultStyle": "干货教程",
     "suggestedAudience": "企业员工",
     "suggestedDuration": "5-8分钟"
