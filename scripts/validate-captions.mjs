@@ -22,53 +22,162 @@ const log = (severity, message) => {
   console.log(`${color}[${severity.toUpperCase()}]${severityColors.reset} ${message}`);
 };
 
-/**
- * 计算章节的内容项数量（与 SafetyTemplate 场景使用的字段一致）
- */
-const countContentItems = (chapter) => {
+const buildFallbackItem = (prefix, index, title, text, ref, prop = 'highlightKey') => ({
+  key: ref?.[prop] || `${prefix}-${index}`,
+  text,
+  ref,
+  prop,
+  index,
+  title,
+});
+
+const collectRenderableItems = (chapter) => {
   const variant = chapter.variant || 'list';
 
-  // 不同 variant 使用不同的字段
+  const cardsFromBullets = (chapter.bullets || []).map((value, i) => ({title: `要点 ${i + 1}`, value}));
+  const stepsFromBullets = (chapter.bullets || []).map((detail, i) => ({title: `步骤 ${i + 1}`, detail}));
+  const panelsFromBullets = (chapter.bullets || []).map((body, i) => ({title: `模块 ${i + 1}`, body}));
+  const statsFromBullets = (chapter.bullets || []).map((value, i) => ({label: `指标 ${i + 1}`, value}));
+
   switch (variant) {
-    case 'hero':
-      return Math.max(
-        chapter.cards?.length || 0,
-        chapter.bullets?.length || 0,
-      );
-
-    case 'list':
-      return chapter.bullets?.length || 0;
-
-    case 'spotlight':
-      return chapter.stats?.length || chapter.bullets?.length || 0;
-
-    case 'twoUp':
-    case 'matrix':
-      return Math.max(
-        chapter.panels?.length || 0,
-        chapter.bullets?.length || 0,
-      );
-
+    case 'hero': {
+      const items = (chapter.cards || cardsFromBullets).slice(0, 3);
+      return items.map((item, i) => buildFallbackItem('hero', i, item.title, `${item.title} ${item.value}`, item));
+    }
+    case 'list': {
+      return (chapter.bullets || []).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+    }
+    case 'spotlight': {
+      const stats = (chapter.stats || statsFromBullets).slice(1, 4);
+      return stats.map((item, i) => buildFallbackItem('stat', i + 1, item.label, `${item.label} ${item.value}`, item));
+    }
+    case 'twoUp': {
+      const items = (chapter.cards || cardsFromBullets).slice(0, 4);
+      return items.map((item, i) => buildFallbackItem('card', i, item.title, `${item.title} ${item.value}`, item));
+    }
     case 'flow':
-    case 'pipeline':
-      return chapter.steps?.length || chapter.bullets?.length || 0;
-
-    case 'insight':
-      return (chapter.stats?.length || 0) + (chapter.bullets?.length || 0);
-
-    default:
-      // 默认取最多的项
-      return Math.max(
-        chapter.cards?.length || 0,
-        chapter.stats?.length || 0,
-        chapter.steps?.length || 0,
-        chapter.panels?.length || 0,
-        chapter.bullets?.length || 0,
-      );
+    case 'pipeline': {
+      const items = (chapter.steps || stepsFromBullets).slice(0, 6);
+      return items.map((item, i) => buildFallbackItem('step', i, item.title, `${item.title} ${item.detail}`, item));
+    }
+    case 'matrix': {
+      const items = (chapter.panels || panelsFromBullets).slice(0, 6);
+      return items.map((item, i) => buildFallbackItem('panel', i, item.title, `${item.title} ${item.body}`, item));
+    }
+    case 'insight': {
+      const stats = (chapter.stats || []).slice(0, 4).map((item, i) => buildFallbackItem('stat', i, item.label, `${item.label} ${item.value}`, item));
+      const bullets = (chapter.bullets || []).slice(0, 5).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+      return [...stats, ...bullets];
+    }
+    default: {
+      return (chapter.bullets || []).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+    }
   }
 };
 
-const validateWorkspace = async (slug) => {
+const countContentItems = (chapter) => collectRenderableItems(chapter).length;
+
+const applyHighlightKeyFix = (script) => {
+  let fixedChapters = 0;
+  let fixedSegments = 0;
+
+  const segmentMap = new Map();
+  script.segments?.forEach((seg, idx) => {
+    const list = segmentMap.get(seg.chapterId) || [];
+    list.push({seg, idx});
+    segmentMap.set(seg.chapterId, list);
+  });
+
+  for (const chapter of script.chapters || []) {
+    const items = collectRenderableItems(chapter);
+    const segEntries = segmentMap.get(chapter.id) || [];
+    if (items.length === 0 || segEntries.length === 0) continue;
+    if (items.length !== segEntries.length) continue;
+
+    let chapterChanged = false;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const desiredKey = item.key;
+      const seg = segEntries[i].seg;
+
+      if (seg.highlightKey !== desiredKey) {
+        seg.highlightKey = desiredKey;
+        fixedSegments += 1;
+      }
+
+      if (item.ref && item.ref[item.prop || 'highlightKey'] !== desiredKey) {
+        item.ref[item.prop || 'highlightKey'] = desiredKey;
+        chapterChanged = true;
+      }
+    }
+
+    if (chapterChanged) fixedChapters += 1;
+  }
+
+  return {fixedChapters, fixedSegments};
+};
+
+const scaffoldMissingSegments = (script) => {
+  const byChapter = new Map();
+  const unknown = [];
+
+  for (const seg of script.segments || []) {
+    if (!seg?.chapterId) {
+      unknown.push(seg);
+      continue;
+    }
+    const list = byChapter.get(seg.chapterId) || [];
+    list.push(seg);
+    byChapter.set(seg.chapterId, list);
+  }
+
+  let created = 0;
+  const rebuilt = [];
+
+  for (const chapter of script.chapters || []) {
+    const existing = byChapter.get(chapter.id) || [];
+    const items = collectRenderableItems(chapter);
+
+    rebuilt.push(...existing);
+
+    if (items.length <= existing.length) continue;
+
+    for (let i = existing.length; i < items.length; i++) {
+      const item = items[i];
+      const title = item.title || `要点 ${i + 1}`;
+      const detail = item.text || title;
+      rebuilt.push({
+        chapterId: chapter.id,
+        text: `${title}：${detail}`,
+        matchHint: title,
+        highlightKey: item.key,
+      });
+      created += 1;
+    }
+  }
+
+  // Keep unexpected segments at the end to avoid silent data loss.
+  rebuilt.push(...unknown);
+  script.segments = rebuilt;
+  return {created};
+};
+
+const validateWorkspace = async (slug, {strict = false, fixKeys = false, scaffoldSegments = false} = {}) => {
   const scriptPath = path.join('workspaces', slug, 'narration-script.json');
   let script;
 
@@ -78,6 +187,34 @@ const validateWorkspace = async (slug) => {
   } catch (error) {
     log('error', `无法读取 ${scriptPath}: ${error.message}`);
     return {valid: false, errors: 1};
+  }
+
+  if (fixKeys) {
+    const {fixedChapters, fixedSegments} = applyHighlightKeyFix(script);
+    if (fixedChapters > 0 || fixedSegments > 0) {
+      await writeFile(scriptPath, JSON.stringify(script, null, 2));
+      log('info', `已自动修复 highlightKey：章节 ${fixedChapters} 个，字幕 ${fixedSegments} 条`);
+    } else {
+      log('info', '无需自动修复 highlightKey（或章节字幕数与内容项数不一致，跳过）');
+    }
+  }
+
+  if (scaffoldSegments) {
+    const {created} = scaffoldMissingSegments(script);
+    if (created > 0) {
+      await writeFile(scriptPath, JSON.stringify(script, null, 2));
+      log('info', `已自动补齐缺失字幕骨架 ${created} 条（建议后续人工润色文案）`);
+      // Ensure key alignment after scaffold.
+      if (fixKeys) {
+        const {fixedChapters, fixedSegments} = applyHighlightKeyFix(script);
+        if (fixedChapters > 0 || fixedSegments > 0) {
+          await writeFile(scriptPath, JSON.stringify(script, null, 2));
+          log('info', `骨架补齐后重新对齐 highlightKey：章节 ${fixedChapters} 个，字幕 ${fixedSegments} 条`);
+        }
+      }
+    } else {
+      log('info', '无需补齐字幕骨架（当前章节字幕数已覆盖内容项）');
+    }
   }
 
   const results = [];
@@ -95,7 +232,29 @@ const validateWorkspace = async (slug) => {
     const captions = captionCounts[chapter.id] || 0;
     const diff = contentItems - captions;
 
-    if (diff > 0) {
+    const chapterItems = collectRenderableItems(chapter);
+    const segsInChapter = (script.segments || []).filter((s) => s.chapterId === chapter.id);
+    const keyPairsMismatch = strict
+      ? segsInChapter.some((seg, i) => {
+          const expected = chapterItems[i]?.key;
+          return expected && seg.highlightKey !== expected;
+        })
+      : false;
+
+    if (strict && (diff !== 0 || keyPairsMismatch)) {
+      hasErrors = true;
+      results.push({
+        chapterId: chapter.id,
+        index: chapter.index,
+        title: chapter.title,
+        variant: chapter.variant,
+        contentItems,
+        captions,
+        diff,
+        strictMismatch: true,
+        severity: 'error',
+      });
+    } else if (diff > 0) {
       hasErrors = true;
       results.push({
         chapterId: chapter.id,
@@ -148,6 +307,9 @@ const validateWorkspace = async (slug) => {
     errors.forEach((r) => {
       console.log(`  ${r.index} ${r.title} [${r.variant}]`);
       console.log(`    内容项: ${r.contentItems}  字幕: ${r.captions}  缺少: ${r.diff}`);
+      if (r.strictMismatch) {
+        console.log('    严格模式失败: 章节必须做到一项一字幕且顺序键值匹配');
+      }
       console.log(`    → 需要补充 ${r.diff} 条字幕\n`);
     });
   }
@@ -199,6 +361,9 @@ const validateWorkspace = async (slug) => {
 
     console.log(`\n${'─'.repeat(70)}\n`);
     log('error', '请在 narration-script.json 的 segments 数组中补充对应字幕。');
+    if (strict) {
+      log('info', '严格模式可搭配 --fix-keys 自动补齐并对齐 highlightKey。');
+    }
     log('info', '每条字幕应清晰介绍一个内容项，确保观众能跟上节奏。\n');
   }
 
@@ -213,13 +378,16 @@ const main = async () => {
   const args = process.argv.slice(2);
 
   if (args.length === 0) {
-    log('error', '用法: node scripts/validate-captions.mjs <workspace-slug>');
-    log('info', '示例: node scripts/validate-captions.mjs qa-l2');
+    log('error', '用法: node scripts/validate-captions.mjs <workspace-slug> [--strict] [--fix-keys] [--scaffold-segments]');
+    log('info', '示例: node scripts/validate-captions.mjs qa-l2 --strict --fix-keys --scaffold-segments');
     process.exit(1);
   }
 
   const slug = args[0];
-  const result = await validateWorkspace(slug);
+  const strict = args.includes('--strict');
+  const fixKeys = args.includes('--fix-keys');
+  const scaffoldSegments = args.includes('--scaffold-segments');
+  const result = await validateWorkspace(slug, {strict, fixKeys, scaffoldSegments});
 
   if (!result.valid) {
     process.exit(1);

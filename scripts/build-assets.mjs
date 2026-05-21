@@ -460,6 +460,108 @@ const buildSrt = (captions) => {
     .join('\n');
 };
 
+const buildFallbackItem = (prefix, index, title, text, ref, prop = 'highlightKey') => ({
+  key: ref?.[prop] || `${prefix}-${index}`,
+  text,
+  ref,
+  prop,
+  index,
+  title,
+});
+
+const collectRenderableItems = (chapter) => {
+  const variant = chapter.variant || 'list';
+
+  const cardsFromBullets = (chapter.bullets || []).map((value, i) => ({title: `要点 ${i + 1}`, value}));
+  const stepsFromBullets = (chapter.bullets || []).map((detail, i) => ({title: `步骤 ${i + 1}`, detail}));
+  const panelsFromBullets = (chapter.bullets || []).map((body, i) => ({title: `模块 ${i + 1}`, body}));
+  const statsFromBullets = (chapter.bullets || []).map((value, i) => ({label: `指标 ${i + 1}`, value}));
+
+  switch (variant) {
+    case 'hero': {
+      const items = (chapter.cards || cardsFromBullets).slice(0, 3);
+      return items.map((item, i) => buildFallbackItem('hero', i, item.title, `${item.title} ${item.value}`, item));
+    }
+    case 'list': {
+      return (chapter.bullets || []).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+    }
+    case 'spotlight': {
+      const stats = (chapter.stats || statsFromBullets).slice(1, 4);
+      return stats.map((item, i) => buildFallbackItem('stat', i + 1, item.label, `${item.label} ${item.value}`, item));
+    }
+    case 'twoUp': {
+      const items = (chapter.cards || cardsFromBullets).slice(0, 4);
+      return items.map((item, i) => buildFallbackItem('card', i, item.title, `${item.title} ${item.value}`, item));
+    }
+    case 'flow':
+    case 'pipeline': {
+      const items = (chapter.steps || stepsFromBullets).slice(0, 6);
+      return items.map((item, i) => buildFallbackItem('step', i, item.title, `${item.title} ${item.detail}`, item));
+    }
+    case 'matrix': {
+      const items = (chapter.panels || panelsFromBullets).slice(0, 6);
+      return items.map((item, i) => buildFallbackItem('panel', i, item.title, `${item.title} ${item.body}`, item));
+    }
+    case 'insight': {
+      const stats = (chapter.stats || []).slice(0, 4).map((item, i) => buildFallbackItem('stat', i, item.label, `${item.label} ${item.value}`, item));
+      const bullets = (chapter.bullets || []).slice(0, 5).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+      return [...stats, ...bullets];
+    }
+    default: {
+      return (chapter.bullets || []).map((text, i) => ({
+        key: `bullet-${i}`,
+        text,
+        index: i,
+        title: `要点 ${i + 1}`,
+      }));
+    }
+  }
+};
+
+const buildChapterSequenceMeta = (script) => {
+  const chapterItemsMap = new Map();
+  (script.chapters || []).forEach((chapter) => {
+    chapterItemsMap.set(chapter.id, collectRenderableItems(chapter));
+  });
+
+  const perChapterCursor = new Map();
+
+  return (script.segments || []).map((segment, index) => {
+    const chapterId = segment.chapterId;
+    if (!chapterId) {
+      return {
+        ...segment,
+        segmentIndex: index,
+      };
+    }
+
+    const localIndex = perChapterCursor.get(chapterId) || 0;
+    perChapterCursor.set(chapterId, localIndex + 1);
+
+    const items = chapterItemsMap.get(chapterId) || [];
+    const expectedKey = items[localIndex]?.key;
+
+    return {
+      ...segment,
+      segmentIndex: index,
+      chapterSegmentIndex: localIndex,
+      chapterSegmentCount: items.length,
+      // Auto-align key by chapter time sequence to avoid drift.
+      highlightKey: expectedKey || segment.highlightKey,
+    };
+  });
+};
+
 const concatAudio = async (concatPath, narrationPath) => {
   await runFfmpeg([
     '-y',
@@ -480,6 +582,7 @@ const concatAudio = async (concatPath, narrationPath) => {
 const main = async () => {
   const raw = await readFile(ws.scriptPath, 'utf8');
   const script = JSON.parse(raw);
+  const enrichedSegments = buildChapterSequenceMeta(script);
   const env = await parseEnvFile(path.join(cwd, '.env'));
   // gapMs: silence inserted BETWEEN segments by the concat list (single source of truth)
   const gapMs = script.tts?.gapMs ?? script.say?.gapMs ?? 180;
@@ -502,7 +605,7 @@ const main = async () => {
   const concatEntries = [];
   let cursorMs = 0;
 
-  for (const [index, segment] of script.segments.entries()) {
+  for (const [index, segment] of enrichedSegments.entries()) {
     const synthesis =
       script.voiceProvider === 'doubao'
         ? await synthesizeWithDoubao({
@@ -553,8 +656,13 @@ const main = async () => {
       timestampMs: captionStartMs,
       confidence: 1,
       chapterId: segment.chapterId,
+      segmentIndex: segment.segmentIndex ?? index,
+      chapterSegmentIndex: segment.chapterSegmentIndex,
+      chapterSegmentCount: segment.chapterSegmentCount,
       // Preserve matchHint from segment for precise content item matching
       ...(segment.matchHint ? {matchHint: segment.matchHint} : {}),
+      // Preserve explicit highlight key for deterministic item routing
+      ...(segment.highlightKey ? {highlightKey: segment.highlightKey} : {}),
     });
 
     concatEntries.push(`file '${wavPath.replace(/'/g, "'\\''")}'`);
@@ -592,11 +700,25 @@ const main = async () => {
     );
   }
 
+  // Safety guard: if rendered narration is suspiciously shorter than the
+  // computed timeline, keep composition duration from timeline to avoid
+  // truncating chapters to a few seconds in preview/render.
+  const minReasonableRenderedMs = Math.floor(cursorMs * 0.6);
+  const totalDurationMs = renderedDurationMs < minReasonableRenderedMs
+    ? cursorMs
+    : renderedDurationMs;
+  if (totalDurationMs !== renderedDurationMs) {
+    console.warn(
+      `[warn] Rendered audio appears truncated (${renderedDurationMs} ms). ` +
+      `Fallback to computed timeline (${cursorMs} ms) for composition duration.`,
+    );
+  }
+
   const chapterTimings = chapterTimingsFromCaptions(script.chapters, captions);
   const videoMeta = {
     fps,
-    totalDurationMs: renderedDurationMs,
-    durationInFrames: Math.ceil((renderedDurationMs / 1000) * fps),
+    totalDurationMs,
+    durationInFrames: Math.ceil((totalDurationMs / 1000) * fps),
     chapters: chapterTimings,
     // Store workspace slug in video-meta so the Remotion root can read it
     workspace: ws.slug,

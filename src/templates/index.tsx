@@ -24,6 +24,7 @@ import {DefaultTemplate}    from './DefaultTemplate';
 import {SafetyTemplate}     from './SafetyTemplate';
 import {CodeRiskTemplate}   from './CodeRiskTemplate';
 import {BoundaryTemplate}   from './BoundaryTemplate';
+import {OwaspTemplate}      from './OwaspTemplate';
 import {DramaTemplate}      from './DramaTemplate';
 import {UniversalTemplate}  from './UniversalTemplate';
 import {BriefingTemplate}   from './BriefingTemplate';
@@ -44,6 +45,14 @@ export type TemplateSceneProps = {
     currentCaptionText: string | null;
     /** Optional keyword hint from segment for precise matching */
     matchHint?: string;
+    /** Explicit item key from segment for deterministic highlight routing */
+    highlightKey?: string;
+    /** Segment index for stable monotonic highlight progression */
+    segmentIndex?: number;
+    /** Chapter-local segment index generated from narration timeline */
+    chapterSegmentIndex?: number;
+    /** Total item count expected in chapter generated from template capacity */
+    chapterSegmentCount?: number;
   };
 };
 
@@ -60,6 +69,7 @@ export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
     case 'safety':    return <SafetyTemplate    {...props} />;
     case 'coderisk':  return <CodeRiskTemplate  {...props} />;
     case 'boundary':  return <BoundaryTemplate  {...props} />;
+    case 'owasp':     return <OwaspTemplate     {...props} />;
     case 'briefing':  return <BriefingTemplate  {...props} />;
     case 'universal': return <UniversalTemplate {...props} />;
     case 'pixel':          return <PixelTemplate     {...props} />;
