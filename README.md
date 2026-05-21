@@ -23,12 +23,13 @@ cp .env.example .env
 
 ## 2. 豆包配置
 
+
 项目里有两类豆包配置，分别用于不同阶段：
 
 | 用途 | 变量 | 说明 |
 | --- | --- | --- |
 | 文本生成 | `doubao_api_key` | 火山方舟 Ark API Key，用于 Studio 的 AI 生成脚本和主题研究 |
-| 文本生成 | `doubao_modle_id` | 火山方舟模型 ID，代码当前读取这个字段名，注意是 `modle` |
+| 文本生成 | `doubao_modle_id` | 火山方舟模型 ID，代码当前读取这个字段名，注意是 `modle`... |
 | 语音合成 | `doubao_api_id` | 豆包语音应用 App ID |
 | 语音合成 | `doubao_access_token` | 豆包语音 Access Token |
 | 语音合成 | `doubao_secret_key` | 豆包语音 Secret Key |
@@ -37,7 +38,7 @@ cp .env.example .env
 
 ### 2.1 获取文本生成配置
 
-1. 登录火山引擎控制台，进入「火山方舟 Ark」。
+1. 登录火山引擎控制台，进入「火山方舟 Ark」。https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey?apikey=%7B%7D
 2. 开通并选择一个可用的模型。
 3. 创建或复制 API Key，填入 `.env` 的 `doubao_api_key`。
 4. 复制模型 ID，填入 `.env` 的 `doubao_modle_id`。
@@ -45,12 +46,14 @@ cp .env.example .env
 可参考 [docs/AI接入.md](docs/AI接入.md) 中的 Ark 调用示例。项目的 Studio 服务会读取这两个变量，请求 `https://ark.cn-beijing.volces.com/api/v3/chat/completions`。
 
 ### 2.2 获取语音合成配置
-
+https://console.volcengine.com/speech/app
 1. 登录火山引擎控制台，进入豆包/火山语音相关服务。
 2. 创建语音合成应用，获取 App ID、Access Token、Secret Key。
 3. 将它们分别写入 `.env` 的 `doubao_api_id`、`doubao_access_token`、`doubao_secret_key`。
 4. 选择默认音色并写入 `doubao_voice_type`。
-5. `doubao_cluster_id` 默认可使用 `volcano_tts`。
+5. `doubao_cluster_id` 默认  `volcano_tts`。
+   
+![alt text](docs/image.png)
 
 项目构建音频时会调用 `https://openspeech.bytedance.com/api/v1/tts`，并生成分段语音、字幕和最终 `narration.m4a`。
 
