@@ -28,6 +28,7 @@ import {OwaspTemplate}      from './OwaspTemplate';
 import {DramaTemplate}      from './DramaTemplate';
 import {UniversalTemplate}  from './UniversalTemplate';
 import {BriefingTemplate}   from './BriefingTemplate';
+import {TaoTemplate}        from './TaoTemplate';
 
 export type TemplateSceneProps = {
   template:        VideoTemplate;
@@ -72,6 +73,7 @@ export function renderTemplate(props: TemplateSceneProps): React.ReactNode {
     case 'owasp':     return <OwaspTemplate     {...props} />;
     case 'briefing':  return <BriefingTemplate  {...props} />;
     case 'universal': return <UniversalTemplate {...props} />;
+    case 'tao':       return <TaoTemplate       {...props} />;
     case 'pixel':          return <PixelTemplate     {...props} />;
     case 'default':
     default:          return <DefaultTemplate   {...props} />;

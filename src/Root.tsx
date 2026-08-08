@@ -54,6 +54,8 @@ const PLACEHOLDER_PROPS: VideoProps = {
   chapterTimings: [],
   chapters: [],
   narrationFile: '',
+  backgroundMusicFile: '',
+  showCaptions: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -80,7 +82,7 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
     }
 
     const [script, meta, captions]: [
-      {title: string; subtitle: string; captionSignature?: string; template?: string; chapters: Chapter[]},
+      {title: string; subtitle: string; captionSignature?: string; template?: string; backgroundMusic?: boolean; showCaptions?: boolean; chapters: Chapter[]},
       VideoMeta,
       Caption[],
     ] = await Promise.all([scriptRes.json(), metaRes.json(), captionsRes.json()]);
@@ -91,6 +93,9 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
     }));
 
     const narrationFile = staticFile(`${base}/narration.m4a`);
+    const backgroundMusicFile = script.backgroundMusic
+      ? staticFile(`${base}/background.m4a`)
+      : '';
 
     // Default caption signature if not provided in script
     const defaultSignature = '> AI_之一';
@@ -105,9 +110,11 @@ const makeCalculateMetadata = (slug: string): CalculateMetadataFunction<VideoPro
         template: (script.template ?? 'default') as VideoTemplate,
         workspace: slug,
         captions,
+        showCaptions: script.showCaptions ?? true,
         chapterTimings: meta.chapters as ChapterTiming[],
         chapters,
         narrationFile,
+        backgroundMusicFile,
       },
     };
   };

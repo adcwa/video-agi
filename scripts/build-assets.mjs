@@ -1,6 +1,6 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {access, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import ffmpegStatic from 'ffmpeg-static';
@@ -579,6 +579,80 @@ const concatAudio = async (concatPath, narrationPath) => {
   ]);
 };
 
+const createClassicalBackground = async (durationMs, musicPath) => {
+  const seconds = Math.max(1, durationMs / 1000);
+  await runFfmpeg([
+    '-y',
+    '-f', 'lavfi',
+    '-i', 'anoisesrc=color=pink:amplitude=0.08:sample_rate=44100',
+    '-f', 'lavfi',
+    '-i', 'sine=frequency=196:sample_rate=44100',
+    '-f', 'lavfi',
+    '-i', 'sine=frequency=293.66:sample_rate=44100',
+    '-f', 'lavfi',
+    '-i', 'sine=frequency=392:sample_rate=44100',
+    '-filter_complex',
+    [
+      '[1:a]volume=0.95,tremolo=f=2.2:d=0.16,aecho=0.40:0.30:1350:0.16,lowpass=f=1800[guqin]',
+      '[2:a]volume=0.68,tremolo=f=1.4:d=0.12,aecho=0.36:0.24:1800:0.12,lowpass=f=2200[xiao]',
+      '[3:a]volume=0.18,tremolo=f=2.8:d=0.08,aecho=0.28:0.18:2200:0.08,lowpass=f=2600[bell]',
+      '[0:a]volume=0.07,lowpass=f=900[room]',
+      '[guqin][xiao][bell][room]amix=inputs=4:duration=longest:normalize=0',
+      'volume=5.5',
+      'afade=t=in:st=0:d=6',
+      `afade=t=out:st=${Math.max(0, seconds - 7)}:d=7`,
+      'alimiter=limit=0.65',
+      'loudnorm=I=-25:TP=-3:LRA=8',
+      'aformat=sample_rates=44100:channel_layouts=stereo',
+    ].join(','),
+    '-t', String(seconds),
+    '-c:a', 'aac',
+    '-b:a', '128k',
+    musicPath,
+  ]);
+};
+
+const resolveProjectPath = (filePath) => {
+  if (!filePath) return null;
+  return path.isAbsolute(filePath) ? filePath : path.join(cwd, filePath);
+};
+
+const fileExists = async (filePath) => {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const createBackgroundTrack = async ({durationMs, script, musicPath}) => {
+  const sourcePath = resolveProjectPath(script.backgroundMusicFile);
+  if (sourcePath) {
+    if (!(await fileExists(sourcePath))) {
+      throw new Error(`[music] backgroundMusicFile not found: ${sourcePath}`);
+    }
+    await runFfmpeg([
+      '-y',
+      '-stream_loop', '-1',
+      '-i', sourcePath,
+      '-t', String(Math.max(1, durationMs / 1000)),
+      '-af',
+      [
+        'aformat=sample_rates=44100:channel_layouts=stereo',
+        'afade=t=in:st=0:d=2.5',
+        `afade=t=out:st=${Math.max(0, durationMs / 1000 - 3)}:d=3`,
+      ].join(','),
+      '-c:a', 'aac',
+      '-b:a', '160k',
+      musicPath,
+    ]);
+    return;
+  }
+
+  await createClassicalBackground(durationMs, musicPath);
+};
+
 const main = async () => {
   const raw = await readFile(ws.scriptPath, 'utf8');
   const script = JSON.parse(raw);
@@ -692,6 +766,12 @@ const main = async () => {
   // encoder priming frames. Use this as the canonical durationInFrames.
   // -----------------------------------------------------------------------
   const renderedDurationMs = await getAudioDurationMs(narrationPath);
+  const musicPath = path.join(ws.publicGenerated, 'background.m4a');
+  if (script.backgroundMusic) {
+    await createBackgroundTrack({durationMs: renderedDurationMs, script, musicPath});
+  } else {
+    await rm(musicPath, {force: true});
+  }
   // Allow up to 1 second of encoder padding; warn if larger
   if (Math.abs(renderedDurationMs - cursorMs) > 1000) {
     console.warn(
@@ -779,8 +859,11 @@ const main = async () => {
         durationInFrames: videoMeta.durationInFrames,
         captions: captions.length,
         provider: script.voiceProvider,
-        doubaoVoiceType: env.doubao_voice_type,
+        doubaoVoiceType: script.tts?.voiceType ?? env.doubao_voice_type,
+        speedRatio: script.tts?.speedRatio,
         doubaoClusterId: env.doubao_cluster_id,
+        backgroundMusicPath: script.backgroundMusic ? musicPath : null,
+        backgroundMusicSource: script.backgroundMusicFile ?? '(generated)',
       },
       null,
       2,

@@ -136,9 +136,10 @@ export type VideoMeta = {
  * | briefing  | 资料解读模板 — 上传文档/图片驱动，证据面板 + 同步高亮     |
  * | drama     | 情景剧情 — SVG角色, 多动作, 对话气泡, 多场景背景        |
  * | universal | 通用元素模板 — AI 按元素 DSL 自动编排场景               |
+ * | tao       | 道德经古典讲解 — 暖色宣纸、水纹、竹影、卷轴卡片       |
 
  */
-export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime' | 'safety' | 'coderisk' | 'boundary' | 'owasp' | 'briefing' | 'drama' | 'universal';
+export type VideoTemplate = 'default' | 'pixel' | 'story' | 'shapes' | 'minimal' | 'data' | 'biography' | 'history' | 'anime' | 'safety' | 'coderisk' | 'boundary' | 'owasp' | 'briefing' | 'drama' | 'universal'| 'tao';
 
 export type VideoProps = {
   title: string;
@@ -150,9 +151,11 @@ export type VideoProps = {
   template: VideoTemplate;
   /** Pre-resolved at composition level, passed as props for Remotion player */
   captions: RemotionCaption[];
+  showCaptions?: boolean;
   chapterTimings: ChapterTiming[];
   chapters: Chapter[];
   narrationFile: string;
+  backgroundMusicFile?: string;
 };
 
 export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
@@ -161,9 +164,11 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
   captionSignature,
   template,
   captions,
+  showCaptions = true,
   chapterTimings,
   chapters,
   narrationFile,
+  backgroundMusicFile,
 }) => {
   // Cast captions to extended Caption type (includes matchHint)
   const extendedCaptions = captions as Caption[];
@@ -183,6 +188,8 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
   const captionBottomOffset =
     template === 'story'
       ? 128
+      : template === 'tao'
+        ? 54
       : template === 'universal'
         ? 36
         : 30;
@@ -190,6 +197,9 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
   return (
     <AbsoluteFill>
       <Audio src={narrationFile} />
+      {backgroundMusicFile ? (
+        <Audio src={backgroundMusicFile} volume={0.72} loop />
+      ) : null}
 
       {chapterTimings.map((timing, i) => {
         const chapter = chapterMap.get(timing.id);
@@ -255,13 +265,15 @@ export const AIQualitySecurityVideo: React.FC<VideoProps> = ({
         );
       })}
 
-      <CaptionOverlay
-        captions={captions}
-        signature={captionSignature}
-        // story template has 113px letterbox bars — captions sit above them
-        // universal template reserves a dedicated bottom safe zone for subtitles
-        bottomOffset={captionBottomOffset}
-      />
+      {showCaptions ? (
+        <CaptionOverlay
+          captions={captions}
+          signature={captionSignature}
+          // story template has 113px letterbox bars — captions sit above them
+          // universal template reserves a dedicated bottom safe zone for subtitles
+          bottomOffset={captionBottomOffset}
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };

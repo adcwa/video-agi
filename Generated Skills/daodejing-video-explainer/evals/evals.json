@@ -1,0 +1,20 @@
+{
+  "skill_name": "daodejing-video-explainer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "按现有《道德经》模板生成第二章预览资源，原文和译文完整保留，不要把备注放进画面，使用 BV701_V2_streaming、语速1.0、间隔500、高山流水背景音乐，只 build 和 preview，不渲染完整 mp4。",
+      "expected_output": "Creates or updates a chapter workspace using the tao paired layout, hidden captions, Doubao BV701_V2_streaming, 500ms gap, 高山流水 background, then builds and verifies narration/background audio."
+    },
+    {
+      "id": 2,
+      "prompt": "背景音乐又听不到了。请检查《道德经》第一章预览，要求旁白和背景仍然采用多音轨，不要预混进 narration，给出明确技术验证。",
+      "expected_output": "Inspects Video.tsx and build-assets.mjs, ensures separate Audio tracks and background.m4a generation, runs ffprobe/volumedetect on narration and background, reports objective results."
+    },
+    {
+      "id": 3,
+      "prompt": "把《道德经》第三章做成和第一章完全一致的模板：上面原文下面译文，字幕隐藏，音色和背景音也保持完全一致。",
+      "expected_output": "Uses consistent chapter JSON structure and approved audio settings; avoids commentary unless requested; builds preview assets only."
+    }
+  ]
+}
